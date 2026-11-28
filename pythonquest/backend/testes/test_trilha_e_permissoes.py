@@ -59,10 +59,40 @@ def _resolver(cliente, exercicio_id, dados=None):
         resposta = str(dados["alternativas"][certa]["id"])
     else:
         resposta = ex["solucao"]
+    if ex.get("desafio_final"):  # o desafio final é a batalha contra o treinador
+        vitoria = _vencer_batalha(cliente, next(m["id"] for m in ler_modulos() if ex in m["exercicios"]))["evento"]["vitoria"]
+        return {"correto": True, "modulo_concluido": vitoria["modulo_concluido"], "primeira_conclusao": vitoria["primeira"],
+                "xp": vitoria["xp"]}
     r = cliente.post(f"/api/exercicios/{exercicio_id}/envios", json={"resposta": resposta})
     assert r.status_code == 200, r.text
     assert r.json()["correto"], r.json()
     return r.json()
+
+
+def _resposta_certa_da_batalha(pergunta):
+    """Acha a opção certa da pergunta da batalha pelo conteúdo (YAML)."""
+    from app.conteudo.leitor import ler_modulos
+    for m in ler_modulos():
+        for e in m["exercicios"]:
+            if e["titulo"] != pergunta["titulo"]:
+                continue
+            if pergunta["tipo"] == "completar":
+                return e["solucao"].strip()
+            certa = next(a["texto"] for a in e["alternativas"] if a.get("correta"))
+            return next(o["id"] for o in pergunta["opcoes"] if o["texto"] == certa)
+    raise AssertionError(pergunta)
+
+
+def _vencer_batalha(cliente, modulo_id):
+    dados = cliente.post(f"/api/batalha/{modulo_id}/iniciar").json()
+    while dados["batalha"]["estado"] == "andamento":
+        resposta = _resposta_certa_da_batalha(dados["batalha"]["pergunta"])
+        r = cliente.post(f"/api/batalha/{modulo_id}/responder", json={"resposta": resposta})
+        assert r.status_code == 200, r.text
+        dados = r.json()
+        assert dados["evento"]["acertou"]
+    assert dados["batalha"]["estado"] == "vencida"
+    return dados
 
 
 def test_erro_registra_tentativa_e_explica_no_segundo_erro(aluno):
@@ -88,13 +118,19 @@ OBRIGATORIOS_MODULO_1 = ["fundamentos-c1", "fundamentos-f1", "fundamentos-f2", "
 
 def test_concluir_modulo_1_choca_o_ovo_e_libera_o_modulo_2(aluno):
     obrigatorios = OBRIGATORIOS_MODULO_1
-    for exercicio_id in obrigatorios[:-1]:
+    for exercicio_id in obrigatorios[:-2]:
         r = _resolver(aluno, exercicio_id)
         assert r["modulo_concluido"] is False
-    final = _resolver(aluno, "fundamentos-a2")
-    assert final["modulo_concluido"] is True
-    assert 0 < final["ovo"]["de"] < 6 and final["ovo"]["para"] == 6  # rachou durante a sala e chocou no fim
-    assert final["criatura"]["situacao"] == "nasceu" and final["criatura"]["forma"] == 1
+    ultimo = _resolver(aluno, obrigatorios[-2])  # o último Intermediário choca o ovo
+    assert 0 < ultimo["ovo"]["de"] < 6 and ultimo["ovo"]["para"] == 6
+    assert ultimo["criatura"]["situacao"] == "nasceu" and ultimo["criatura"]["forma"] == 1
+    # o desafio final é a batalha contra o treinador
+    trilha = aluno.get("/api/trilha").json()
+    assert next(e for e in trilha["modulos"][0]["exercicios"] if e["id"] == "fundamentos-a2")["estado"] == "batalha"
+    assert aluno.get("/api/exercicios/fundamentos-a2").status_code == 403
+    assert trilha["proxima_batalha"] == "fundamentos"  # a batalha vem antes do avançado opcional
+    final = _resolver(aluno, "fundamentos-a2")  # vence o treinador
+    assert final["modulo_concluido"] is True and final["xp"] > 0
     trilha = aluno.get("/api/trilha").json()
     assert trilha["modulos"][0]["estado"] == "concluido"
     assert trilha["modulos"][1]["estado"] == "liberado"

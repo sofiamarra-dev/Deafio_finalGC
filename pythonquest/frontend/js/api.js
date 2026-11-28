@@ -48,6 +48,11 @@ export const api = {
   loja: () => pedir('/loja'),
   comprar: itemId => pedir('/loja/comprar', { metodo: 'POST', corpo: { item_id: itemId } }),
   equipar: (categoria, itemId) => pedir('/loja/equipar', { metodo: 'POST', corpo: { categoria, item_id: itemId } }),
+  arena: () => pedir('/batalha'),
+  batalha: moduloId => pedir(`/batalha/${encodeURIComponent(moduloId)}`),
+  iniciarBatalha: moduloId => pedir(`/batalha/${encodeURIComponent(moduloId)}/iniciar`, { metodo: 'POST' }),
+  responderBatalha: (moduloId, resposta) =>
+    pedir(`/batalha/${encodeURIComponent(moduloId)}/responder`, { metodo: 'POST', corpo: { resposta } }),
   turmasDoProfessor: () => pedir('/professor/turmas'),
   criarTurma: nome => pedir('/professor/turmas', { metodo: 'POST', corpo: { nome } }),
   guia: moduloId => pedir(`/modulos/${encodeURIComponent(moduloId)}/guia`),

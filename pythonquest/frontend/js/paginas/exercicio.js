@@ -12,6 +12,7 @@ import { criarLicao } from '../exercicios/licao.js';
 import { conceitosDoExercicio, cartoesDosAssuntos } from '../componentes/conceitos.js';
 import { criarOvo, ESTAGIOS } from '../componentes/ovo.js';
 import { abrirModal } from '../componentes/modal.js';
+import { animar, tremerTela } from '../componentes/sentir.js';
 import { soltarConfete } from '../componentes/confete.js';
 
 function descreverEntrada(exercicio, entrada) {
@@ -50,11 +51,11 @@ function mostrarEvolucaoDoOvo(ovo, criatura = null) {
   const estagio = Math.min(ovo.para, ESTAGIOS.length - 1);
   const palco = el('div', { className: 'ovo-palco ovo-evoluindo' }, criarOvo(ovo.de, { animar: false, cor: sessao.usuario?.avatar, ninho: sessao.usuario?.ninho, casca: sessao.usuario?.casca }));
   const modal = abrirModal({
-    titulo: 'Módulo concluído!',
+    titulo: criatura ? 'Seu ovo chocou!' : 'Seu ovo mudou!',
     conteudo: el('div', { className: 'evolucao' }, palco,
       el('p', { className: 'ovo-nome' }, criatura ? `Nasceu: ${criatura.nome}!` : ESTAGIOS[estagio].nome),
       el('p', {}, criatura ? criatura.frase : ESTAGIOS[estagio].frase),
-      criatura ? el('p', { className: 'texto-2' }, 'Continue estudando para ganhar bytes e evoluir sua criatura na lojinha.') : null),
+      criatura ? el('p', { className: 'texto-2' }, 'Agora ela luta com você: o desafio final da sala é a batalha contra o treinador. Com bytes, ela evolui na lojinha.') : null),
     acoes: [el('button', { className: 'botao', type: 'button', onclick: () => modal.fechar() }, 'Continuar')]
   });
   setTimeout(() => { palco.replaceChildren(criarOvo(ovo.para, { cor: sessao.usuario?.avatar, ninho: sessao.usuario?.ninho, casca: sessao.usuario?.casca, especie: criatura?.especie, forma: criatura?.forma })); palco.classList.add('ovo-mudou'); soltarConfete(70); }, 900);
@@ -136,8 +137,10 @@ export async function paginaExercicio(id) {
     const acertou = r.correto;
     painel.className = `painel-resultado ${acertou ? 'painel-acerto' : 'painel-erro'}`;
     const continuar = acertou
-      ? el('button', { className: 'botao', type: 'button', onclick: () => irPara(r.proximo_exercicio ? 'exercicio/' + r.proximo_exercicio : 'trilha') },
-          r.proximo_exercicio ? 'Próximo exercício' : 'Voltar para a trilha')
+      ? (r.proxima_batalha
+        ? el('button', { className: 'botao', type: 'button', onclick: () => irPara('batalha/' + r.proxima_batalha) }, 'Batalhar com o treinador')
+        : el('button', { className: 'botao', type: 'button', onclick: () => irPara(r.proximo_exercicio ? 'exercicio/' + r.proximo_exercicio : 'trilha') },
+          r.proximo_exercicio ? 'Próximo exercício' : 'Voltar para a trilha'))
       : el('button', { className: 'botao perigo', type: 'button', onclick: () => {
           painel.hidden = true; aoMudar(); resposta.focar?.();
         } }, 'Tentar de novo');
@@ -168,9 +171,11 @@ export async function paginaExercicio(id) {
     continuar.focus({ preventScroll: true });
     if (acertou) {
       soltarConfete(r.xp?.subiu_de_nivel ? 90 : undefined);
-      if (r.modulo_concluido && r.ovo.para > r.ovo.de) mostrarEvolucaoDoOvo(r.ovo, r.criatura);
+      animar(painel.querySelector('.painel-titulo'), 'soltou', 420);
+      if (r.ovo.para >= 6 && r.ovo.de < 6) mostrarEvolucaoDoOvo(r.ovo, r.criatura);
     } else {
-      areaResposta.classList.remove('tremer'); void areaResposta.offsetWidth; areaResposta.classList.add('tremer');
+      animar(areaResposta, 'tremer', 450);
+      tremerTela();
     }
   }
   verificar.addEventListener('click', enviar);

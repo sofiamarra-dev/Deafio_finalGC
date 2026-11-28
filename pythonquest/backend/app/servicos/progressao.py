@@ -5,6 +5,7 @@
 - Os Intermediário abrem (também em ordem) depois de todos os Fácil.
 - Os Avançado abrem todos juntos depois de todos os Intermediário.
 - Módulo concluído = todos os Fácil + todos os Intermediário + o desafio final.
+- O desafio final é a batalha contra o treinador da sala (servicos/batalha.py): vencer conclui o desafio.
 - O ovo racha a cada exercício feito na primeira sala e choca quando ela é concluída (estágio 6 = nasceu).
   Depois disso a criatura evolui na lojinha.
 """
@@ -22,7 +23,7 @@ ORDEM_DIFICULDADE = {d: i for i, d in enumerate(DIFICULDADES)}
 @dataclass
 class EstadoExercicio:
     exercicio: Exercicio
-    estado: str  # concluido | liberado | bloqueado
+    estado: str  # concluido | liberado | bloqueado | batalha (desafio final esperando a batalha)
 
 
 @dataclass
@@ -41,6 +42,7 @@ def ordenar(exercicios):
 
 
 def _estados_no_modulo(exercicios: list[Exercicio], feitos: set[str]) -> list[EstadoExercicio]:
+    """O desafio final é a batalha contra o treinador: liberado, ele fica no estado "batalha" até ser vencido."""
     resultado = []
     for dificuldade in DIFICULDADES:
         anteriores_completos = all(
@@ -50,6 +52,8 @@ def _estados_no_modulo(exercicios: list[Exercicio], feitos: set[str]) -> list[Es
         for ex in [e for e in exercicios if e.dificuldade == dificuldade]:
             if ex.id in feitos:
                 estado = "concluido"
+            elif anteriores_completos and ex.eh_desafio_final:
+                estado = "batalha"
             elif anteriores_completos and (dificuldade == "avancado" or anterior_feito):
                 estado = "liberado"
             else:
@@ -107,20 +111,32 @@ def estado_do_exercicio(sessao: Session, aluno_id: int, exercicio_id: str) -> st
     return None
 
 
-def proximo_exercicio(sessao: Session, aluno_id: int) -> str | None:
-    """O primeiro exercício liberado e ainda não concluído, na ordem da trilha.
-    Avançados opcionais de módulos já concluídos só são sugeridos quando não sobra mais nada obrigatório."""
+def _proximo(sessao: Session, aluno_id: int) -> tuple[EstadoExercicio, Modulo] | None:
     trilha = estado_da_trilha(sessao, aluno_id)
     opcional = None
     for modulo in trilha:
         for item in modulo.exercicios:
-            if item.estado != "liberado":
+            if item.estado not in ("liberado", "batalha"):
                 continue
-            if modulo.estado == "concluido":
-                opcional = opcional or item.exercicio.id
+            opcional_aqui = item.exercicio.dificuldade == "avancado" and not item.exercicio.eh_desafio_final
+            if modulo.estado == "concluido" or opcional_aqui:  # avançados extras só quando não sobra obrigatório
+                opcional = opcional or (item, modulo.modulo)
             else:
-                return item.exercicio.id
+                return item, modulo.modulo
     return opcional
+
+
+def proximo_exercicio(sessao: Session, aluno_id: int) -> str | None:
+    """O primeiro exercício liberado e ainda não concluído, na ordem da trilha.
+    Avançados opcionais de módulos já concluídos só são sugeridos quando não sobra mais nada obrigatório."""
+    proximo = _proximo(sessao, aluno_id)
+    return proximo[0].exercicio.id if proximo else None
+
+
+def proxima_batalha(sessao: Session, aluno_id: int) -> str | None:
+    """Se o próximo passo é a batalha contra o treinador (o desafio final), o id da sala."""
+    proximo = _proximo(sessao, aluno_id)
+    return proximo[1].id if proximo and proximo[0].estado == "batalha" else None
 
 
 ESTAGIO_NASCEU = 6
@@ -128,16 +144,20 @@ SALAS_PARA_CHOCAR = 1
 
 
 def estagio_do_ovo(sessao: Session, aluno_id: int) -> int:
-    """0 a 5 = rachaduras, pelos exercícios concluídos da primeira sala; 6 = a criatura nasceu (sala 1 concluída)."""
+    """0 a 5 = rachaduras, pelos Fácil e Intermediário feitos na primeira sala.
+    6 = a criatura nasceu: todos eles feitos (logo antes da batalha contra o treinador) ou a sala 1 concluída."""
     salas = sessao.scalar(select(func.count()).select_from(ProgressoModulo)
                           .where(ProgressoModulo.aluno_id == aluno_id)) or 0
     if salas >= SALAS_PARA_CHOCAR:
         return ESTAGIO_NASCEU
     primeira = sessao.scalar(select(Modulo.id).order_by(Modulo.ordem).limit(1))
-    ids = set(sessao.scalars(select(Exercicio.id).where(Exercicio.modulo_id == primeira))) if primeira else set()
+    ids = set(sessao.scalars(select(Exercicio.id).where(Exercicio.modulo_id == primeira,
+                                                         Exercicio.dificuldade != "avancado"))) if primeira else set()
     if not ids:
         return 0
     feitos = len(ids & exercicios_concluidos(sessao, aluno_id))
+    if feitos == len(ids):
+        return ESTAGIO_NASCEU
     return min(ESTAGIO_NASCEU - 1, feitos * (ESTAGIO_NASCEU - 1) // len(ids))
 
 

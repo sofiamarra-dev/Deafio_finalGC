@@ -129,3 +129,30 @@
 .ovo-turma-linha{display:flex;gap:14px;align-items:center}
 .ovo-turma-desenho svg{width:56px;height:auto}
 .area-ranking .cartao-ovo-turma{margin-bottom:16px}
+
+/* Arena: nome da arena em cima, a matéria embaixo */
+.faixa-materia{margin:0 0 2px;font-size:13px;font-weight:700;opacity:.85}
+.link-balao{display:block;margin-top:10px;text-align:center;color:inherit;font-size:13px;font-weight:700}
+
+/* Nó do desafio final: a batalha contra o treinador */
+.no-batalha{--cor:#e2553a;--lado:#8f2f1c;width:84px;height:76px}
+.no-batalha svg{animation:espadas-batem 1.6s ease-in-out infinite;transform-origin:center}
+@keyframes espadas-batem{0%,70%,100%{rotate:0deg;scale:1}78%{rotate:-10deg;scale:1.15}86%{rotate:8deg;scale:.95}}
+.no-batalha + .balao-no{background:#e2553a;box-shadow:0 5px 0 #8f2f1c}
+
+/* Porta com peso: treme trancada, pulsa aberta e abre na frente do aluno na primeira vez */
+.porta-chacoalha .porta-cadeado{animation:cadeado-balanca .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes cadeado-balanca{25%{rotate:-18deg}50%{rotate:14deg}75%{rotate:-6deg}}
+.porta-pulsa .porta-desenho{animation:porta-pulsa .6s ease-out}
+@keyframes porta-pulsa{30%{filter:drop-shadow(0 5px 0 #0b0d0f) drop-shadow(0 0 34px rgba(61,220,79,.9))}}
+.porta-rangendo{animation:porta-range .7s steps(10)}
+@keyframes porta-range{10%{translate:-2px 0}20%{translate:2px 0}30%{translate:-3px 0}40%{translate:3px 0}50%{translate:-3px -1px}
+  60%{translate:3px 0}70%{translate:-2px 0}80%{translate:2px 0}90%{translate:-1px 0}100%{translate:0 0}}
+.porta-rangendo .porta-cadeado{animation:cadeado-cai .7s ease-in forwards}
+@keyframes cadeado-cai{60%{translate:-50% -40%;rotate:-12deg}100%{translate:-50% 80px;rotate:40deg;opacity:0}}
+.porta-abrindo{animation:porta-abre .7s cubic-bezier(.3,1.6,.5,1)}
+@keyframes porta-abre{0%{scale:1.18 .82}30%{scale:.9 1.14}55%{scale:1.05 .96}100%{scale:1 1}}
+.porta-abrindo .porta-folha-aberta{animation:porta-balanca .6s ease}
+.porta-aberta .porta-desenho{animation:porta-respira 2.6s ease-in-out infinite}
+@keyframes porta-respira{50%{filter:drop-shadow(0 5px 0 #0b0d0f) drop-shadow(0 0 26px rgba(61,220,79,.7))}}
+.porta:hover .porta-chama{animation-duration:.25s}

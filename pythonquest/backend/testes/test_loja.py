@@ -12,7 +12,7 @@ def test_bytes_vem_do_xp_e_das_conquistas_e_compras_descontam(aluno):
     _resolver(aluno, "fundamentos-c1")  # a lição de conceitos abre a sala
     _resolver(aluno, "fundamentos-f1")  # 15 + 15 XP -> 15 bytes; conquista "Primeiro passo" -> +15
     loja = aluno.get("/api/loja").json()
-    assert loja["ganhos"] == {"do_xp": 15, "das_conquistas": 15, "total": 30} and loja["saldo"] == 30
+    assert loja["ganhos"] == {"do_xp": 15, "das_conquistas": 15, "das_batalhas": 0, "total": 30} and loja["saldo"] == 30
     depois = aluno.post("/api/loja/comprar", json={"item_id": "ninho-palha"}).json()
     assert depois["saldo"] == 10 and depois["equipado"]["ninho"] == "ninho-palha"
     assert aluno.post("/api/loja/comprar", json={"item_id": "ninho-palha"}).json()["detail"] == "Você já tem."

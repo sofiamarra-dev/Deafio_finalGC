@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.modelos import Compra, Envio, Exercicio, Matricula, ProgressoExercicio, ProgressoModulo, Usuario
 from app.servicos.jogador import dia_local
+from app.servicos.progressao import ESTAGIO_NASCEU, estagio_do_ovo
 
 ESPECIES = {
     "certeira": {"formas": ["Strixel", "Strixar", "Strixion"], "nome": "Strixel", "traco": "Certeira", "tipo": "Precisão", "habilidade": "Mira Binária",
@@ -75,8 +76,8 @@ def forma_da_criatura(sessao: Session, aluno_id: int) -> int:
 def criatura_do_aluno(sessao: Session, aluno: Usuario) -> dict:
     dados = tracos(sessao, aluno.id)
     estagio = sessao.scalar(select(func.count()).select_from(ProgressoModulo).where(ProgressoModulo.aluno_id == aluno.id)) or 0
-    if estagio >= SALAS_PARA_CHOCAR and not aluno.criatura:
-        aluno.criatura = especie_dominante(dados["valores"])  # quem já tinha concluído a sala antes desta regra
+    if not aluno.criatura and estagio_do_ovo(sessao, aluno.id) >= ESTAGIO_NASCEU:
+        aluno.criatura = especie_dominante(dados["valores"])  # quem já tinha chegado lá antes desta regra
     if aluno.criatura:
         especie, situacao = aluno.criatura, "nasceu"
     elif dados["feitos"] < MINIMO_EXERCICIOS:
@@ -94,8 +95,7 @@ def criatura_do_aluno(sessao: Session, aluno: Usuario) -> dict:
 
 def fixar_se_eclodiu(sessao: Session, aluno: Usuario) -> None:
     """Chamado quando uma sala é concluída: na primeira, o ovo choca e a espécie fica gravada."""
-    estagio = sessao.scalar(select(func.count()).select_from(ProgressoModulo).where(ProgressoModulo.aluno_id == aluno.id)) or 0
-    if estagio >= SALAS_PARA_CHOCAR and not aluno.criatura:
+    if not aluno.criatura and estagio_do_ovo(sessao, aluno.id) >= ESTAGIO_NASCEU:
         aluno.criatura = especie_dominante(tracos(sessao, aluno.id)["valores"])
 
 

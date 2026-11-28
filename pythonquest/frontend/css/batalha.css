@@ -1,0 +1,117 @@
+/* Arena e batalha contra o treinador. As animações de golpe usam translate/scale/rotate separados,
+   para somar com o "peso" das interações (componentes.css). */
+
+/* Aba Arena */
+.pagina-arena h1{font-family:var(--fonte-titulo);font-size:30px;margin:4px 0 8px}
+.lista-arenas{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:14px}
+.treinador-sala{display:flex;align-items:center;gap:16px}
+.treinador-sala h2{margin:2px 0;font-family:var(--fonte-titulo);font-size:22px}
+.treinador-retrato{flex:none;width:84px;height:84px;display:grid;place-items:center;background:var(--superficie-2);border-radius:14px;
+  border:2px solid var(--borda)}
+.treinador-retrato svg{width:68px;height:auto;scale:-1 1}
+.treinador-info{flex:1;min-width:0}
+.treinador-nome{margin:0;font-size:14px;font-weight:700;color:var(--texto-2)}
+.treinador-vencido{border-color:var(--dourado-lado)}
+.treinador-trancado{opacity:.6}
+.treinador-sala .faixa-rotulo{color:var(--texto-2)}
+@media (max-width:560px){.treinador-sala{flex-wrap:wrap}.treinador-sala > .botao{width:100%}}
+
+/* Tela da batalha */
+.tela-batalha{min-height:100vh;display:flex;flex-direction:column}
+.batalha-corpo{flex:1;max-width:860px;width:100%;margin:0 auto;padding:12px 16px 40px;display:flex;flex-direction:column;gap:16px}
+.batalha-aviso{max-width:560px;margin:40px auto;text-align:center}
+.batalha-aviso h1{font-family:var(--fonte-titulo)}
+
+.batalha-arena{--h:calc(var(--sala) * 55 + 125);position:relative;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto;
+  gap:4px 12px;padding:16px 16px 64px;border-radius:18px;border:3px solid hsl(var(--h) 20% 24%);overflow:hidden;
+  background:
+    linear-gradient(to bottom,transparent 55%,rgba(0,0,0,.25) 55%),
+    repeating-conic-gradient(hsl(var(--h) 18% 15%) 0 25%,hsl(var(--h) 18% 12%) 0 50%) 0 0/32px 32px;
+  box-shadow:0 6px 0 #0b0d0f}
+.lutador{display:flex;flex-direction:column;gap:8px}
+.lutador-ele{grid-column:2;grid-row:1;align-items:flex-end}
+.lutador-eu{grid-column:1;grid-row:2;flex-direction:column-reverse}
+.lutador-placa{width:min(260px,100%);background:var(--superficie);border:2px solid var(--borda);border-radius:12px;padding:8px 10px;
+  box-shadow:0 4px 0 #0b0d0f}
+.lutador-nome{margin:0;font:700 16px var(--fonte-titulo)}
+.lutador-sub{margin:0 0 6px;font-size:12px;color:var(--texto-2)}
+.vida-caixa{display:flex;align-items:center;gap:8px}
+.vida{position:relative;flex:1;height:12px;background:#0b0d0f;border-radius:999px;overflow:hidden;border:2px solid var(--borda)}
+.vida i{position:absolute;inset:0 auto 0 0;border-radius:999px}
+.vida-atras{background:#f3f3f3;transition:width .9s ease-in .35s}
+.vida-frente{background:var(--verde-claro);transition:width .25s steps(5)}
+.vida[data-nivel="media"] .vida-frente{background:var(--dourado)}
+.vida[data-nivel="baixa"] .vida-frente{background:var(--erro);animation:vida-pisca .6s steps(2) infinite}
+@keyframes vida-pisca{50%{opacity:.55}}
+.vida-numero{font:600 12px var(--fonte-codigo);color:var(--texto-2);min-width:58px;text-align:right}
+.lutador-palco{position:relative;width:150px;height:130px;display:grid;place-items:end center}
+.lutador-ele .lutador-palco{margin-right:12%}
+.lutador-eu .lutador-palco{margin-left:12%}
+.lutador-corpo{position:relative;z-index:2;width:120px;animation:respira-lutador 1.6s ease-in-out infinite;transform-origin:50% 100%}
+.lutador-corpo svg{display:block;width:100%;height:auto;filter:drop-shadow(0 4px 0 rgba(0,0,0,.45))}
+.lutador-ele .lutador-corpo svg{scale:-1 1}
+.lutador-sombra{position:absolute;bottom:-6px;left:50%;width:96px;height:14px;translate:-50% 0;border-radius:50%;background:rgba(0,0,0,.4)}
+@keyframes respira-lutador{50%{scale:1.03 .97}}
+.batalha-fala{position:absolute;left:12px;right:12px;bottom:12px;margin:0;padding:10px 14px;border-radius:12px;background:var(--superficie);
+  border:2px solid var(--borda);font-weight:700;font-size:15px;box-shadow:0 4px 0 #0b0d0f}
+.fala-critico{border-color:var(--dourado);color:var(--dourado)}
+.fala-erro{border-color:var(--erro);color:var(--erro)}
+.fala-entra{animation:fala-entra .4s cubic-bezier(.3,1.6,.5,1)}
+@keyframes fala-entra{from{translate:0 10px;scale:.96 1.06;opacity:.3}}
+
+/* Golpes */
+.entra-na-arena{animation:entra .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes entra{0%{translate:0 -60px;scale:.8 1.2;opacity:0}60%{translate:0 0;scale:1.2 .8;opacity:1}100%{scale:1 1}}
+.ataca-direita{animation:ataca-direita .52s cubic-bezier(.5,0,.3,1)}
+@keyframes ataca-direita{0%{translate:0 0}25%{translate:-18px 4px;scale:1.12 .88}50%{translate:120px -70px;scale:.88 1.14}100%{translate:0 0;scale:1 1}}
+.ataca-esquerda{animation:ataca-esquerda .52s cubic-bezier(.5,0,.3,1)}
+@keyframes ataca-esquerda{0%{translate:0 0}25%{translate:18px -4px;scale:1.12 .88}50%{translate:-120px 70px;scale:.88 1.14}100%{translate:0 0;scale:1 1}}
+.levou-golpe{animation:levou-golpe .5s steps(10)}
+.levou-golpe svg{animation:pisca-branco .5s steps(2)}
+@keyframes levou-golpe{10%{translate:10px 0;scale:.86 1.1}30%{translate:-8px 0}50%{translate:6px 0}70%{translate:-3px 0}100%{translate:0 0;scale:1 1}}
+@keyframes pisca-branco{0%,40%{filter:brightness(4) saturate(0)}50%,100%{filter:drop-shadow(0 4px 0 rgba(0,0,0,.45))}}
+.defendeu{animation:defendeu .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes defendeu{30%{scale:1.2 .8;filter:drop-shadow(0 0 12px var(--dourado))}}
+.fora-de-combate{opacity:.35;translate:0 18px;rotate:-80deg;transition:all .5s cubic-bezier(.5,0,.8,.4)}
+.lutador-ele .fora-de-combate{rotate:80deg}
+.comemora{animation:comemora .55s cubic-bezier(.3,1.6,.5,1) 3}
+@keyframes comemora{0%,100%{translate:0 0;scale:1 1}30%{translate:0 0;scale:1.15 .85}60%{translate:0 -34px;scale:.9 1.12}}
+
+/* Pergunta */
+.batalha-pergunta,.batalha-regras,.batalha-fim{position:relative;overflow:hidden}
+.batalha-pergunta .texto-rico p{margin:0 0 8px;font-size:17px}
+.batalha-regras ul{margin:0;padding-left:20px;display:grid;gap:6px}
+.pergunta-entra{animation:pergunta-entra .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pergunta-entra{from{translate:0 30px;scale:.97 1.04;opacity:0}}
+.relogio-rapido{position:absolute;left:0;right:0;top:0;height:6px;background:var(--superficie-2)}
+.relogio-rapido i{display:block;height:100%;width:100%;background:var(--dourado);transition-property:width;transition-timing-function:linear}
+.relogio-rapido.acabou i{background:var(--borda)}
+.opcoes-batalha{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+@media (max-width:560px){.opcoes-batalha{grid-template-columns:1fr}}
+.opcao-batalha{display:flex;align-items:center;gap:12px;text-align:left;font:inherit;font-size:16px;color:var(--texto);cursor:pointer;
+  background:var(--superficie-2);border:2px solid var(--borda);border-radius:14px;padding:12px 14px;box-shadow:0 4px 0 var(--borda);
+  transition:transform .07s,box-shadow .07s,border-color .15s}
+.opcao-batalha:hover:not(:disabled){border-color:var(--verde)}
+.opcao-batalha:active:not(:disabled){transform:translateY(4px);box-shadow:none}
+.opcao-batalha:disabled{cursor:default;opacity:.7}
+.opcao-batalha code{font-family:var(--fonte-codigo)}
+.opcao-certa{border-color:var(--verde);background:var(--verde-fundo);opacity:1!important}
+.opcao-errada{border-color:var(--erro);background:var(--erro-fundo);opacity:1!important}
+.batalha-retorno{margin-top:12px;padding:12px 14px;border-radius:12px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.batalha-retorno p{margin:0;flex:1 1 240px}
+.retorno-certo{background:var(--verde-fundo)}
+.retorno-errado{background:var(--erro-fundo)}
+.batalha-fim h2{font-family:var(--fonte-titulo);font-size:24px}
+.batalha-venceu{border-color:var(--dourado)}
+.bytes-ganhos{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--dourado)}
+
+@media (max-width:560px){
+  .batalha-arena{padding:10px 8px 70px;gap:2px 6px}
+  .lutador-palco{width:110px;height:100px}
+  .lutador-corpo{width:88px}
+  .lutador-sombra{width:70px}
+  .lutador-ele .lutador-palco,.lutador-eu .lutador-palco{margin:0}
+  @keyframes ataca-direita{0%{translate:0 0}25%{translate:-12px 4px;scale:1.12 .88}50%{translate:60px -50px;scale:.88 1.14}100%{translate:0 0;scale:1 1}}
+  @keyframes ataca-esquerda{0%{translate:0 0}25%{translate:12px -4px;scale:1.12 .88}50%{translate:-60px 50px;scale:.88 1.14}100%{translate:0 0;scale:1 1}}
+}
+.batalha-regras .licao-acoes{margin-top:18px}

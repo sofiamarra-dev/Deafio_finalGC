@@ -53,6 +53,10 @@ const ICONES = {
     '...cccc...', '..cccccc..', '..cccccc..', '..cccccc..', '...cccc...',
     '..........', '.vvvvvvvv.', 'vvvvvvvvvv', 'vvvvvvvvvv', 'vvvvvvvvvv'
   ],
+  espadas: [
+    'c........c', '.c......c.', '..c....c..', '...c..c...', '....cc....',
+    '....cc....', '...d..d...', '..dDd.dDd.', '.d......d.', 'D........D'
+  ],
   livro: [
     'cccc..cccc', 'cggc..cggc', 'cccc..cccc', 'cggcvvcggc', 'ccccvvcccc',
     'cggcvvcggc', 'ccccvvcccc', 'cggcvvcggc', 'cccccccccc', '..........'

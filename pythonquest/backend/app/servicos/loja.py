@@ -49,8 +49,10 @@ class CompraRecusada(ValueError):
 
 def bytes_ganhos(sessao: Session, aluno_id: int) -> dict:
     xp = xp_total(sessao, aluno_id)
-    ganhas = sum(c["ganhou"] for c in conquistas(sessao, aluno_id))
-    return {"do_xp": xp // 2, "das_conquistas": ganhas * BYTES_POR_CONQUISTA, "total": xp // 2 + ganhas * BYTES_POR_CONQUISTA}
+    from app.servicos.batalha import bytes_das_batalhas  # import aqui: batalha usa criatura, que a loja também usa
+    ganhas = sum(c["ganhou"] for c in conquistas(sessao, aluno_id)) * BYTES_POR_CONQUISTA
+    batalhas = bytes_das_batalhas(sessao, aluno_id)
+    return {"do_xp": xp // 2, "das_conquistas": ganhas, "das_batalhas": batalhas, "total": xp // 2 + ganhas + batalhas}
 
 
 def compras(sessao: Session, aluno_id: int) -> list[Compra]:

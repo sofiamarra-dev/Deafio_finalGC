@@ -9,12 +9,14 @@ import { criarOvo, ESTAGIOS, CRIATURAS } from '../componentes/ovo.js';
 import { desenharPorta } from '../componentes/porta.js';
 import { abrirModal } from '../componentes/modal.js';
 import { colocarAvatar } from '../componentes/avatar-trilha.js';
+import { animar, explosao, poeira, poucoMovimento, tremerTela } from '../componentes/sentir.js';
 
 const DESLOCAMENTO = [0, 1, 1.6, 1, 0, -1, -1.6, -1]; // forma do zigue-zague
 
 function iconeDoNo(exercicio) {
   if (exercicio.estado === 'concluido') return icone('certo', { tamanho: 30 });
   if (exercicio.estado === 'bloqueado') return icone('cadeado', { tamanho: 26 });
+  if (exercicio.estado === 'batalha') return icone('espadas', { tamanho: 30 });
   if (exercicio.desafio_final) return icone('trofeu', { tamanho: 30 });
   if (exercicio.tipo === 'conceito') return icone('livro', { tamanho: 30 });
   return icone('estrela', { tamanho: 30 });
@@ -29,12 +31,12 @@ function fecharBaloes(exceto) {
   });
 }
 
-function criarNo(exercicio, indice, { atual, posicao, total }) {
-  const rotuloEstado = { concluido: 'concluído', liberado: 'liberado', bloqueado: 'bloqueado' }[exercicio.estado];
+function criarNo(exercicio, indice, { atual, posicao, total, modulo }) {
+  const rotuloEstado = { concluido: 'concluído', liberado: 'liberado', bloqueado: 'bloqueado', batalha: 'batalha contra o treinador' }[exercicio.estado];
   const balao = el('div', { className: 'balao-no', hidden: true, role: 'dialog', 'aria-label': exercicio.titulo });
   const no = el('button', {
     type: 'button',
-    className: `no no-${exercicio.estado}${atual ? ' no-atual' : ''}${exercicio.desafio_final ? ' no-final' : ''}`,
+    className: `no no-${exercicio.estado === 'batalha' ? 'liberado no-batalha' : exercicio.estado}${atual ? ' no-atual' : ''}${exercicio.desafio_final ? ' no-final' : ''}`,
     'aria-label': `${exercicio.titulo}, ${NOME_DIFICULDADE[exercicio.dificuldade]}, ${rotuloEstado}`,
     'aria-expanded': 'false'
   }, iconeDoNo(exercicio));
@@ -42,6 +44,17 @@ function criarNo(exercicio, indice, { atual, posicao, total }) {
   if (exercicio.estado === 'bloqueado') {
     balao.append(el('p', { className: 'balao-titulo' }, exercicio.titulo),
       el('p', { className: 'balao-texto' }, 'Conclua os exercícios anteriores para desbloquear.'));
+  } else if (exercicio.estado === 'batalha') {
+    balao.append(
+      el('p', { className: 'balao-titulo' }, 'Batalha contra o treinador'),
+      el('p', { className: 'balao-texto' }, `Desafio final da ${modulo.arena}: vença o treinador respondendo perguntas da sala. Vencer abre a porta.`),
+      el('a', { className: 'botao largo', href: '#batalha/' + encodeURIComponent(modulo.id) }, 'Batalhar'));
+  } else if (exercicio.desafio_final) {
+    balao.append(
+      el('p', { className: 'balao-titulo' }, 'Treinador vencido!'),
+      el('p', { className: 'balao-texto' }, `Você venceu o desafio final da ${modulo.arena}. Pode lutar de novo para treinar.`),
+      el('a', { className: 'botao largo', href: '#batalha/' + encodeURIComponent(modulo.id) }, 'Revanche'),
+      el('a', { className: 'link-balao', href: '#exercicio/' + encodeURIComponent(exercicio.id) }, `Praticar: ${exercicio.titulo}`));
   } else {
     balao.append(
       el('p', { className: 'balao-titulo' }, exercicio.titulo),
@@ -58,9 +71,7 @@ function criarNo(exercicio, indice, { atual, posicao, total }) {
     balao.hidden = !abrir;
     no.parentElement.classList.toggle('passo-aberto', abrir); // o balão fica por cima dos próximos nós
     no.setAttribute('aria-expanded', String(abrir));
-    if (exercicio.estado === 'bloqueado') {
-      no.classList.remove('tremer'); void no.offsetWidth; no.classList.add('tremer');
-    }
+    if (exercicio.estado === 'bloqueado') { animar(no, 'tremer', 450); tremerTela(); }
     if (abrir) (balao.querySelector('a') || no).focus({ preventScroll: true });
   });
 
@@ -77,7 +88,7 @@ function criarPorta(modulo, seguinte) {
     el('p', { className: 'balao-titulo' }, aberta ? `Porta para: ${seguinte.titulo}` : 'Porta trancada'),
     el('p', { className: 'balao-texto' }, aberta
       ? (seguinte.estado === 'em_producao' ? 'A próxima sala ainda está em produção.' : 'Seu ovo já pode seguir para a próxima sala.')
-      : `Conclua os exercícios Fácil, Intermediário e o desafio final de ${modulo.titulo} para abrir.`));
+      : `Conclua os exercícios Fácil e Intermediário e vença o treinador da ${modulo.arena} para abrir.`));
   const porta = el('button', {
     type: 'button', className: `porta ${aberta ? 'porta-aberta' : 'porta-trancada'}`,
     'aria-label': aberta ? `Porta aberta para ${seguinte.titulo}` : 'Porta trancada', 'aria-expanded': 'false'
@@ -90,9 +101,58 @@ function criarPorta(modulo, seguinte) {
     balao.hidden = !abrir;
     porta.parentElement.classList.toggle('passo-aberto', abrir);
     porta.setAttribute('aria-expanded', String(abrir));
-    if (!aberta) { porta.classList.remove('tremer'); void porta.offsetWidth; porta.classList.add('tremer'); }
+    const r = porta.getBoundingClientRect();
+    if (aberta) {
+      animar(porta, 'porta-pulsa', 600);
+      poeira(r.left + r.width / 2, r.top + r.height * 0.75, { quantidade: 10, cores: ['#3ddc4f', '#b9f6c0', '#f2b443'], forca: 1.6 });
+    } else {
+      animar(porta, 'tremer', 450);
+      animar(porta, 'porta-chacoalha', 450);
+      poeira(r.left + r.width / 2, r.top + 14, { quantidade: 8, cores: ['#9ca3af', '#6b7280'], forca: 0.8 });
+      tremerTela();
+    }
   });
+  if (aberta) prepararAbertura(porta, modulo.id);
   return el('div', { className: 'passagem' }, porta, balao);
+}
+
+/* A primeira vez que o aluno vê uma porta aberta, ela abre na frente dele: treme, as correntes caem e a luz sai. */
+const CHAVE_PORTAS = 'pq-portas-abertas';
+function portasJaVistas() {
+  try { return JSON.parse(localStorage.getItem(CHAVE_PORTAS) || '[]'); } catch { return []; }
+}
+function marcarPortaVista(id) {
+  try { localStorage.setItem(CHAVE_PORTAS, JSON.stringify([...new Set([...portasJaVistas(), id])])); } catch { /* sem armazenamento: só anima de novo */ }
+}
+
+function prepararAbertura(porta, id) {
+  if (poucoMovimento() || portasJaVistas().includes(id) || !('IntersectionObserver' in window)) return;
+  const aberto = porta.querySelector('.porta-desenho');
+  aberto.replaceWith(desenharPorta(false));
+  const olhar = new IntersectionObserver(entradas => {
+    if (!entradas.some(e => e.isIntersecting)) return;
+    olhar.disconnect();
+    setTimeout(() => abrirNaFrente(porta, aberto, id), 350);
+  }, { threshold: 0.8 });
+  olhar.observe(porta);
+}
+
+function abrirNaFrente(porta, desenhoAberto, id) {
+  if (!porta.isConnected) return;
+  const r = () => porta.getBoundingClientRect();
+  porta.classList.add('porta-rangendo');
+  [0, 220, 440].forEach(atraso => setTimeout(() => {
+    const b = r();
+    poeira(b.left + b.width / 2, b.top + 10, { quantidade: 6, cores: ['#9ca3af', '#6b7280'], forca: 0.7 });
+  }, atraso));
+  setTimeout(() => {
+    porta.classList.remove('porta-rangendo');
+    porta.querySelector('.porta-desenho').replaceWith(desenhoAberto);
+    animar(porta, 'porta-abrindo', 700);
+    explosao(porta, { cores: ['#3ddc4f', '#b9f6c0', '#f2b443', '#f3f3f3'] });
+    tremerTela(true);
+    marcarPortaVista(id);
+  }, 700);
 }
 
 function abrirGuia(modulo) {
@@ -118,7 +178,8 @@ function secaoModulo(modulo, proximo) {
   const faixa = el('header', { className: `faixa-modulo ${classes[modulo.estado]}` },
     el('div', {},
       el('p', { className: 'faixa-rotulo' }, `Sala ${modulo.ordem} · ${subtitulo}`),
-      el('h2', {}, modulo.titulo),
+      el('h2', {}, modulo.arena || modulo.titulo),
+      modulo.arena ? el('p', { className: 'faixa-materia' }, modulo.titulo) : null,
       el('p', { className: 'faixa-descricao' }, modulo.descricao)),
     modulo.tem_guia && modulo.estado !== 'bloqueado'
       ? el('button', { className: 'botao-guia', type: 'button', onclick: () => abrirGuia(modulo) }, icone('livro', { tamanho: 22 }), 'Guia')
@@ -126,7 +187,7 @@ function secaoModulo(modulo, proximo) {
 
   const secao = el('section', {
     className: `modulo-trilha sala sala-${modulo.estado}`, style: `--sala:${(modulo.ordem - 1) % 6}`,
-    'aria-label': `Sala ${modulo.ordem}: ${modulo.titulo}`
+    'aria-label': `Sala ${modulo.ordem}: ${modulo.arena || modulo.titulo}, ${modulo.titulo}`
   }, faixa);
   if (!modulo.exercicios.length) return secao;
 
@@ -136,7 +197,7 @@ function secaoModulo(modulo, proximo) {
     if (!lista.length) continue;
     secao.append(el('p', { className: 'divisor-nivel' }, el('span', {}, NOME_DIFICULDADE[dificuldade])));
     secao.append(el('ol', { className: 'caminho' }, lista.map((ex, i) =>
-      criarNo(ex, indice++, { atual: ex.id === proximo, posicao: i + 1, total: lista.length }))));
+      criarNo(ex, indice++, { atual: ex.id === proximo, posicao: i + 1, total: lista.length, modulo }))));
   }
   return secao;
 }
@@ -191,7 +252,9 @@ function fraseDaCriatura(criatura) {
 function colunaDireita(dados) {
   const { ovo, resumo } = dados;
   const pct = resumo.exercicios_total ? Math.round(100 * resumo.exercicios_concluidos / resumo.exercicios_total) : 0;
-  const continuar = dados.proximo_exercicio
+  const continuar = dados.proxima_batalha
+    ? el('a', { className: 'botao largo', href: '#batalha/' + encodeURIComponent(dados.proxima_batalha) }, 'Batalhar com o treinador')
+    : dados.proximo_exercicio
     ? el('a', { className: 'botao largo', href: '#exercicio/' + encodeURIComponent(dados.proximo_exercicio) }, 'Continuar')
     : null;
   return [

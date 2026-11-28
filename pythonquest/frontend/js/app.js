@@ -10,6 +10,8 @@ import { paginaRanking } from './paginas/ranking.js';
 import { paginaPerfil } from './paginas/perfil.js';
 import { paginaEvolucao } from './paginas/evolucao.js';
 import { paginaLoja } from './paginas/loja.js';
+import { paginaBatalha } from './paginas/batalha.js';
+import { ligarSensacoes } from './componentes/sentir.js';
 
 registrarRota('inicio', paginaInicio, { padrao: true, acesso: 'visitante' });
 registrarRota('entrar', paginaEntrar, { acesso: 'visitante' });
@@ -20,7 +22,9 @@ registrarRota('ranking', paginaRanking, { acesso: 'aluno' });
 registrarRota('perfil', paginaPerfil, { acesso: 'aluno' });
 registrarRota('evolucao', paginaEvolucao, { acesso: 'aluno' });
 registrarRota('loja', paginaLoja, { acesso: 'aluno' });
+registrarRota('batalha', paginaBatalha, { acesso: 'aluno' });
 registrarRota('professor', paginaProfessor, { acesso: 'professor' });
 
+ligarSensacoes();
 await sessao.carregar();
 iniciarRoteador();

@@ -17,7 +17,7 @@ from app.modelos.tempo import agora
 from app.servicos.autenticacao import LimiteDeTentativas, exigir_aluno
 from app.servicos.criatura import criatura_do_aluno, fixar_se_eclodiu
 from app.servicos.jogador import calcular_xp, nivel_de, resumo_jogador, xp_total
-from app.servicos.progressao import (estado_do_exercicio, estagio_do_ovo, proximo_exercicio,
+from app.servicos.progressao import (estado_do_exercicio, estagio_do_ovo, proxima_batalha, proximo_exercicio,
                                      registrar_conclusao_do_modulo)
 
 rotas = APIRouter(prefix="/api/exercicios", tags=["exercícios"])
@@ -33,6 +33,8 @@ def _carregar(sessao: Session, aluno: Usuario, exercicio_id: str) -> tuple[Exerc
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Exercício não encontrado.")
     if estado == "bloqueado":
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Este exercício ainda está bloqueado. Conclua os anteriores.")
+    if estado == "batalha":
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "O desafio final desta sala é a batalha contra o treinador. Vá até a batalha na trilha.")
     return exercicio, estado
 
 
@@ -137,6 +139,7 @@ def enviar(exercicio_id: str, dados: NovoEnvio, aluno: Usuario = Depends(exigir_
     if progresso is None:
         progresso = ProgressoExercicio(aluno_id=aluno.id, exercicio_id=exercicio.id, tentativas=0)
         sessao.add(progresso)
+    ovo_antes = estagio_do_ovo(sessao, aluno.id)
     progresso.tentativas += 1
     primeira_conclusao = resultado.correto and progresso.concluido_em is None
     if primeira_conclusao:
@@ -144,18 +147,18 @@ def enviar(exercicio_id: str, dados: NovoEnvio, aluno: Usuario = Depends(exigir_
         progresso.tentativas_ate_acertar = progresso.tentativas
     sessao.flush()
 
-    ovo_antes = estagio_do_ovo(sessao, aluno.id)
     nivel_antes = nivel_de(xp_total(sessao, aluno.id))
     modulo_concluido = primeira_conclusao and registrar_conclusao_do_modulo(sessao, aluno.id, exercicio.modulo_id)
-    if modulo_concluido:
+    if primeira_conclusao:
         sessao.flush()
-        fixar_se_eclodiu(sessao, aluno)
+        fixar_se_eclodiu(sessao, aluno)  # o ovo choca quando termina os Fácil e Intermediário da sala 1
     ganho = None
     if primeira_conclusao:
         ganho = calcular_xp(exercicio.xp_base, progresso.tentativas, envio.dicas_vistas, modulo_concluido)
         envio.xp_ganho = ganho.total
     sessao.commit()
     jogador = resumo_jogador(sessao, aluno.id)
+    ovo_depois = estagio_do_ovo(sessao, aluno.id)
 
     erros_ate_agora = progresso.tentativas - (1 if resultado.correto else 0)
     explicacao = ""
@@ -170,10 +173,11 @@ def enviar(exercicio_id: str, dados: NovoEnvio, aluno: Usuario = Depends(exigir_
         "explicacao_em": None if explicacao or resultado.correto else ERROS_PARA_EXPLICACAO - erros_ate_agora,
         "tentativas": progresso.tentativas, "primeira_conclusao": primeira_conclusao,
         "modulo_concluido": modulo_concluido,
-        "ovo": {"de": ovo_antes, "para": estagio_do_ovo(sessao, aluno.id)},
+        "ovo": {"de": ovo_antes, "para": ovo_depois},
         "proximo_exercicio": proximo_exercicio(sessao, aluno.id),
+        "proxima_batalha": proxima_batalha(sessao, aluno.id),
         "xp": {"ganho": ganho.total if ganho else 0, "partes": ganho.partes if ganho else [],
                "nivel_antes": nivel_antes, "subiu_de_nivel": jogador["nivel"] > nivel_antes},
         "jogador": jogador,
-        "criatura": criatura_do_aluno(sessao, aluno) if modulo_concluido and aluno.criatura else None,
+        "criatura": criatura_do_aluno(sessao, aluno) if ovo_depois > ovo_antes and aluno.criatura else None,
     }

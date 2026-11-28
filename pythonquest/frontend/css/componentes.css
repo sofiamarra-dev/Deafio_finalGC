@@ -56,3 +56,28 @@
 @keyframes cair{to{transform:translate(var(--dx),110vh) rotate(var(--giro));opacity:.9}}
 
 .carregando{color:var(--texto-2);padding:40px 0;text-align:center}
+
+/* "Peso" nas interações (js/componentes/sentir.js): amassa ao apertar, estica ao soltar.
+   Usa a propriedade scale, que soma com o transform que cada botão já tem. */
+.apertou{scale:1.07 .9;transition:scale .06s ease-out}
+.soltou{animation:esticar .42s cubic-bezier(.3,1.6,.5,1)}
+@keyframes esticar{0%{scale:.92 1.12}35%{scale:1.05 .96}65%{scale:.98 1.02}100%{scale:1 1}}
+.poeira{position:fixed;inset:0;pointer-events:none;z-index:70}
+.poeira i{position:absolute;margin:-2px 0 0 -2px;animation:poeira-voa ease-out forwards}
+@keyframes poeira-voa{
+  60%{transform:translate(var(--dx),var(--dy));opacity:1}
+  100%{transform:translate(calc(var(--dx) * 1.2),calc(var(--dy) + 26px));opacity:0}}
+.tela-treme{animation:tela-treme .26s steps(6)}
+.tela-treme-forte{animation:tela-treme-forte .42s steps(8)}
+@keyframes tela-treme{20%{translate:-3px 2px}40%{translate:3px -2px}60%{translate:-2px -1px}80%{translate:2px 1px}100%{translate:0 0}}
+@keyframes tela-treme-forte{12%{translate:-7px 4px}25%{translate:6px -5px}37%{translate:-5px -3px}50%{translate:5px 4px}
+  62%{translate:-3px 2px}75%{translate:3px -2px}87%{translate:-1px 1px}100%{translate:0 0}}
+.congelado,.congelado *{animation-play-state:paused!important}
+.numero-flutuante{position:absolute;left:50%;top:10%;z-index:6;pointer-events:none;font:700 28px/1 var(--fonte-titulo);color:#fff;
+  text-shadow:0 3px 0 #0b0d0f,2px 0 0 #0b0d0f,-2px 0 0 #0b0d0f;white-space:nowrap;animation:numero-sobe 1.05s cubic-bezier(.2,1.4,.4,1) forwards}
+.numero-flutuante.dano-recebido{color:var(--erro)}
+.numero-flutuante.critico{color:var(--dourado);font-size:36px}
+.numero-flutuante.texto-pequeno{font-size:16px;top:-8%}
+@keyframes numero-sobe{0%{transform:translate(-50%,10px) scale(.4);opacity:0}20%{transform:translate(-50%,-14px) scale(1.25);opacity:1}
+  40%{transform:translate(-50%,-10px) scale(1)}100%{transform:translate(-50%,-46px) scale(1);opacity:0}}
+@media (prefers-reduced-motion:reduce){.apertou{scale:none}}
