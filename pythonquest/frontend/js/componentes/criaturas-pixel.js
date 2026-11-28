@@ -5,12 +5,29 @@ export const LADO = 34;
 const CONTORNO = '#0e1116';
 
 export class Grade {
-  constructor(paleta) {
+  constructor(paleta, lado = LADO) {
     this.paleta = paleta;           // material -> [base, sombra, luz]
-    this.m = new Array(LADO * LADO).fill(null);
+    this.lado = lado;
+    this.m = new Array(lado * lado).fill(null);
   }
-  pegar(x, y) { return x < 0 || y < 0 || x >= LADO || y >= LADO ? null : this.m[y * LADO + x]; }
-  por(x, y, mat) { if (x >= 0 && y >= 0 && x < LADO && y < LADO) this.m[y * LADO + x] = mat; }
+  pegar(x, y) { const L = this.lado; return x < 0 || y < 0 || x >= L || y >= L ? null : this.m[y * L + x]; }
+  por(x, y, mat) { const L = this.lado; if (x >= 0 && y >= 0 && x < L && y < L) this.m[y * L + x] = mat; }
+
+  /* Traço grosso por uma lista de pontos, com espessura indo de r0 até r1 (rabos, pescoços, braços). */
+  traco(pontos, r0, r1, mat) {
+    const trechos = pontos.slice(1).map((p, i) => [pontos[i], p, Math.hypot(p[0] - pontos[i][0], p[1] - pontos[i][1])]);
+    const total = trechos.reduce((s, t) => s + t[2], 0) || 1;
+    let andado = 0;
+    for (const [a, b, d] of trechos) {
+      for (let k = 0; k <= Math.ceil(d * 2); k++) {
+        const t = d ? k / Math.ceil(d * 2) : 0;
+        const r = r0 + (r1 - r0) * ((andado + d * t) / total);
+        this.elipse(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, r, r, mat);
+      }
+      andado += d;
+    }
+    return this;
+  }
 
   /* Cada forma aceita espelho = true para desenhar também do outro lado (simetria no x = 17). */
   elipse(cx, cy, rx, ry, mat, espelho = false) {
@@ -19,7 +36,7 @@ export class Grade {
         const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry;
         if (dx * dx + dy * dy <= 1) this.por(x, y, mat);
       }
-    if (espelho) this.elipse(LADO - cx, cy, rx, ry, mat);
+    if (espelho) this.elipse(this.lado - cx, cy, rx, ry, mat);
     return this;
   }
   anel(cx, cy, r, mat, espessura = 0.9) {
@@ -32,7 +49,7 @@ export class Grade {
   }
   ret(x, y, w, h, mat, espelho = false) {
     for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) this.por(i, j, mat);
-    if (espelho) this.ret(LADO - x - w, y, w, h, mat);
+    if (espelho) this.ret(this.lado - x - w, y, w, h, mat);
     return this;
   }
   poli(pontos, mat, espelho = false) {
@@ -47,19 +64,19 @@ export class Grade {
         }
         if (dentro) this.por(x, y, mat);
       }
-    if (espelho) this.poli(pontos.map(([x, y]) => [LADO - x, y]), mat);
+    if (espelho) this.poli(pontos.map(([x, y]) => [this.lado - x, y]), mat);
     return this;
   }
   /* Pixels soltos: lista de [x, y]. */
   pix(lista, mat, espelho = false) {
-    lista.forEach(([x, y]) => { this.por(x, y, mat); if (espelho) this.por(LADO - 1 - x, y, mat); });
+    lista.forEach(([x, y]) => { this.por(x, y, mat); if (espelho) this.por(this.lado - 1 - x, y, mat); });
     return this;
   }
   /* Sprite desenhado à mão: cada letra é um material (ou cor) da legenda, "." é vazio.
      Fica centralizado e apoiado no chão (última linha da grade). Devolve a origem para enfeites. */
   sprite(linhas, legenda, { dx = 0 } = {}) {
     const largura = Math.max(...linhas.map(l => l.length));
-    const x0 = Math.floor((LADO - largura) / 2) + dx, y0 = LADO - 1 - linhas.length;
+    const x0 = Math.floor((this.lado - largura) / 2) + dx, y0 = this.lado - 1 - linhas.length;
     linhas.forEach((l, j) => [...l].forEach((c, i) => { if (legenda[c]) this.por(x0 + i, y0 + j, legenda[c]); }));
     this.celula = true;
     return { x0, y0 };
@@ -75,7 +92,8 @@ export class Grade {
     const mesmo = (x, y, mat) => this.pegar(x, y) === mat;
     const cores = new Map();
     const pinta = (x, y, cor) => { if (!cores.has(cor)) cores.set(cor, []); cores.get(cor).push([x, y]); };
-    for (let y = 0; y < LADO; y++) for (let x = 0; x < LADO; x++) {
+    const k = this.lado > 40 ? 2 : 1; // em grade fina, a luz e a sombra têm 2 px
+    for (let y = 0; y < this.lado; y++) for (let x = 0; x < this.lado; x++) {
       const mat = this.pegar(x, y);
       if (mat === null) {
         const vizinho = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => {
@@ -89,8 +107,8 @@ export class Grade {
       if (!tons) { pinta(x, y, String(mat).replace(/^!/, '')); continue; } // cor chapada (olhos, símbolos)
       const [base, escuro, claro] = tons;
       let cor = base;
-      if (!mesmo(x, y + 1, mat) || !mesmo(x + 1, y + 1, mat)) cor = escuro;
-      else if (!mesmo(x, y - 1, mat) || !mesmo(x - 1, y - 1, mat)) cor = claro;
+      if (!mesmo(x, y + k, mat) || !mesmo(x + k, y + k, mat) || !mesmo(x + 1, y + 1, mat)) cor = escuro;
+      else if (!mesmo(x, y - 1, mat) || !mesmo(x - 1, y - 1, mat) || (k > 1 && !mesmo(x - 1, y - 2, mat))) cor = claro;
       else if (this.celula && (!mesmo(x, y + 2, mat) || !mesmo(x + 2, y + 1, mat))) cor = escuro; // sombra de 2 px, estilo cel
       else if (!this.celula && (!mesmo(x + 1, y + 2, mat) || !mesmo(x, y + 2, mat)) && (x + y) % 2 === 0) cor = escuro;
       pinta(x, y, cor);
