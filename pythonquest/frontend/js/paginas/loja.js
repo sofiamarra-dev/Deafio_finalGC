@@ -39,7 +39,7 @@ function vitrineDoItem(item, dados) {
   return el('div', { className: 'loja-previa' }, criarOvo(dados.ovo, aparencia(previa)));
 }
 
-function botaoDoItem(item, agir) {
+function botaoDoItem(item, dados, agir) {
   if (item.categoria === 'evolucao' && item.possui) return null;
   if (item.categoria !== 'escudo' && item.possui) {
     return item.equipado
@@ -62,7 +62,7 @@ function cartaoItem(item, dados, agir) {
       el('h3', {}, nomeDoItem(item, dados)),
       el('p', { className: 'texto-2' }, item.descricao),
       situacao),
-    botaoDoItem(item, agir));
+    botaoDoItem(item, dados, agir));
 }
 
 function conteudo(dados, agir, aviso) {
