@@ -37,7 +37,6 @@ def test_vencer_conclui_o_desafio_final_a_sala_e_da_bytes(aluno):
     # revanche não dá bytes de novo
     revanche = _vencer_batalha(aluno, "fundamentos")["evento"]
     assert revanche["bytes_ganhos"] == 0 and revanche["vitoria"]["xp"] == 0
-    assert aluno.get("/api/batalha").json()["vitorias"] == 2
 
 
 def test_errar_tira_vida_e_pode_perder(aluno):

@@ -1,4 +1,4 @@
-/* Arena: a lista de treinadores (#batalha) e a batalha em si (#batalha/<sala>).
+/* Batalha contra o treinador da sala (#batalha/<sala>).
    A batalha é o desafio final de cada sala. Vida, dano e respostas vêm do servidor; aqui só desenhamos e animamos. */
 import { el, irPara, textoRico } from '../util.js';
 import { api } from '../api.js';
@@ -10,47 +10,9 @@ import { animar, explosao, numeroFlutuante, pausaDeImpacto, poucoMovimento, trem
 
 const esperar = ms => new Promise(ok => setTimeout(ok, poucoMovimento() ? 0 : ms));
 
-/* ---------- Aba Arena: um cartão por sala ---------- */
-
-function cartaoArena(sala, bytesPorVitoria) {
-  const t = sala.treinador;
-  const situacao = !sala.aberta ? 'Trancada: conclua a sala anterior.'
-    : sala.ja_venceu ? 'Treinador vencido! Lute de novo para treinar.'
-    : sala.pronto ? `Pronto para lutar. A primeira vitória conclui a sala e dá ${bytesPorVitoria} bytes.`
-    : 'Conclua os exercícios Fácil e Intermediário desta sala para lutar.';
-  return el('li', { className: `cartao treinador-sala${sala.ja_venceu ? ' treinador-vencido' : ''}${!sala.aberta ? ' treinador-trancado' : ''}` },
-    el('div', { className: 'treinador-retrato' }, t
-      ? criarCriatura(t.especie, { forma: t.forma, rotulo: t.criatura })
-      : criarCriatura('exploradora', { silhueta: true, rotulo: 'Treinador desconhecido' })),
-    el('div', { className: 'treinador-info' },
-      el('p', { className: 'faixa-rotulo' }, `Sala ${sala.modulo.ordem} · ${sala.modulo.titulo}`),
-      el('h2', {}, t ? t.arena : '???'),
-      t ? el('p', { className: 'treinador-nome' }, `${t.nome} e ${t.criatura} (${t.tipo})`) : null,
-      el('p', { className: 'jogador-legenda' }, situacao),
-      sala.ja_venceu ? el('span', { className: 'selo-item selo-uso' }, 'Vencido') : null),
-    sala.aberta && (sala.pronto || sala.ja_venceu)
-      ? el('a', { className: `botao ${sala.ja_venceu ? 'secundario' : ''}`, href: '#batalha/' + encodeURIComponent(sala.modulo.id) },
-          icone('espadas', { tamanho: 20 }), sala.ja_venceu ? 'Revanche' : 'Batalhar')
-      : null);
-}
-
-async function paginaArena() {
-  let dados;
-  try { dados = await api.arena(); } catch (erro) {
-    if (erro.status === 401) { irPara('entrar'); return el('div'); }
-    return layoutApp(el('p', { className: 'aviso erro' }, erro.message), { ativo: 'batalha' });
-  }
-  return layoutApp(el('div', { className: 'pagina-arena' },
-    el('h1', {}, 'Arena'),
-    el('p', { className: 'texto-2' }, 'Cada sala é uma arena, e o desafio final é vencer o treinador dela. ',
-      'Acertar faz sua criatura atacar; errar deixa o treinador atacar. Responder rápido dá golpe crítico.'),
-    el('p', { className: 'jogador-legenda' }, `Vitórias: ${dados.vitorias}`),
-    el('ul', { className: 'lista-arenas' }, dados.salas.map(s => cartaoArena(s, dados.bytes_por_vitoria)))), { ativo: 'batalha' });
-}
-
 /* ---------- A batalha ---------- */
 
-function barraDeVida(rotulo) {
+export function barraDeVida(rotulo) {
   const frente = el('i', { className: 'vida-frente' });
   const atras = el('i', { className: 'vida-atras' });
   const numero = el('span', { className: 'vida-numero' });
@@ -69,7 +31,7 @@ function barraDeVida(rotulo) {
   };
 }
 
-function lutador(lado, { nome, sub, especie, forma }) {
+export function lutador(lado, { nome, sub, especie, forma }) {
   const vida = barraDeVida(`Vida de ${nome}`);
   const corpo = el('div', { className: 'lutador-corpo' }, criarCriatura(especie, { forma, rotulo: nome }));
   const caixa = el('div', { className: `lutador lutador-${lado}` },
@@ -270,6 +232,8 @@ async function paginaDaBatalha(moduloId) {
   return tela;
 }
 
+/* A batalha contra o treinador fica na trilha (#batalha/<sala>). A aba Arena será dos duelos entre colegas. */
 export function paginaBatalha(moduloId) {
-  return moduloId ? paginaDaBatalha(moduloId) : paginaArena();
+  if (!moduloId) { irPara('trilha'); return el('div'); }
+  return paginaDaBatalha(moduloId);
 }

@@ -21,23 +21,6 @@ def _modulo_aberto(sessao: Session, aluno: Usuario, modulo_id: str) -> Modulo:
     return sessao.get(Modulo, modulo_id)
 
 
-@rotas.get("")
-def arena(aluno: Usuario = Depends(exigir_aluno), sessao: Session = Depends(obter_sessao)) -> dict:
-    """Lista os treinadores das salas abertas, para a aba Arena."""
-    vencidas = servico.salas_vencidas(sessao, aluno.id)
-    salas = []
-    for m in estado_da_trilha(sessao, aluno.id):
-        if m.estado == "em_producao":
-            continue
-        aberta = m.estado != "bloqueado"
-        salas.append({"modulo": {"id": m.modulo.id, "titulo": m.modulo.titulo, "ordem": m.modulo.ordem},
-                      "treinador": servico.treinador_da_sala(m.modulo) if aberta else None,
-                      "aberta": aberta, "pronto": aberta and servico.pronto_para_batalha(sessao, aluno, m.modulo.id),
-                      "ja_venceu": m.modulo.id in vencidas})
-    return {"salas": salas, "vitorias": servico.contar_vitorias(sessao, aluno.id),
-            "bytes_por_vitoria": servico.BYTES_PRIMEIRA_VITORIA}
-
-
 @rotas.get("/{modulo_id}")
 def ver(modulo_id: str, aluno: Usuario = Depends(exigir_aluno), sessao: Session = Depends(obter_sessao)) -> dict:
     modulo = _modulo_aberto(sessao, aluno, modulo_id)

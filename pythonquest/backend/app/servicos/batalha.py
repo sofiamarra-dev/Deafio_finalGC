@@ -104,7 +104,7 @@ def _sortear_perguntas(sessao: Session, modulo_id: str) -> list[str]:
     return ids
 
 
-def _criatura_do_aluno(sessao: Session, aluno: Usuario) -> dict:
+def ficha_da_criatura(sessao: Session, aluno: Usuario) -> dict:
     forma = forma_da_criatura(sessao, aluno.id)
     especie = ESPECIES[aluno.criatura]
     return {"especie": aluno.criatura, "forma": forma, "nome": especie["formas"][forma - 1], "tipo": especie["tipo"],
@@ -118,7 +118,7 @@ def iniciar(sessao: Session, aluno: Usuario, modulo: Modulo) -> Batalha:
     andamento = batalha_em_andamento(sessao, aluno.id, modulo.id)
     if andamento:
         return andamento
-    meu, treinador = _criatura_do_aluno(sessao, aluno), treinador_da_sala(modulo)
+    meu, treinador = ficha_da_criatura(sessao, aluno), treinador_da_sala(modulo)
     batalha = Batalha(aluno_id=aluno.id, modulo_id=modulo.id, perguntas=_sortear_perguntas(sessao, modulo.id),
                       vida_aluno=meu["vida"], vida_maxima_aluno=meu["vida"],
                       vida_treinador=treinador["vida"], vida_maxima_treinador=treinador["vida"], pergunta_desde=agora())
@@ -132,14 +132,12 @@ def _exercicio_atual(sessao: Session, batalha: Batalha) -> Exercicio:
     return sessao.get(Exercicio, ids[batalha.indice % len(ids)])
 
 
-def pergunta_atual(sessao: Session, batalha: Batalha) -> dict | None:
-    """Monta a pergunta como múltipla escolha. No completar, as opções são os blocos da lacuna."""
-    if batalha.estado != "andamento":
-        return None
-    ex = _exercicio_atual(sessao, batalha)
+def montar_pergunta(sessao: Session, ex: Exercicio, semente: str) -> dict:
+    """Monta a pergunta como múltipla escolha. No completar, as opções são os blocos da lacuna.
+    Também usada nos duelos da Arena."""
     if ex.tipo == "completar":
         opcoes = list(ex.blocos)
-        random.Random(f"{batalha.id}-{batalha.indice}").shuffle(opcoes)
+        random.Random(semente).shuffle(opcoes)
         return {"tipo": "completar", "titulo": ex.titulo, "enunciado": "Qual opção completa a lacuna ___?",
                 "codigo": ex.codigo_inicial, "opcoes": [{"id": o, "texto": o} for o in opcoes]}
     alternativas = sessao.scalars(select(Alternativa).where(Alternativa.exercicio_id == ex.id).order_by(Alternativa.ordem))
@@ -147,7 +145,13 @@ def pergunta_atual(sessao: Session, batalha: Batalha) -> dict | None:
             "opcoes": [{"id": str(a.id), "texto": a.texto} for a in alternativas]}
 
 
-def _conferir(sessao: Session, ex: Exercicio, resposta: str) -> tuple[bool, str]:
+def pergunta_atual(sessao: Session, batalha: Batalha) -> dict | None:
+    if batalha.estado != "andamento":
+        return None
+    return montar_pergunta(sessao, _exercicio_atual(sessao, batalha), f"{batalha.id}-{batalha.indice}")
+
+
+def conferir(sessao: Session, ex: Exercicio, resposta: str) -> tuple[bool, str]:
     if ex.tipo == "completar":
         certo = resposta.strip() == ex.solucao.strip()
         return certo, ex.explicacao
@@ -162,9 +166,9 @@ def responder(sessao: Session, aluno: Usuario, batalha: Batalha, resposta: str) 
     if batalha.estado != "andamento":
         raise BatalhaRecusada("Esta batalha já terminou.")
     modulo = sessao.get(Modulo, batalha.modulo_id)
-    meu, treinador = _criatura_do_aluno(sessao, aluno), treinador_da_sala(modulo)
+    meu, treinador = ficha_da_criatura(sessao, aluno), treinador_da_sala(modulo)
     ex = _exercicio_atual(sessao, batalha)
-    acertou, explicacao = _conferir(sessao, ex, resposta)
+    acertou, explicacao = conferir(sessao, ex, resposta)
     rapido = agora() - batalha.pergunta_desde <= timedelta(seconds=RAPIDO_SEGUNDOS)
     evento = {"acertou": acertou, "explicacao": explicacao, "dano_causado": 0, "dano_recebido": 0,
               "critico": False, "vantagem": False, "habilidade": None}
@@ -252,7 +256,7 @@ def situacao(sessao: Session, aluno: Usuario, modulo: Modulo, batalha: Batalha |
     dados = {
         "modulo": {"id": modulo.id, "titulo": modulo.titulo, "ordem": modulo.ordem},
         "treinador": treinador_da_sala(modulo),
-        "criatura": _criatura_do_aluno(sessao, aluno) if aluno.criatura else None,
+        "criatura": ficha_da_criatura(sessao, aluno) if aluno.criatura else None,
         "pronto": pronto_para_batalha(sessao, aluno, modulo.id),
         "ja_venceu": modulo.id in vencidas,
         "desafio_final": {"id": final.id, "titulo": final.titulo} if final else None,

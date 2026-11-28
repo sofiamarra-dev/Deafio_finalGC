@@ -11,6 +11,7 @@ import { paginaPerfil } from './paginas/perfil.js';
 import { paginaEvolucao } from './paginas/evolucao.js';
 import { paginaLoja } from './paginas/loja.js';
 import { paginaBatalha } from './paginas/batalha.js';
+import { paginaArena } from './paginas/arena.js';
 import { ligarSensacoes } from './componentes/sentir.js';
 
 registrarRota('inicio', paginaInicio, { padrao: true, acesso: 'visitante' });
@@ -23,6 +24,7 @@ registrarRota('perfil', paginaPerfil, { acesso: 'aluno' });
 registrarRota('evolucao', paginaEvolucao, { acesso: 'aluno' });
 registrarRota('loja', paginaLoja, { acesso: 'aluno' });
 registrarRota('batalha', paginaBatalha, { acesso: 'aluno' });
+registrarRota('arena', paginaArena, { acesso: 'aluno' });
 registrarRota('professor', paginaProfessor, { acesso: 'professor' });
 
 ligarSensacoes();

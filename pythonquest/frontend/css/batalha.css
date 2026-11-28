@@ -1,20 +1,5 @@
-/* Arena e batalha contra o treinador. As animações de golpe usam translate/scale/rotate separados,
+/* Batalha contra o treinador. As animações de golpe usam translate/scale/rotate separados,
    para somar com o "peso" das interações (componentes.css). */
-
-/* Aba Arena */
-.pagina-arena h1{font-family:var(--fonte-titulo);font-size:30px;margin:4px 0 8px}
-.lista-arenas{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:14px}
-.treinador-sala{display:flex;align-items:center;gap:16px}
-.treinador-sala h2{margin:2px 0;font-family:var(--fonte-titulo);font-size:22px}
-.treinador-retrato{flex:none;width:84px;height:84px;display:grid;place-items:center;background:var(--superficie-2);border-radius:14px;
-  border:2px solid var(--borda)}
-.treinador-retrato svg{width:68px;height:auto;scale:-1 1}
-.treinador-info{flex:1;min-width:0}
-.treinador-nome{margin:0;font-size:14px;font-weight:700;color:var(--texto-2)}
-.treinador-vencido{border-color:var(--dourado-lado)}
-.treinador-trancado{opacity:.6}
-.treinador-sala .faixa-rotulo{color:var(--texto-2)}
-@media (max-width:560px){.treinador-sala{flex-wrap:wrap}.treinador-sala > .botao{width:100%}}
 
 /* Tela da batalha */
 .tela-batalha{min-height:100vh;display:flex;flex-direction:column}
@@ -115,3 +100,56 @@
   @keyframes ataca-esquerda{0%{translate:0 0}25%{translate:12px -4px;scale:1.12 .88}50%{translate:-60px 50px;scale:.88 1.14}100%{translate:0 0;scale:1 1}}
 }
 .batalha-regras .licao-acoes{margin-top:18px}
+
+/* Arena: saguão */
+.pagina-arena h1{font-family:var(--fonte-titulo);font-size:30px;margin:4px 0 8px}
+.arena-placar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:14px 0;padding:12px 16px;
+  background:var(--superficie);border:2px solid var(--borda);border-radius:14px;box-shadow:var(--sombra-2d)}
+.arena-placar p{margin:0}
+.arena-eu{display:flex;align-items:center;gap:12px}
+.arena-eu svg{width:56px;height:auto}
+.arena-subtitulo{font-size:18px;margin:22px 0 10px}
+.lista-colegas{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:10px}
+.colega{display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--superficie);border:2px solid var(--borda);border-radius:14px}
+.colega-retrato{flex:none;width:58px;height:58px;display:grid;place-items:center;background:var(--superficie-2);border-radius:12px}
+.colega-retrato svg{width:46px;height:auto}
+.colega-info{flex:1;min-width:0}
+.colega-info p{margin:0}
+.colega-nome{display:flex;align-items:center;gap:8px;font-weight:700;margin:0}
+.ponto-online{width:10px;height:10px;border-radius:2px;background:var(--borda);flex:none}
+.colega-online{border-color:var(--verde-escuro)}
+.colega-online .ponto-online{background:var(--verde-claro);animation:respirar 1.6s ease-in-out infinite}
+.colega:not(.colega-online){opacity:.7}
+.convite-duelo{display:flex;align-items:center;gap:14px;margin:12px 0;border-color:var(--dourado);flex-wrap:wrap}
+.convite-duelo:not(.convite-enviado){animation:convite-chega .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes convite-chega{0%{scale:.9 1.1;opacity:0}60%{scale:1.03 .97;opacity:1}}
+.convite-duelo > svg{animation:espadas-batem 1.2s ease-in-out infinite}
+.convite-texto{flex:1;min-width:180px}
+.convite-texto p{margin:0}
+.convite-acoes{display:flex;gap:8px}
+.esperando-pontos{display:flex;gap:4px}
+.esperando-pontos i{width:8px;height:8px;background:var(--dourado);animation:pontinho 1s ease-in-out infinite}
+.esperando-pontos i:nth-child(2){animation-delay:.15s}
+.esperando-pontos i:nth-child(3){animation-delay:.3s}
+@keyframes pontinho{50%{translate:0 -6px}}
+.arena-turma{display:grid;gap:8px;margin-top:16px}
+.arena-turma h2{margin:0}
+.arena-turma-linha{display:flex;gap:8px}
+.arena-turma input{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--texto);background:var(--superficie-2);border:2px solid var(--borda);
+  border-radius:12px;padding:12px 14px;min-height:48px;text-transform:uppercase}
+.arena-turma input:focus{border-color:var(--verde);outline:none}
+
+/* Duelo */
+.topo-direita{margin-left:auto}
+.contagem{position:absolute;inset:0;display:grid;place-items:center;font:700 96px/1 var(--fonte-titulo);color:#fff;z-index:8;
+  text-shadow:0 6px 0 #0b0d0f,4px 0 0 #0b0d0f,-4px 0 0 #0b0d0f;background:rgba(5,7,9,.35);pointer-events:none}
+.contagem[hidden]{display:none}
+.contagem-pula{animation:contagem-pula .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes contagem-pula{0%{scale:2.2 .4;opacity:0}50%{scale:.85 1.2;opacity:1}100%{scale:1 1}}
+.duelo-status{margin:12px 0 0;font-size:14px;color:var(--texto-2)}
+.duelo-status .feito{color:var(--verde-claro);font-weight:700}
+.duelo-status .rival-ja{color:var(--dourado);font-weight:700}
+.duelo-status .rival-fora{color:var(--erro)}
+.opcao-escolhida{border-color:var(--dourado);opacity:1!important}
+.batalha-retorno-duelo p{margin:0 0 6px}
+@keyframes espadas-batem{0%,70%,100%{rotate:0deg;scale:1}78%{rotate:-10deg;scale:1.15}86%{rotate:8deg;scale:.95}}

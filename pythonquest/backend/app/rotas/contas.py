@@ -2,6 +2,7 @@
 import hmac
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -10,7 +11,7 @@ from app.db import obter_sessao
 from app.esquemas.contas import Cadastro, Login, UsuarioPublico
 from app.modelos import Matricula, Turma, Usuario
 from app.servicos import senhas
-from app.servicos.autenticacao import abrir_sessao, falhas_login, fechar_sessao, usuario_atual
+from app.servicos.autenticacao import abrir_sessao, exigir_aluno, falhas_login, fechar_sessao, usuario_atual
 
 rotas = APIRouter(prefix="/api/contas", tags=["contas"])
 
@@ -80,3 +81,24 @@ def sair(request: Request, resposta: Response, sessao: Session = Depends(obter_s
 @rotas.get("/eu")
 def eu(usuario: Usuario = Depends(usuario_atual), sessao: Session = Depends(obter_sessao)) -> UsuarioPublico:
     return publico(sessao, usuario)
+
+
+class EntrarNaTurma(BaseModel):
+    codigo_turma: str = Field(min_length=1, max_length=12)
+
+
+@rotas.post("/turma")
+def entrar_na_turma(dados: EntrarNaTurma, request: Request, aluno: Usuario = Depends(exigir_aluno),
+                    sessao: Session = Depends(obter_sessao)) -> UsuarioPublico:
+    """Quem criou a conta sem o código da turma entra depois (a Arena e o ovo da turma dependem disso)."""
+    chave = f"turma|{aluno.id}"
+    if falhas_login.bloqueado(chave):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Muitas tentativas. Espere alguns minutos e tente de novo.")
+    turma = sessao.scalar(select(Turma).where(Turma.codigo_convite == dados.codigo_turma.strip().upper()))
+    if turma is None:
+        falhas_login.registrar(chave)
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Código de turma não encontrado. Confira com o professor.")
+    if not sessao.scalar(select(Matricula).where(Matricula.aluno_id == aluno.id, Matricula.turma_id == turma.id)):
+        sessao.add(Matricula(aluno_id=aluno.id, turma_id=turma.id))
+        sessao.commit()
+    return publico(sessao, aluno)

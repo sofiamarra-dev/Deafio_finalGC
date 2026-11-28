@@ -32,7 +32,7 @@ export function layoutApp(conteudo, { ativo = 'trilha', lateral = null } = {}) {
     el('a', { className: 'menu-item', href: '#trilha', 'aria-current': ativo === 'trilha' ? 'page' : null },
       icone('casa'), el('span', {}, 'Aprender')),
     sessao.usuario?.papel === 'aluno' ? [
-      el('a', { className: 'menu-item', href: '#batalha', 'aria-current': ativo === 'batalha' ? 'page' : null },
+      el('a', { className: 'menu-item', href: '#arena', 'aria-current': ativo === 'arena' ? 'page' : null },
         icone('espadas'), el('span', {}, 'Arena')),
       el('a', { className: 'menu-item', href: '#ranking', 'aria-current': ativo === 'ranking' ? 'page' : null },
         icone('trofeu'), el('span', {}, 'Ranking')),

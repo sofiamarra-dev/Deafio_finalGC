@@ -1,7 +1,7 @@
 /* "Peso" nas interações, no estilo dos jogos 2D: o que você toca amassa e volta esticando,
    solta poeirinha de pixel, e os golpes têm tremida de tela e uma pausa curtinha no impacto.
    Tudo some para quem pediu menos movimento no sistema (prefers-reduced-motion). */
-const TOCAVEIS = '.botao, .no, .porta, .alternativa, .bloco, .menu-item, .botao-guia, .licao-pular, .opcao-batalha, .treinador-sala';
+const TOCAVEIS = '.botao, .no, .porta, .alternativa, .bloco, .menu-item, .botao-guia, .licao-pular, .opcao-batalha';
 const CORES_POEIRA = ['#f3f3f3', '#a9b0b7', '#3ddc4f'];
 
 export const poucoMovimento = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
