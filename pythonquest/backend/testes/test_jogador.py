@@ -19,17 +19,19 @@ def test_niveis():
 
 
 def test_xp_so_na_primeira_conclusao(aluno):
+    _resolver(aluno, "fundamentos-c1")  # a lição de conceitos abre a sala
     r = _resolver(aluno, "fundamentos-f1")
     assert r["xp"]["ganho"] == 15  # 10 + 50% de primeira
-    assert r["jogador"]["xp"] == 15
+    assert r["jogador"]["xp"] == 30  # + 15 da lição de conceitos
     de_novo = _resolver(aluno, "fundamentos-f1")
-    assert de_novo["xp"]["ganho"] == 0 and de_novo["jogador"]["xp"] == 15
+    assert de_novo["xp"]["ganho"] == 0 and de_novo["jogador"]["xp"] == 30
     trilha = aluno.get("/api/trilha").json()
-    assert trilha["jogador"]["xp"] == 15
+    assert trilha["jogador"]["xp"] == 30
     assert trilha["jogador"]["sequencia"]["dias"] == 1 and trilha["jogador"]["sequencia"]["estudou_hoje"]
 
 
 def test_erro_antes_de_acertar_tira_o_bonus(aluno):
+    _resolver(aluno, "fundamentos-c1")  # a lição de conceitos abre a sala
     _resolver(aluno, "fundamentos-f1")
     aluno.get("/api/exercicios/fundamentos-f2")
     assert aluno.post("/api/exercicios/fundamentos-f2/envios", json={"resposta": ","}).json()["xp"]["ganho"] == 0
@@ -40,6 +42,7 @@ def test_sequencia_de_dias(aluno, fabrica):
     from app.modelos import Envio, Usuario
     from app.servicos.jogador import sequencia
     from sqlalchemy import select
+    _resolver(aluno, "fundamentos-c1")  # a lição de conceitos abre a sala
     _resolver(aluno, "fundamentos-f1")
     with fabrica() as s:
         aluno_id = s.scalar(select(Usuario.id).where(Usuario.papel == "aluno"))
@@ -60,6 +63,7 @@ def test_escudo_salva_um_dia_pulado(aluno, fabrica):
     from app.modelos import Compra, Envio, Usuario
     from app.servicos.jogador import sequencia
     from sqlalchemy import select
+    _resolver(aluno, "fundamentos-c1")  # a lição de conceitos abre a sala
     _resolver(aluno, "fundamentos-f1")
     with fabrica() as s:
         aluno_id = s.scalar(select(Usuario.id).where(Usuario.papel == "aluno"))

@@ -19,6 +19,7 @@ def test_perfil_editavel_e_sem_email_no_publico(aluno):
 
 def test_conquista_primeiro_passo(aluno):
     assert not aluno.get("/api/perfil").json()["conquistas"][0]["ganhou"]
+    _resolver(aluno, "fundamentos-c1")  # a lição de conceitos abre a sala
     _resolver(aluno, "fundamentos-f1")
     assert aluno.get("/api/perfil").json()["conquistas"][0]["ganhou"]
 
@@ -29,11 +30,12 @@ def test_ranking_geral_semana_e_turma(cliente, fabrica):
     ana, caio = TestClient(app), TestClient(app)
     _cadastrar(ana, "Ana Souza", "ana@x.com", turma="ABC234")
     _cadastrar(caio, "Caio Lima", "caio@x.com")
+    _resolver(ana, "fundamentos-c1")  # a lição de conceitos abre a sala
     _resolver(ana, "fundamentos-f1")
     geral = ana.get("/api/ranking").json()
     assert [l["nome"] for l in geral["linhas"]] == ["Ana S."]  # Caio ainda tem 0 XP
     assert [l["nome"] for l in caio.get("/api/ranking").json()["linhas"]] == ["Ana S.", "Caio L."]
-    assert geral["eu"]["posicao"] == 1 and geral["linhas"][0]["xp"] == 15
+    assert geral["eu"]["posicao"] == 1 and geral["linhas"][0]["xp"] == 30
     semana = caio.get("/api/ranking?escopo=semana").json()
     assert [l["nome"] for l in semana["linhas"]] == ["Ana S.", "Caio L."]  # Caio aparece porque é ele quem vê
     assert caio.get("/api/ranking?escopo=turma").json()["sem_turma"] is True

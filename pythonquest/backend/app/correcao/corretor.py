@@ -188,6 +188,6 @@ def _rodar(exercicio, casos, programa: str) -> Resultado:
 
 
 def corrigir(exercicio, casos, alternativas, resposta: str) -> Resultado:
-    if exercicio.tipo == "multipla_escolha":
+    if exercicio.tipo in ("multipla_escolha", "conceito"):
         return corrigir_multipla_escolha(alternativas, resposta)
     return corrigir_codigo(exercicio, casos, resposta)

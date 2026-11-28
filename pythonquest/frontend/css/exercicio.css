@@ -135,3 +135,25 @@
 .xp-menos{color:#ffb39f}
 .subiu-nivel{margin:2px 0 8px;font:20px var(--fonte-titulo);color:var(--dourado)}
 .painel-aviso{margin:6px 0;padding:8px 12px;border-left:4px solid var(--aviso);background:rgba(242,180,67,.12);border-radius:0 8px 8px 0;font-weight:600}
+
+/* Lição de conceitos */
+.na-licao .exercicio-rodape{display:none}
+.licao{display:flex;flex-direction:column;gap:12px;margin-top:8px}
+.licao-contagem{margin:0;font:700 13px var(--fonte-texto);letter-spacing:.6px;text-transform:uppercase;color:var(--texto-2)}
+.licao-pontos{display:flex;gap:6px}
+.licao-pontos i{flex:1;height:8px;border-radius:99px;background:var(--superficie-2)}
+.licao-pontos i.feito{background:var(--verde)}
+.licao-cartao{padding:20px;font-size:17px}
+.licao-cartao h2{font-family:var(--fonte-titulo);font-size:24px;margin:0 0 10px;color:var(--verde-claro)}
+.licao-cartao .texto-rico p{margin:0 0 8px}
+.licao-acoes{display:flex;gap:10px;justify-content:space-between}
+.licao-acoes .botao{flex:1}
+
+/* Conceitos deste exercício */
+.conceitos-exercicio{margin:12px 0;border:2px solid var(--borda);border-radius:12px;background:var(--superficie);padding:10px 14px}
+.conceitos-exercicio summary{cursor:pointer;font-weight:700}
+.conceitos-nomes{font-weight:400;color:var(--texto-2);font-family:var(--fonte-codigo);font-size:13px}
+.conceitos-exercicio dl{margin:10px 0 0;display:grid;gap:8px}
+.conceitos-exercicio dt{font-family:var(--fonte-codigo);font-weight:700;color:var(--verde-claro)}
+.conceitos-exercicio dd{margin:0 0 4px;color:var(--texto-2)}
+.conceitos-exercicio pre{margin:4px 0 0;padding:6px 10px;background:var(--superficie-2);border-radius:8px;font:14px var(--fonte-codigo);color:var(--texto);white-space:pre-wrap}

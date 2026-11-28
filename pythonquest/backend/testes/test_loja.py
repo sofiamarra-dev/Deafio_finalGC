@@ -9,15 +9,16 @@ def test_loja_comeca_com_saldo_zero_e_itens_travados(aluno):
 
 
 def test_bytes_vem_do_xp_e_das_conquistas_e_compras_descontam(aluno):
-    _resolver(aluno, "fundamentos-f1")  # 15 XP -> 7 bytes; conquista "Primeiro passo" -> +15
+    _resolver(aluno, "fundamentos-c1")  # a lição de conceitos abre a sala
+    _resolver(aluno, "fundamentos-f1")  # 15 + 15 XP -> 15 bytes; conquista "Primeiro passo" -> +15
     loja = aluno.get("/api/loja").json()
-    assert loja["ganhos"] == {"do_xp": 7, "das_conquistas": 15, "total": 22} and loja["saldo"] == 22
+    assert loja["ganhos"] == {"do_xp": 15, "das_conquistas": 15, "total": 30} and loja["saldo"] == 30
     depois = aluno.post("/api/loja/comprar", json={"item_id": "ninho-palha"}).json()
-    assert depois["saldo"] == 2 and depois["equipado"]["ninho"] == "ninho-palha"
+    assert depois["saldo"] == 10 and depois["equipado"]["ninho"] == "ninho-palha"
     assert aluno.post("/api/loja/comprar", json={"item_id": "ninho-palha"}).json()["detail"] == "Você já tem."
     # refazer o exercício não dá mais bytes
     _resolver(aluno, "fundamentos-f1")
-    assert aluno.get("/api/loja").json()["saldo"] == 2
+    assert aluno.get("/api/loja").json()["saldo"] == 10
 
 
 def test_nao_equipa_o_que_nao_tem_e_evolucao_exige_criatura(aluno):

@@ -13,7 +13,7 @@ def test_especie_dominante_e_desempate():
 
 def test_criatura_so_aparece_depois_de_alguns_exercicios(aluno):
     assert aluno.get("/api/perfil").json()["criatura"]["situacao"] == "cedo"
-    for exercicio_id in ("fundamentos-f1", "fundamentos-f2", "fundamentos-f3"):
+    for exercicio_id in ("fundamentos-c1", "fundamentos-f1", "fundamentos-f2"):
         _resolver(aluno, exercicio_id)
     criatura = aluno.get("/api/perfil").json()["criatura"]
     assert criatura["situacao"] == "formando"
@@ -30,8 +30,7 @@ def test_ovo_da_turma_racha_com_a_media_de_salas(cliente, fabrica):
                                                     "codigo_turma": "ABC234"}).status_code == 201
         return c
     ana, caio = novo("Ana Souza", "ana@x.com"), novo("Caio Lima", "caio@x.com")
-    obrigatorios = ["fundamentos-f1", "fundamentos-f2", "fundamentos-f3", "fundamentos-f4", "fundamentos-i1",
-                    "fundamentos-i2", "fundamentos-i3", "fundamentos-a2"]
+    from testes.test_trilha_e_permissoes import OBRIGATORIOS_MODULO_1 as obrigatorios
     for exercicio_id in obrigatorios:
         _resolver(ana, exercicio_id)
     ovo = ana.get("/api/trilha").json()["ovos_turma"][0]

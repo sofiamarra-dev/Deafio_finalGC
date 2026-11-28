@@ -21,7 +21,7 @@ def validar_tudo() -> list[str]:
     problemas = []
     for modulo in ler_modulos():
         for ex in modulo["exercicios"]:
-            if ex["tipo"] == "multipla_escolha":
+            if ex["tipo"] in ("multipla_escolha", "conceito"):
                 continue
             exercicio, casos = _como_objetos(ex)
             certo = corrigir_codigo(exercicio, casos, ex["solucao"])

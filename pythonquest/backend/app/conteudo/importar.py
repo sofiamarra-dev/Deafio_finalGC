@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.conteudo.leitor import ler_modulos
 from app.modelos import Alternativa, CasoTeste, Exercicio, Modulo
+from app.modelos.conteudo import TIPOS_DE_ESCOLHA
 
 CAMPOS_EXERCICIO = ("dificuldade", "ordem", "tipo", "titulo", "enunciado", "codigo_inicial", "blocos", "dicas",
                     "explicacao", "assuntos", "xp_base", "modo_teste", "funcao", "variavel", "solucao",
@@ -31,7 +32,7 @@ def importar(sessao: Session, modulos: list[dict] | None = None) -> int:
                 if campo in ("codigo_inicial", "explicacao", "solucao") and valor is None:
                     valor = ""
                 setattr(exercicio, campo, valor)
-            if exercicio.tipo != "multipla_escolha" and not exercicio.modo_teste:
+            if exercicio.tipo not in TIPOS_DE_ESCOLHA and not exercicio.modo_teste:
                 exercicio.modo_teste = "stdin"
             exercicio.eh_desafio_final = bool(ex.get("desafio_final"))
             sessao.add(exercicio)

@@ -68,6 +68,7 @@ def abrir(exercicio_id: str, aluno: Usuario = Depends(exigir_aluno), sessao: Ses
         "id": exercicio.id, "modulo_id": exercicio.modulo_id, "titulo": exercicio.titulo,
         "dificuldade": exercicio.dificuldade, "tipo": exercicio.tipo, "desafio_final": exercicio.eh_desafio_final,
         "enunciado": exercicio.enunciado, "codigo_inicial": exercicio.codigo_inicial, "blocos": _blocos(exercicio),
+        "assuntos": exercicio.assuntos or [],
         "modo_teste": exercicio.modo_teste, "funcao": exercicio.funcao, "variavel": exercicio.variavel,
         # Só os casos visíveis (exemplos) saem do servidor; os escondidos ficam aqui.
         "exemplos": [{"entrada": c.entrada, "saida": c.saida_esperada} for c in casos if c.visivel],

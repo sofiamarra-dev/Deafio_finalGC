@@ -8,6 +8,8 @@ import { criarMultiplaEscolha } from '../exercicios/multipla-escolha.js';
 import { criarCompletar } from '../exercicios/completar.js';
 import { criarMontar } from '../exercicios/montar.js';
 import { criarEditor } from '../exercicios/editor.js';
+import { criarLicao } from '../exercicios/licao.js';
+import { conceitosDoExercicio } from '../componentes/conceitos.js';
 import { criarOvo, ESTAGIOS } from '../componentes/ovo.js';
 import { abrirModal } from '../componentes/modal.js';
 import { soltarConfete } from '../componentes/confete.js';
@@ -70,7 +72,7 @@ export async function paginaExercicio(id) {
 
   const verificar = el('button', { className: 'botao', type: 'button', disabled: true }, 'Verificar');
   const aoMudar = () => { verificar.disabled = !resposta.pronta(); };
-  const resposta = exercicio.tipo === 'multipla_escolha' ? criarMultiplaEscolha(exercicio, aoMudar)
+  const resposta = ['multipla_escolha', 'conceito'].includes(exercicio.tipo) ? criarMultiplaEscolha(exercicio, aoMudar)
     : exercicio.tipo === 'completar' ? criarCompletar(exercicio, aoMudar)
     : exercicio.tipo === 'montar' ? criarMontar(exercicio, aoMudar)
     : criarEditor(exercicio, aoMudar);
@@ -145,7 +147,7 @@ export async function paginaExercicio(id) {
     if (r.explicacao) detalhes.push(el('p', { className: 'painel-explicacao' }, r.explicacao));
     if (!acertou && r.explicacao_em) detalhes.push(el('p', { className: 'painel-nota' },
       'Errou de novo? A explicação completa aparece no próximo erro. As dicas também ajudam.'));
-    if (r.casos?.length && exercicio.tipo !== 'multipla_escolha') {
+    if (r.casos?.length && !['multipla_escolha', 'conceito'].includes(exercicio.tipo)) {
       detalhes.push(el('details', { className: 'painel-casos', open: !acertou },
         el('summary', {}, `${r.passados} de ${r.total} testes passaram`), listaCasos(r.casos, exercicio)));
     }
@@ -173,7 +175,14 @@ export async function paginaExercicio(id) {
   }
   verificar.addEventListener('click', enviar);
 
-  const tela = el('div', { className: 'tela-exercicio' },
+  /* Lição de conceitos: primeiro os cartões, depois a pergunta (e só então o rodapé com Verificar). */
+  const licao = exercicio.tipo === 'conceito' ? criarLicao(exercicio, { aoChegarNoQuiz: () => {
+    tela.querySelector('.parte-pergunta').hidden = false;
+    tela.classList.remove('na-licao');
+    tela.querySelector('.parte-pergunta').scrollIntoView({ block: 'start' });
+  } }) : null;
+
+  const tela = el('div', { className: `tela-exercicio${licao ? ' na-licao' : ''}` },
     el('header', { className: 'exercicio-topo' },
       el('a', { className: 'fechar', href: '#trilha', 'aria-label': 'Voltar para a trilha' }, '✕'),
       el('div', { className: 'exercicio-etiquetas' },
@@ -183,9 +192,13 @@ export async function paginaExercicio(id) {
         exercicio.concluido ? el('span', { className: 'etiqueta etiqueta-feito' }, 'Já concluído') : null)),
     el('main', { className: 'exercicio-corpo' },
       el('h1', {}, exercicio.titulo),
-      el('div', { className: 'enunciado' }, textoRico(exercicio.enunciado)),
-      tabelaExemplos(exercicio),
-      areaResposta,
+      licao,
+      el('div', { className: 'parte-pergunta', hidden: Boolean(licao) },
+        licao ? el('p', { className: 'licao-contagem' }, 'Pergunta') : null,
+        el('div', { className: 'enunciado' }, textoRico(exercicio.enunciado)),
+        tabelaExemplos(exercicio),
+        licao ? null : conceitosDoExercicio(exercicio.assuntos),
+        areaResposta),
       saidaExecutar,
       el('section', { className: 'bloco-dicas', 'aria-label': 'Dicas' }, listaDicas)),
     el('footer', { className: 'exercicio-rodape' },

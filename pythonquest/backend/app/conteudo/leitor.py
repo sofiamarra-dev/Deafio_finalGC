@@ -4,7 +4,7 @@ from pathlib import Path
 import yaml
 
 from app.config import PASTA_BACKEND
-from app.modelos.conteudo import DIFICULDADES, MODOS_TESTE, TIPOS
+from app.modelos.conteudo import DIFICULDADES, MODOS_TESTE, TIPOS, TIPOS_DE_ESCOLHA
 
 PASTA_CONTEUDO = PASTA_BACKEND / "conteudo"
 XP_PADRAO = {"facil": 10, "intermediario": 20, "avancado": 35}
@@ -24,7 +24,13 @@ def _conferir_exercicio(ex: dict, onde: str) -> None:
     exigir(ex["dificuldade"] in DIFICULDADES, f"dificuldade deve ser uma de {DIFICULDADES}")
     exigir(ex["tipo"] in TIPOS, f"tipo deve ser um de {TIPOS}")
     exigir(ex.get("dicas"), "todo exercício precisa de pelo menos uma dica")
-    if ex["tipo"] == "multipla_escolha":
+    if ex["tipo"] == "conceito":
+        # Lição curta: cartões com o conceito (e um exemplo de código), e no fim uma pergunta de quiz.
+        licao = ex.get("licao") or []
+        exigir(len(licao) >= 1, "conceito precisa de pelo menos 1 cartão em 'licao'")
+        exigir(all(c.get("titulo") and c.get("texto") for c in licao), "todo cartão da lição precisa de titulo e texto")
+        ex["blocos"] = [{"titulo": c["titulo"], "texto": c["texto"], "codigo": c.get("codigo", "")} for c in licao]
+    if ex["tipo"] in TIPOS_DE_ESCOLHA:
         alternativas = ex.get("alternativas") or []
         exigir(len(alternativas) >= 2, "múltipla escolha precisa de pelo menos 2 alternativas")
         exigir(sum(bool(a.get("correta")) for a in alternativas) == 1, "precisa de exatamente 1 alternativa correta")

@@ -11,13 +11,75 @@ guia: |
   Um número é par quando o resto da divisão por 2 é zero: n % 2 == 0.
 
 exercicios:
+  - id: condicionais-c1
+    dificuldade: facil
+    tipo: conceito
+    titulo: "Conceitos: if, else e comparações"
+    enunciado: |
+      O que este programa mostra?
+      ```
+      x = 3
+      if x > 5:
+          print("A")
+      else:
+          print("B")
+      ```
+    assuntos: [if, else, comparacao]
+    licao:
+      - titulo: if quer dizer "se"
+        texto: |
+          O if faz uma pergunta. Se a resposta for verdadeira (True), o Python roda as linhas de dentro dele.
+          Se for falsa (False), ele pula essas linhas. A linha do if sempre termina com dois-pontos (:).
+        codigo: |
+          idade = 18
+          if idade >= 18:
+              print("Pode tirar carteira")
+      - titulo: O recuo diz o que é de dentro
+        texto: |
+          As linhas que pertencem ao if ficam 4 espaços mais para a direita. Isso se chama recuo (ou indentação).
+          Quando o recuo acaba, acabou o if.
+        codigo: |
+          if 10 > 3:
+              print("isto é do if")
+          print("isto roda sempre")
+      - titulo: else quer dizer "senão"
+        texto: |
+          O else roda quando a pergunta do if deu falsa. Ele não tem condição, e também termina com dois-pontos.
+        codigo: |
+          nota = 4
+          if nota >= 7:
+              print("Aprovado")
+          else:
+              print("Recuperação")
+      - titulo: As comparações
+        texto: |
+          == igual, != diferente, > maior, < menor, >= maior ou igual, <= menor ou igual.
+          Atenção: um = só GUARDA um valor. Para COMPARAR, são dois: ==.
+        codigo: |
+          print(5 == 5)   # True
+          print(5 != 5)   # False
+          print(3 >= 7)   # False
+    alternativas:
+      - texto: B
+        correta: true
+        explicacao: Isso! 3 > 5 é falso, então o Python pula o if e roda o else.
+      - texto: A
+        explicacao: O A só apareceria se x fosse maior que 5. Como x é 3, a condição é falsa.
+      - texto: A e depois B
+        explicacao: Só um dos dois blocos roda. Ou o do if, ou o do else.
+      - texto: Nada
+        explicacao: Quando o if é falso e existe um else, o else sempre roda.
+    dicas:
+      - 3 é maior que 5?
+    explicacao: Como 3 > 5 é falso, o bloco do else roda e mostra B.
+
   - id: condicionais-f1
     dificuldade: facil
     tipo: completar
     titulo: Geladeira com alarme
     enunciado: |
-      A geladeira só pode mostrar "Gelada" se a temperatura estiver ABAIXO de 5 graus.
-      Complete com o operador certo. Os testes trocam o valor de temperatura.
+      A geladeira mostra "Gelada" quando a temperatura está ABAIXO de 5 graus. Se não, mostra "Esquentou!".
+      Escolha a comparação certa para a lacuna. A correção testa várias temperaturas trocando o valor da variável temperatura.
     assuntos: [if, comparacao]
     codigo_inicial: |
       temperatura = 3
@@ -76,8 +138,8 @@ exercicios:
     tipo: completar
     titulo: Fogão de três potências
     enunciado: |
-      Cada nível de chama mostra uma mensagem, e só uma delas pode aparecer.
-      Complete com a palavra que liga a segunda pergunta à primeira.
+      O fogão mostra uma mensagem para cada nível de chama: 3 é "Forte", 2 é "Média" e o resto é "Fraca".
+      Só UMA mensagem pode aparecer. Escolha a palavra que liga a segunda pergunta à primeira.
     assuntos: [elif]
     codigo_inicial: |
       chama = 2
@@ -147,12 +209,157 @@ exercicios:
       ">= 7" quer dizer "7 ou mais", então a nota 7 é aprovada. Com "> 7", quem tirou 7 iria para a recuperação.
       O print logo abaixo do if roda quando a condição é verdadeira, e o de baixo do else quando é falsa.
 
+  - id: condicionais-f5
+    dificuldade: facil
+    tipo: multipla_escolha
+    titulo: Comparar ou guardar?
+    enunciado: |
+      Qual linha está certa para perguntar se a idade é igual a 18?
+    assuntos: [if, comparacao]
+    alternativas:
+      - texto: 'if idade == 18:'
+        correta: true
+        explicacao: Isso! == compara, e o if termina com dois-pontos.
+      - texto: 'if idade = 18:'
+        explicacao: Um = só guarda valor. Para comparar são dois iguais (==).
+      - texto: 'if idade == 18'
+        explicacao: Faltou o dois-pontos (:) no fim da linha do if.
+      - texto: 'if (idade) 18:'
+        explicacao: Faltou o sinal de comparação entre idade e 18.
+    dicas:
+      - Lembre do cartão "As comparações". E como termina toda linha de if?
+    explicacao: Use == para comparar e termine a linha do if com dois-pontos.
+
+  - id: condicionais-f6
+    dificuldade: facil
+    tipo: completar
+    titulo: Carteira de motorista
+    enunciado: |
+      Quem tem 18 anos ou mais pode tirar carteira de motorista. Quem tem menos, ainda não.
+      Escolha a comparação certa. A correção testa várias idades trocando o valor da variável idade.
+    assuntos: [if, else, comparacao]
+    codigo_inicial: |
+      idade = 20
+
+      if idade ___ 18:
+          print("Pode tirar carteira")
+      else:
+          print("Ainda não")
+    blocos: [">=", ">", "<", "=="]
+    solucao: ">="
+    respostas_erradas: [">", "<", "=="]
+    modo_teste: variavel
+    variavel: idade
+    casos:
+      - {entrada: "20", saida: "Pode tirar carteira", visivel: true}
+      - {entrada: "15", saida: "Ainda não", visivel: true}
+      - {entrada: "18", saida: "Pode tirar carteira"}
+      - {entrada: "17", saida: "Ainda não"}
+    dicas:
+      - Quem tem exatamente 18 já pode. Qual comparação inclui o 18?
+    explicacao: ">= 18 quer dizer 18 ou mais. Com > 18, quem tem 18 ficaria de fora."
+
+  - id: condicionais-f7
+    dificuldade: facil
+    tipo: montar
+    titulo: Monte a senha
+    enunciado: |
+      Monte um programa que pede uma senha. Se a senha for python123, mostra Acesso liberado.
+      Se não for, mostra Senha errada. Toque nas peças na ordem certa. Uma peça não serve.
+    assuntos: [if, else, comparacao, str]
+    solucao: |
+      senha = input()
+      if senha == "python123":
+          print("Acesso liberado")
+      else:
+          print("Senha errada")
+    distratores:
+      - 'if senha = "python123":'
+    respostas_erradas:
+      - |
+        senha = input()
+        if senha == "python123":
+            print("Senha errada")
+        else:
+            print("Acesso liberado")
+    modo_teste: stdin
+    casos:
+      - {entrada: "python123", saida: "Acesso liberado", visivel: true}
+      - {entrada: "abc", saida: "Senha errada", visivel: true}
+      - {entrada: "Python123", saida: "Senha errada"}
+    dicas:
+      - Para comparar, são dois iguais (==).
+      - O que vem logo abaixo do if roda quando a senha está certa.
+    explicacao: Compare com == e coloque cada print no bloco certo (if ou else).
+
+  - id: condicionais-c2
+    dificuldade: facil
+    tipo: conceito
+    titulo: "Conceitos: elif, and, or, not e %"
+    enunciado: |
+      Uma pessoa paga meia-entrada se tiver MENOS de 12 anos OU MAIS de 65 anos.
+      Qual condição faz isso?
+    assuntos: [elif, and, or, not, resto]
+    licao:
+      - titulo: elif quer dizer "senão, se"
+        texto: |
+          Use elif quando tem mais de duas possibilidades. O Python testa de cima para baixo e para no primeiro
+          teste verdadeiro. Só UM bloco roda.
+        codigo: |
+          chama = 2
+          if chama == 3:
+              print("Forte")
+          elif chama == 2:
+              print("Média")
+          else:
+              print("Fraca")
+      - titulo: and quer dizer "e"
+        texto: |
+          and junta duas perguntas e só dá verdadeiro se as DUAS forem verdadeiras.
+        codigo: |
+          idade = 15
+          print(idade >= 12 and idade <= 17)   # True: é adolescente
+      - titulo: or quer dizer "ou"
+        texto: |
+          or dá verdadeiro se PELO MENOS UMA das perguntas for verdadeira.
+        codigo: |
+          dia = "sábado"
+          print(dia == "sábado" or dia == "domingo")   # True: é fim de semana
+      - titulo: not inverte
+        texto: |
+          not troca verdadeiro por falso e falso por verdadeiro.
+        codigo: |
+          chovendo = False
+          if not chovendo:
+              print("Dá para sair sem guarda-chuva")
+      - titulo: "% é o resto da divisão"
+        texto: |
+          7 % 2 dá 1, porque 7 dividido por 2 dá 3 e sobra 1. Um número é par quando o resto por 2 é zero.
+        codigo: |
+          n = 8
+          if n % 2 == 0:
+              print("par")
+    alternativas:
+      - texto: 'idade < 12 or idade > 65'
+        correta: true
+        explicacao: Isso! Basta uma das duas ser verdadeira, então é or.
+      - texto: 'idade < 12 and idade > 65'
+        explicacao: Ninguém tem menos de 12 E mais de 65 ao mesmo tempo. Com and, ninguém pagaria meia.
+      - texto: 'not idade < 12'
+        explicacao: Isso só testa se a pessoa NÃO tem menos de 12. Faltou o caso dos maiores de 65.
+      - texto: 'idade == 12 or idade == 65'
+        explicacao: Isso só vale para quem tem exatamente 12 ou exatamente 65.
+    dicas:
+      - Basta a pessoa estar em UMA das duas situações.
+    explicacao: Quando basta uma condição ser verdadeira, use or.
+
   - id: condicionais-i1
     dificuldade: intermediario
     tipo: programa
     titulo: Par ou ímpar
     enunciado: |
-      Leia um número inteiro e mostre "par" se ele for par ou "ímpar" se for ímpar.
+      Faça um programa que pede um número inteiro e mostra se ele é par ou ímpar.
+      Mostre só a palavra, em minúsculas: par ou ímpar.
     assuntos: [if, else, resto]
     codigo_inicial: |
       n = int(input())
@@ -185,8 +392,13 @@ exercicios:
     tipo: achar_erro
     titulo: Boletim confuso
     enunciado: |
-      Regra: nota 7 ou mais é "Aprovado"; de 5 até menos de 7 é "Recuperação"; abaixo de 5 é "Reprovado".
-      O programa mostra duas mensagens para quem tirou 8. Corrija.
+      A regra da escola é:
+      ```
+      nota 7 ou mais      -> Aprovado
+      nota de 5 até 6.9   -> Recuperação
+      nota abaixo de 5    -> Reprovado
+      ```
+      O programa tem um erro: para quem tirou 8, ele mostra Aprovado E Recuperação. Corrija para mostrar só uma mensagem.
     assuntos: [if, elif]
     codigo_inicial: |
       nota = float(input())
@@ -230,50 +442,131 @@ exercicios:
     tipo: programa
     titulo: O maior de três
     enunciado: |
-      Escreva a função maior(a, b, c) que DEVOLVE (return) o maior dos três números.
-      Tente resolver com if, sem usar a função max().
-    assuntos: [if, and, funcao]
+      Faça um programa que pede três números inteiros (um de cada vez) e mostra o maior deles.
+      Tente resolver com if e and, sem usar a função max().
+    assuntos: [if, elif, and]
     codigo_inicial: |
-      def maior(a, b, c):
-          # devolva o maior dos três
-          pass
+      a = int(input())
+      b = int(input())
+      c = int(input())
     solucao: |
-      def maior(a, b, c):
-          if a >= b and a >= c:
-              return a
-          elif b >= c:
-              return b
-          else:
-              return c
+      a = int(input())
+      b = int(input())
+      c = int(input())
+      if a >= b and a >= c:
+          print(a)
+      elif b >= c:
+          print(b)
+      else:
+          print(c)
     respostas_erradas:
       - |
-        def maior(a, b, c):
-            if a > b:
-                return a
-            else:
-                return b
-    modo_teste: funcao
-    funcao: maior
+        a = int(input())
+        b = int(input())
+        c = int(input())
+        if a > b:
+            print(a)
+        else:
+            print(b)
+    modo_teste: stdin
     casos:
-      - {entrada: "[1, 5, 3]", saida: "5", visivel: true}
-      - {entrada: "[-1, -5, -3]", saida: "-1", visivel: true}
-      - {entrada: "[7, 7, 2]", saida: "7"}
-      - {entrada: "[2, 3, 9]", saida: "9"}
-      - {entrada: "[0, 0, 0]", saida: "0"}
+      - {entrada: "1\n5\n3", saida: "5", visivel: true}
+      - {entrada: "-1\n-5\n-3", saida: "-1", visivel: true}
+      - {entrada: "7\n7\n2", saida: "7"}
+      - {entrada: "2\n3\n9", saida: "9"}
+      - {entrada: "0\n0\n0", saida: "0"}
     dicas:
       - Para a ser o maior, ele precisa ser maior ou igual a b E maior ou igual a c.
       - Se a não é o maior, basta comparar b com c.
-      - Use return para devolver o valor. print() só mostra, não devolve.
-    explicacao: Compare a com os outros dois usando and; se não for o maior, decida entre b e c.
+    explicacao: Compare a com os outros dois usando and; se ele não for o maior, decida entre b e c.
+
+  - id: condicionais-i4
+    dificuldade: intermediario
+    tipo: programa
+    titulo: Positivo, negativo ou zero
+    enunciado: |
+      Faça um programa que pede um número inteiro e mostra positivo, negativo ou zero.
+      Mostre só a palavra, em minúsculas.
+    assuntos: [if, elif, else, comparacao]
+    codigo_inicial: |
+      n = int(input())
+    solucao: |
+      n = int(input())
+      if n > 0:
+          print("positivo")
+      elif n < 0:
+          print("negativo")
+      else:
+          print("zero")
+    respostas_erradas:
+      - |
+        n = int(input())
+        if n > 0:
+            print("positivo")
+        else:
+            print("negativo")
+    modo_teste: stdin
+    casos:
+      - {entrada: "5", saida: "positivo", visivel: true}
+      - {entrada: "-2", saida: "negativo", visivel: true}
+      - {entrada: "0", saida: "zero"}
+      - {entrada: "100", saida: "positivo"}
+    dicas:
+      - São três possibilidades. Use if, elif e else.
+      - O zero não é positivo nem negativo.
+    explicacao: if n > 0, elif n < 0, e o else fica para o zero.
+
+  - id: condicionais-i5
+    dificuldade: intermediario
+    tipo: achar_erro
+    titulo: Meia-entrada que nunca sai
+    enunciado: |
+      O cinema dá meia-entrada para quem tem MENOS de 12 anos OU MAIS de 65.
+      Mas o programa nunca mostra Meia-entrada, para ninguém. Encontre o erro e corrija.
+    assuntos: [if, and, or]
+    codigo_inicial: |
+      idade = int(input())
+      if idade < 12 and idade > 65:
+          print("Meia-entrada")
+      else:
+          print("Inteira")
+    solucao: |
+      idade = int(input())
+      if idade < 12 or idade > 65:
+          print("Meia-entrada")
+      else:
+          print("Inteira")
+    respostas_erradas:
+      - |
+        idade = int(input())
+        if idade < 12 and idade > 65:
+            print("Meia-entrada")
+        else:
+            print("Inteira")
+    modo_teste: stdin
+    casos:
+      - {entrada: "8", saida: "Meia-entrada", visivel: true}
+      - {entrada: "30", saida: "Inteira", visivel: true}
+      - {entrada: "70", saida: "Meia-entrada"}
+      - {entrada: "12", saida: "Inteira"}
+    dicas:
+      - Alguém pode ter menos de 12 E mais de 65 ao mesmo tempo?
+      - Basta uma das condições ser verdadeira.
+    explicacao: Com and as duas precisam ser verdadeiras, o que nunca acontece. O certo é or.
 
   - id: condicionais-a1
     dificuldade: avancado
     tipo: programa
     titulo: Ano bissexto
     enunciado: |
-      Leia um ano e mostre "bissexto" ou "não bissexto".
-      Regra: é bissexto se for divisível por 4, exceto os divisíveis por 100 que não são divisíveis por 400.
-      (2000 é bissexto; 1900 não é.)
+      Faça um programa que pede um ano e mostra bissexto ou não bissexto.
+      A regra é:
+      ```
+      divisível por 400                -> bissexto (ex.: 2000)
+      divisível por 100 (e não por 400) -> não bissexto (ex.: 1900)
+      divisível por 4 (e não por 100)   -> bissexto (ex.: 2024)
+      qualquer outro                    -> não bissexto (ex.: 2023)
+      ```
     assuntos: [if, and, or, resto]
     codigo_inicial: |
       ano = int(input())
@@ -307,9 +600,14 @@ exercicios:
     desafio_final: true
     titulo: "Desafio final: triângulos"
     enunciado: |
-      Leia três lados (inteiros, um por linha) e mostre:
-      "não é triângulo" se um lado for maior ou igual à soma dos outros dois;
-      senão "equilátero" (3 lados iguais), "isósceles" (exatamente 2 iguais) ou "escaleno" (todos diferentes).
+      O programa pede os três lados de um triângulo (números inteiros, um de cada vez) e mostra o tipo dele:
+      ```
+      não é triângulo -> se algum lado for maior ou igual à soma dos outros dois
+      equilátero      -> os 3 lados iguais
+      isósceles       -> exatamente 2 lados iguais
+      escaleno        -> os 3 lados diferentes
+      ```
+      Mostre só o nome do tipo, como no exemplo.
     assuntos: [if, elif, and, or, logica]
     codigo_inicial: |
       a = int(input())

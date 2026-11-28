@@ -15,6 +15,7 @@ function iconeDoNo(exercicio) {
   if (exercicio.estado === 'concluido') return icone('certo', { tamanho: 30 });
   if (exercicio.estado === 'bloqueado') return icone('cadeado', { tamanho: 26 });
   if (exercicio.desafio_final) return icone('trofeu', { tamanho: 30 });
+  if (exercicio.tipo === 'conceito') return icone('livro', { tamanho: 30 });
   return icone('estrela', { tamanho: 30 });
 }
 

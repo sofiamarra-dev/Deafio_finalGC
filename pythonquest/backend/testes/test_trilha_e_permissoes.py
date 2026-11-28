@@ -19,7 +19,7 @@ def test_trilha_inicial(aluno):
     assert estados[0] == "liberado" and set(estados[1:]) == {"bloqueado"}
     assert trilha["modulos"][2]["estado"] == "em_producao"
     assert trilha["ovo"]["estagio"] == 0
-    assert trilha["proximo_exercicio"] == "fundamentos-f1"
+    assert trilha["proximo_exercicio"] == "fundamentos-c1"
 
 
 def test_exercicio_bloqueado_nao_abre_nem_aceita_envio(aluno):
@@ -29,6 +29,7 @@ def test_exercicio_bloqueado_nao_abre_nem_aceita_envio(aluno):
 
 
 def test_exercicio_nao_vaza_gabarito_nem_casos_escondidos(aluno, fabrica):
+    _resolver(aluno, "fundamentos-c1")  # a lição de conceitos abre a sala
     mc = aluno.get("/api/exercicios/fundamentos-f1").json()
     assert all(set(a) == {"id", "texto"} for a in mc["alternativas"])
     assert "solucao" not in mc and "respostas_erradas" not in mc
@@ -41,6 +42,7 @@ def test_exercicio_nao_vaza_gabarito_nem_casos_escondidos(aluno, fabrica):
 
 
 def test_dicas_aparecem_uma_por_vez(aluno):
+    _resolver(aluno, "fundamentos-c1")  # a lição de conceitos abre a sala
     primeira = aluno.post("/api/exercicios/fundamentos-f1/dicas")
     assert primeira.status_code == 200 and primeira.json()["restantes"] == 0
     assert aluno.post("/api/exercicios/fundamentos-f1/dicas").status_code == 409
@@ -51,7 +53,7 @@ def _resolver(cliente, exercicio_id, dados=None):
     """Envia a resposta certa (lida do gabarito no banco de teste)."""
     from app.conteudo.leitor import ler_modulos
     ex = next(e for m in ler_modulos() for e in m["exercicios"] if e["id"] == exercicio_id)
-    if ex["tipo"] == "multipla_escolha":
+    if ex["tipo"] in ("multipla_escolha", "conceito"):
         dados = dados or cliente.get(f"/api/exercicios/{exercicio_id}").json()
         certa = next(i for i, a in enumerate(ex["alternativas"]) if a.get("correta"))
         resposta = str(dados["alternativas"][certa]["id"])
@@ -64,6 +66,7 @@ def _resolver(cliente, exercicio_id, dados=None):
 
 
 def test_erro_registra_tentativa_e_explica_no_segundo_erro(aluno):
+    _resolver(aluno, "fundamentos-c1")  # a lição de conceitos abre a sala
     dados = aluno.get("/api/exercicios/fundamentos-f1").json()
     errada = str(dados["alternativas"][1]["id"])
     r = aluno.post("/api/exercicios/fundamentos-f1/envios", json={"resposta": errada}).json()
@@ -78,8 +81,9 @@ def test_erro_registra_tentativa_e_explica_no_segundo_erro(aluno):
     assert all(c["entrada"] == "" for c in r2["casos"] if not c["visivel"])
 
 
-OBRIGATORIOS_MODULO_1 = ["fundamentos-f1", "fundamentos-f2", "fundamentos-f3", "fundamentos-f4", "fundamentos-i1",
-                         "fundamentos-i2", "fundamentos-i3", "fundamentos-a2"]
+OBRIGATORIOS_MODULO_1 = ["fundamentos-c1", "fundamentos-f1", "fundamentos-f2", "fundamentos-f3", "fundamentos-f4",
+                         "fundamentos-f5", "fundamentos-f6", "fundamentos-f7", "fundamentos-c2", "fundamentos-i1",
+                         "fundamentos-i2", "fundamentos-i3", "fundamentos-i4", "fundamentos-i5", "fundamentos-a2"]
 
 
 def test_concluir_modulo_1_choca_o_ovo_e_libera_o_modulo_2(aluno):
@@ -95,7 +99,7 @@ def test_concluir_modulo_1_choca_o_ovo_e_libera_o_modulo_2(aluno):
     assert trilha["modulos"][0]["estado"] == "concluido"
     assert trilha["modulos"][1]["estado"] == "liberado"
     # o próximo sugerido é o módulo 2, não o avançado opcional do módulo 1
-    assert trilha["proximo_exercicio"] == "condicionais-f1"
+    assert trilha["proximo_exercicio"] == "condicionais-c1"
     # o avançado opcional continua disponível
     assert next(e for e in trilha["modulos"][0]["exercicios"] if e["id"] == "fundamentos-a1")["estado"] == "liberado"
     # refazer um exercício concluído não conclui de novo
