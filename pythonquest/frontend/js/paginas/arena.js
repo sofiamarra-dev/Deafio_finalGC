@@ -10,6 +10,7 @@ import { icone } from '../componentes/icones.js';
 import { soltarConfete } from '../componentes/confete.js';
 import { animar, explosao, numeroFlutuante, pausaDeImpacto, poucoMovimento, tremerTela } from '../componentes/sentir.js';
 import { lutador } from './batalha.js';
+import { vestirSala } from '../componentes/cenario.js';
 
 const esperar = ms => new Promise(ok => setTimeout(ok, poucoMovimento() ? 0 : ms));
 const segundos = ms => Math.max(0, Math.ceil(ms / 1000));
@@ -143,7 +144,8 @@ function paginaDuelo(id) {
     rival = lutador('ele', { nome: d.rival.criatura.nome, sub: `${d.rival.nome} · ${d.rival.criatura.tipo}`, especie: d.rival.criatura.especie, forma: d.rival.criatura.forma });
     fala = el('p', { className: 'batalha-fala', 'aria-live': 'polite' });
     contagem = el('div', { className: 'contagem', 'aria-live': 'assertive', hidden: true });
-    arena = el('section', { className: 'batalha-arena', style: '--sala:2' }, rival.caixa, eu.caixa, fala, contagem);
+    arena = el('section', { className: 'batalha-arena' }, rival.caixa, eu.caixa, fala, contagem);
+    vestirSala(arena, 1, { quantos: 4 }); // duelo: o campo gramado
     painel = el('section', { className: 'batalha-painel', 'aria-live': 'polite' });
     sair = el('button', { type: 'button', className: 'botao secundario pequeno', onclick: desistir }, 'Desistir');
     tela.replaceChildren(

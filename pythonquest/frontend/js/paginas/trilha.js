@@ -9,6 +9,7 @@ import { criarOvo, ESTAGIOS, CRIATURAS } from '../componentes/ovo.js';
 import { desenharPorta } from '../componentes/porta.js';
 import { abrirModal } from '../componentes/modal.js';
 import { colocarAvatar } from '../componentes/avatar-trilha.js';
+import { vestirSala } from '../componentes/cenario.js';
 import { animar, explosao, poeira, poucoMovimento, tremerTela } from '../componentes/sentir.js';
 
 const DESLOCAMENTO = [0, 1, 1.6, 1, 0, -1, -1.6, -1]; // forma do zigue-zague
@@ -189,6 +190,7 @@ function secaoModulo(modulo, proximo) {
     className: `modulo-trilha sala sala-${modulo.estado}`, style: `--sala:${(modulo.ordem - 1) % 6}`,
     'aria-label': `Sala ${modulo.ordem}: ${modulo.arena || modulo.titulo}, ${modulo.titulo}`
   }, faixa);
+  vestirSala(secao, modulo.ordem, { comParticulas: modulo.estado !== 'bloqueado' && modulo.estado !== 'em_producao' });
   if (!modulo.exercicios.length) return secao;
 
   let indice = 0;

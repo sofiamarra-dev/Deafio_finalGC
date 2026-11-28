@@ -6,6 +6,7 @@ import { layoutApp } from '../componentes/layout.js';
 import { criarCriatura } from '../componentes/criaturas.js';
 import { icone } from '../componentes/icones.js';
 import { soltarConfete } from '../componentes/confete.js';
+import { vestirSala } from '../componentes/cenario.js';
 import { animar, explosao, numeroFlutuante, pausaDeImpacto, poucoMovimento, tremerTela } from '../componentes/sentir.js';
 
 const esperar = ms => new Promise(ok => setTimeout(ok, poucoMovimento() ? 0 : ms));
@@ -61,7 +62,8 @@ async function paginaDaBatalha(moduloId) {
   const eu = lutador('eu', { nome: s.criatura.nome, sub: `Você · ${s.criatura.tipo}`, especie: s.criatura.especie, forma: s.criatura.forma });
   const ele = lutador('ele', { nome: t.criatura, sub: `${t.nome} · ${t.tipo}`, especie: t.especie, forma: t.forma });
   const fala = el('p', { className: 'batalha-fala', 'aria-live': 'polite' });
-  const arena = el('section', { className: 'batalha-arena', style: `--sala:${(s.modulo.ordem - 1) % 6}` }, ele.caixa, eu.caixa, fala);
+  const arena = el('section', { className: 'batalha-arena' }, ele.caixa, eu.caixa, fala);
+  vestirSala(arena, s.modulo.ordem, { quantos: 4 });
   const painel = el('section', { className: 'batalha-painel', 'aria-live': 'polite' });
   const tela = el('div', { className: 'tela-batalha' },
     el('header', { className: 'exercicio-topo' },
