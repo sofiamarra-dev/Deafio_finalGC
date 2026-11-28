@@ -16,17 +16,18 @@
 .passagem{position:relative;display:flex;flex-direction:column;align-items:center;padding:22px 0 26px}
 .passagem::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:10px;transform:translateX(-50%);
   background:repeating-linear-gradient(to bottom,var(--borda) 0 10px,transparent 10px 20px)}
-.porta{position:relative;width:70px;height:84px;border:0;padding:0;cursor:pointer;border-radius:35px 35px 6px 6px;
-  background:#5a3b22;box-shadow:0 6px 0 #2e1d10, inset 0 0 0 4px #3d2715;display:grid;place-items:center;
-  transition:transform .08s ease,box-shadow .08s ease}
-.porta:active{transform:translateY(5px);box-shadow:0 1px 0 #2e1d10, inset 0 0 0 4px #3d2715}
-.porta-folha{position:absolute;inset:8px;border-radius:28px 28px 2px 2px;
-  background:repeating-linear-gradient(90deg,#7a5230 0 10px,#6b4729 10px 20px);transform-origin:left center;transition:transform .45s ease}
-.porta .icone{position:relative;color:#f2b443}
-.porta-aberta{background:#0b0d0f;box-shadow:0 6px 0 #2e1d10, inset 0 0 0 4px #3d2715, inset 0 0 26px rgba(0,179,18,.55)}
-.porta-aberta .porta-folha{transform:perspective(200px) rotateY(-70deg)}
-.porta-passando .porta-folha{animation:porta-balanca .5s ease}
-@keyframes porta-balanca{50%{transform:perspective(200px) rotateY(-85deg)}}
+.porta{position:relative;width:128px;height:120px;border:0;padding:0;cursor:pointer;background:none;display:grid;place-items:center;
+  transition:transform .08s ease}
+.porta:active{transform:translateY(4px)}
+.porta-desenho{width:100%;height:100%;display:block;filter:drop-shadow(0 5px 0 #0b0d0f)}
+.porta-cadeado{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);display:grid;place-items:center;
+  width:34px;height:34px;border-radius:8px;background:#0b0d0f;color:#f2b443}
+.porta-aberta .porta-desenho{filter:drop-shadow(0 5px 0 #0b0d0f) drop-shadow(0 0 18px rgba(61,220,79,.45))}
+.porta-chama{animation:chama 0.6s steps(2) infinite alternate;transform-box:fill-box;transform-origin:center bottom}
+@keyframes chama{to{transform:scaleY(1.25) translateY(-0.4px)}}
+.porta-folha-aberta{transform-box:fill-box;transform-origin:left center}
+.porta-passando .porta-folha-aberta{animation:porta-balanca .5s ease}
+@keyframes porta-balanca{50%{transform:scaleX(1.8)}}
 .passagem .balao-no{top:calc(100% - 12px)}
 .porta-trancada + .balao-no{background:var(--superficie-2);color:var(--texto);box-shadow:0 5px 0 var(--cinza-botao-lado)}
 

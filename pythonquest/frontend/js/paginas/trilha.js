@@ -6,6 +6,7 @@ import { api } from '../api.js';
 import { layoutApp } from '../componentes/layout.js';
 import { icone } from '../componentes/icones.js';
 import { criarOvo, ESTAGIOS, CRIATURAS } from '../componentes/ovo.js';
+import { desenharPorta } from '../componentes/porta.js';
 import { abrirModal } from '../componentes/modal.js';
 import { colocarAvatar } from '../componentes/avatar-trilha.js';
 
@@ -80,7 +81,7 @@ function criarPorta(modulo, seguinte) {
   const porta = el('button', {
     type: 'button', className: `porta ${aberta ? 'porta-aberta' : 'porta-trancada'}`,
     'aria-label': aberta ? `Porta aberta para ${seguinte.titulo}` : 'Porta trancada', 'aria-expanded': 'false'
-  }, el('span', { className: 'porta-folha', 'aria-hidden': 'true' }), aberta ? null : icone('cadeado', { tamanho: 22 }));
+  }, desenharPorta(aberta), aberta ? null : el('span', { className: 'porta-cadeado' }, icone('cadeado', { tamanho: 22 })));
   porta.dataset.parada = 'porta-' + modulo.id;
   porta.addEventListener('click', evento => {
     evento.stopPropagation();
