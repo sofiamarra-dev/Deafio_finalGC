@@ -55,6 +55,15 @@ export class Grade {
     lista.forEach(([x, y]) => { this.por(x, y, mat); if (espelho) this.por(LADO - 1 - x, y, mat); });
     return this;
   }
+  /* Sprite desenhado à mão: cada letra é um material (ou cor) da legenda, "." é vazio.
+     Fica centralizado e apoiado no chão (última linha da grade). Devolve a origem para enfeites. */
+  sprite(linhas, legenda, { dx = 0 } = {}) {
+    const largura = Math.max(...linhas.map(l => l.length));
+    const x0 = Math.floor((LADO - largura) / 2) + dx, y0 = LADO - 1 - linhas.length;
+    linhas.forEach((l, j) => [...l].forEach((c, i) => { if (legenda[c]) this.por(x0 + i, y0 + j, legenda[c]); }));
+    this.celula = true;
+    return { x0, y0 };
+  }
   /* Desenho em texto: cada "#" vira um pixel, a partir de (x, y). */
   texto(x, y, linhas, mat) {
     linhas.forEach((l, j) => [...l].forEach((c, i) => { if (c === '#') this.por(x + i, y + j, mat); }));
@@ -82,7 +91,8 @@ export class Grade {
       let cor = base;
       if (!mesmo(x, y + 1, mat) || !mesmo(x + 1, y + 1, mat)) cor = escuro;
       else if (!mesmo(x, y - 1, mat) || !mesmo(x - 1, y - 1, mat)) cor = claro;
-      else if ((!mesmo(x + 1, y + 2, mat) || !mesmo(x, y + 2, mat)) && (x + y) % 2 === 0) cor = escuro;
+      else if (this.celula && (!mesmo(x, y + 2, mat) || !mesmo(x + 2, y + 1, mat))) cor = escuro; // sombra de 2 px, estilo cel
+      else if (!this.celula && (!mesmo(x + 1, y + 2, mat) || !mesmo(x, y + 2, mat)) && (x + y) % 2 === 0) cor = escuro;
       pinta(x, y, cor);
     }
     return cores;
