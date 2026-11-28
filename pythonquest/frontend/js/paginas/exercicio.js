@@ -13,6 +13,7 @@ import { conceitosDoExercicio, cartoesDosAssuntos } from '../componentes/conceit
 import { criarOvo, ESTAGIOS } from '../componentes/ovo.js';
 import { abrirModal } from '../componentes/modal.js';
 import { animar, tremerTela } from '../componentes/sentir.js';
+import { tocar } from '../componentes/som.js';
 import { soltarConfete } from '../componentes/confete.js';
 
 function descreverEntrada(exercicio, entrada) {
@@ -58,7 +59,7 @@ function mostrarEvolucaoDoOvo(ovo, criatura = null) {
       criatura ? el('p', { className: 'texto-2' }, 'Agora ela luta com você: o desafio final da sala é a batalha contra o treinador. Com bytes, ela evolui na lojinha.') : null),
     acoes: [el('button', { className: 'botao', type: 'button', onclick: () => modal.fechar() }, 'Continuar')]
   });
-  setTimeout(() => { palco.replaceChildren(criarOvo(ovo.para, { cor: sessao.usuario?.avatar, ninho: sessao.usuario?.ninho, casca: sessao.usuario?.casca, especie: criatura?.especie, forma: criatura?.forma })); palco.classList.add('ovo-mudou'); soltarConfete(70); }, 900);
+  setTimeout(() => { palco.replaceChildren(criarOvo(ovo.para, { cor: sessao.usuario?.avatar, ninho: sessao.usuario?.ninho, casca: sessao.usuario?.casca, especie: criatura?.especie, forma: criatura?.forma })); palco.classList.add('ovo-mudou'); tocar('ovo'); soltarConfete(70); }, 900);
 }
 
 export async function paginaExercicio(id) {
@@ -170,12 +171,14 @@ export async function paginaExercicio(id) {
     painel.hidden = false;
     continuar.focus({ preventScroll: true });
     if (acertou) {
+      tocar(r.xp?.subiu_de_nivel ? 'nivel' : 'acerto');
       soltarConfete(r.xp?.subiu_de_nivel ? 90 : undefined);
       animar(painel.querySelector('.painel-titulo'), 'soltou', 420);
       if (r.ovo.para >= 6 && r.ovo.de < 6) mostrarEvolucaoDoOvo(r.ovo, r.criatura);
     } else {
       animar(areaResposta, 'tremer', 450);
       tremerTela();
+      tocar('erro');
     }
   }
   verificar.addEventListener('click', enviar);

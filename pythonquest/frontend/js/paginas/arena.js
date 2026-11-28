@@ -8,6 +8,7 @@ import { layoutApp } from '../componentes/layout.js';
 import { criarCriatura } from '../componentes/criaturas.js';
 import { icone } from '../componentes/icones.js';
 import { soltarConfete } from '../componentes/confete.js';
+import { tocar } from '../componentes/som.js';
 import { animar, explosao, numeroFlutuante, pausaDeImpacto, poucoMovimento, tremerTela } from '../componentes/sentir.js';
 import { lutador } from './batalha.js';
 import { vestirBatalha } from '../componentes/cenario.js';
@@ -184,6 +185,7 @@ function paginaDuelo(id) {
     animar(atacante.corpo, recebido ? 'ataca-esquerda' : 'ataca-direita', 520);
     await esperar(220);
     await pausaDeImpacto(arena, j.critico ? 130 : 70);
+    tocar(recebido ? 'dano' : j.critico ? 'critico' : 'golpe');
     animar(alvo.corpo, 'levou-golpe', 500);
     explosao(alvo.corpo, { cores: recebido ? ['#ff7a59', '#f3f3f3'] : j.critico ? ['#f2b443', '#fde047', '#f3f3f3'] : ['#3ddc4f', '#f3f3f3'],
       quantidade: j.critico ? 26 : 16 });
@@ -274,6 +276,7 @@ function paginaDuelo(id) {
     const perdedor = venceu ? rival : empate ? null : eu;
     if (perdedor) { animar(perdedor.corpo, 'desmaiou', 5000); perdedor.corpo.classList.add('fora-de-combate'); }
     if (venceu) { animar(eu.corpo, 'comemora', 5000); soltarConfete(90); }
+    tocar(venceu ? 'vitoria' : empate ? 'moeda' : 'derrota');
     const titulo = venceu ? 'Você venceu o duelo!' : empate ? 'Empate!' : `${d.rival.nome} venceu o duelo`;
     const texto = d.desistencia === 'rival' ? `${d.rival.nome} desistiu.`
       : d.desistencia === 'eu' ? 'Você desistiu deste duelo.'
@@ -301,11 +304,11 @@ function paginaDuelo(id) {
     if (d.comeca_em_ms > 0) {
       contagem.hidden = false;
       const n = String(segundos(d.comeca_em_ms));
-      if (contagem.textContent !== n) { contagem.textContent = n; animar(contagem, 'contagem-pula', 500); }
+      if (contagem.textContent !== n) { contagem.textContent = n; animar(contagem, 'contagem-pula', 500); tocar('tique'); }
       if (rodadaMostrada === -1 && !d.ultimo_resultado) falar(`Duelo contra ${d.rival.nome}! Prepare-se…`);
       return;
     }
-    if (!contagem.hidden) { contagem.textContent = 'Já!'; animar(contagem, 'contagem-pula', 500); setTimeout(() => { contagem.hidden = true; }, 500); }
+    if (!contagem.hidden) { contagem.textContent = 'Já!'; animar(contagem, 'contagem-pula', 500); tocar('ja'); setTimeout(() => { contagem.hidden = true; }, 500); }
     if (d.pergunta && d.rodada !== rodadaMostrada) mostrarPergunta(d);
     else atualizarStatus(d);
   }

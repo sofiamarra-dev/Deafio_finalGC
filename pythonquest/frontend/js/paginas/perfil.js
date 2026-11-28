@@ -98,7 +98,7 @@ function montar(perfil, pagina) {
     el('div', {},
       el('h1', { className: 'titulo-pagina' }, perfil.nome_exibido),
       el('p', { className: 'perfil-sub' }, `Nível ${perfil.jogador.nivel} · ${perfil.jogador.xp} XP · ${ESTAGIOS[estagio].nome}`),
-      el('p', { className: 'perfil-sub' }, `Sequência: ${perfil.jogador.sequencia.dias} dia(s) · melhor: ${perfil.jogador.sequencia.melhor}`)));
+      el('p', { className: 'perfil-sub' }, `Sequência: ${diasTexto(perfil.jogador.sequencia.dias)} · melhor: ${diasTexto(perfil.jogador.sequencia.melhor)}`)));
   const partes = [topo, secaoCriatura(perfil.criatura, perfil.proprio)];
   if (perfil.proprio && perfil.estatisticas) {
     partes.push(el('section', { className: 'secao-perfil' }, el('h2', {}, 'Seus números'), numeros(perfil.estatisticas)));
@@ -124,4 +124,8 @@ export async function paginaPerfil(id) {
   const pagina = el('div', { className: 'pagina-perfil' });
   pagina.append(...montar(perfil, pagina));
   return layoutApp(pagina, { ativo: perfil.proprio ? 'perfil' : 'ranking', lateral: [cartaoJogador(perfil.jogador)] });
+}
+
+function diasTexto(n) {
+  return n === 1 ? '1 dia' : `${n} dias`;
 }

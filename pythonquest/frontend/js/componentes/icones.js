@@ -57,6 +57,14 @@ const ICONES = {
     'c........c', '.c......c.', '..c....c..', '...c..c...', '....cc....',
     '....cc....', '...d..d...', '..dDd.dDd.', '.d......d.', 'D........D'
   ],
+  som: [
+    '....c.....', '...cc..v..', '..ccc...v.', 'cccccv..v.', 'cccccc..v.',
+    'cccccc..v.', 'cccccv..v.', '..ccc...v.', '...cc..v..', '....c.....'
+  ],
+  mudo: [
+    '....c.....', '...cc.....', '..ccc.....', 'cccccr...r', 'cccccc.r.r',
+    'cccccc..r.', 'cccccc.r.r', '..ccc.r...', '...cc.....', '....c.....'
+  ],
   livro: [
     'cccc..cccc', 'cggc..cggc', 'cccc..cccc', 'cggcvvcggc', 'ccccvvcccc',
     'cggcvvcggc', 'ccccvvcccc', 'cggcvvcggc', 'cccccccccc', '..........'

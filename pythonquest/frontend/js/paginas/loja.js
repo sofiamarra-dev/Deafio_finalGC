@@ -6,6 +6,7 @@ import { sessao } from '../estado.js';
 import { layoutApp } from '../componentes/layout.js';
 import { criarOvo, criarCriatura } from '../componentes/ovo.js';
 import { icone } from '../componentes/icones.js';
+import { tocar } from '../componentes/som.js';
 import { cartaoJogador } from './trilha.js';
 
 const SECOES = [
@@ -103,8 +104,10 @@ export async function paginaLoja() {
       trilha.jogador.sequencia.escudos = dados.escudos;
       lateral.replaceChildren(cartaoJogador({ ...trilha.jogador, bytes: dados.saldo }));
       desenhar(sucesso);
+      tocar('moeda');
     } catch (e) {
       desenhar(e.message, true);
+      tocar('bloqueado');
     }
   }
   desenhar();

@@ -2,6 +2,7 @@
 import { el, irPara } from '../util.js';
 import { sessao } from '../estado.js';
 import { icone } from './icones.js';
+import { alternarSom, somLigado } from './som.js';
 import { atualizarStatusServidor } from './status-servidor.js';
 
 function marca() {
@@ -27,6 +28,15 @@ export function layoutApp(conteudo, { ativo = 'trilha', lateral = null } = {}) {
     irPara('entrar');
   } }, icone('sair'), el('span', {}, 'Sair'));
 
+  const som = el('button', { className: 'menu-item', type: 'button', 'aria-pressed': String(somLigado()) });
+  const desenharSom = () => {
+    const ligado = somLigado();
+    som.setAttribute('aria-pressed', String(ligado));
+    som.replaceChildren(icone(ligado ? 'som' : 'mudo'), el('span', {}, ligado ? 'Som ligado' : 'Som desligado'));
+  };
+  som.addEventListener('click', () => { alternarSom(); desenharSom(); });
+  desenharSom();
+
   const menu = el('nav', { className: 'menu-lateral', 'aria-label': 'Menu principal' },
     marca(),
     el('a', { className: 'menu-item', href: '#trilha', 'aria-current': ativo === 'trilha' ? 'page' : null },
@@ -43,7 +53,7 @@ export function layoutApp(conteudo, { ativo = 'trilha', lateral = null } = {}) {
       el('a', { className: 'menu-item', href: '#perfil', 'aria-current': ativo === 'perfil' ? 'page' : null },
         icone('pessoa'), el('span', {}, 'Perfil'))] : null,
     el('div', { className: 'rodape-menu' },
-      el('span', { className: 'quem' }, sessao.usuario ? sessao.usuario.nome : ''), sair));
+      el('span', { className: 'quem' }, sessao.usuario ? sessao.usuario.nome : ''), som, sair));
 
   return el('div', { className: 'app' }, menu,
     el('header', { className: 'topo-celular' }, marca()),

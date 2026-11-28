@@ -7,6 +7,7 @@ import { criarCriatura } from '../componentes/criaturas.js';
 import { icone } from '../componentes/icones.js';
 import { soltarConfete } from '../componentes/confete.js';
 import { vestirBatalha } from '../componentes/cenario.js';
+import { tocar } from '../componentes/som.js';
 import { animar, explosao, numeroFlutuante, pausaDeImpacto, poucoMovimento, tremerTela } from '../componentes/sentir.js';
 
 const esperar = ms => new Promise(ok => setTimeout(ok, poucoMovimento() ? 0 : ms));
@@ -143,6 +144,7 @@ async function paginaDaBatalha(moduloId) {
     animar(atacante.corpo, recebido ? 'ataca-esquerda' : 'ataca-direita', 520);
     await esperar(220);
     await pausaDeImpacto(arena, critico ? 130 : 70);
+    tocar(recebido ? 'dano' : critico ? 'critico' : 'golpe');
     animar(alvo.corpo, 'levou-golpe', 500);
     explosao(alvo.corpo, { cores: recebido ? ['#ff7a59', '#f3f3f3'] : critico ? ['#f2b443', '#fde047', '#f3f3f3'] : ['#3ddc4f', '#f3f3f3'],
       quantidade: critico ? 26 : 16 });
@@ -193,6 +195,7 @@ async function paginaDaBatalha(moduloId) {
     animar(ele.corpo, 'desmaiou', 5000);
     ele.corpo.classList.add('fora-de-combate');
     animar(eu.corpo, 'comemora', 5000);
+    tocar('vitoria');
     falar(`${t.criatura} não aguenta mais. Você venceu ${t.nome}!`, 'fala-critico');
     soltarConfete(90);
     const v = ev.vitoria || {};
@@ -210,6 +213,7 @@ async function paginaDaBatalha(moduloId) {
   function derrota(ev) {
     animar(eu.corpo, 'desmaiou', 5000);
     eu.corpo.classList.add('fora-de-combate');
+    tocar('derrota');
     falar(`${s.criatura.nome} precisa descansar. ${t.nome} venceu desta vez.`, 'fala-erro');
     painel.replaceChildren(el('div', { className: 'cartao batalha-fim' },
       el('h2', {}, 'Não foi dessa vez'),

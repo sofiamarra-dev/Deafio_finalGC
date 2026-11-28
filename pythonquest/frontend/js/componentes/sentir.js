@@ -2,6 +2,8 @@
    solta poeirinha de pixel, e os golpes têm tremida de tela e uma pausa curtinha no impacto.
    Tudo some para quem pediu menos movimento no sistema (prefers-reduced-motion). */
 const TOCAVEIS = '.botao, .no, .porta, .alternativa, .bloco, .menu-item, .botao-guia, .licao-pular, .opcao-batalha';
+import { tocar } from './som.js';
+
 const CORES_POEIRA = ['#f3f3f3', '#a9b0b7', '#3ddc4f'];
 
 export const poucoMovimento = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -83,6 +85,7 @@ export function ligarSensacoes() {
       alvo.classList.remove('apertou');
       if (evento.type === 'pointercancel') return;
       animar(alvo, 'soltou', 420);
+      tocar('clique');
       const r = alvo.getBoundingClientRect();
       poeira(evento.clientX || r.left + r.width / 2, r.bottom - 2, { quantidade: 5 });
     });

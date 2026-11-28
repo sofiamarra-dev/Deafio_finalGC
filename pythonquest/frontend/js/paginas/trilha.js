@@ -10,6 +10,7 @@ import { desenharPorta } from '../componentes/porta.js';
 import { abrirModal } from '../componentes/modal.js';
 import { colocarAvatar } from '../componentes/avatar-trilha.js';
 import { vestirSala } from '../componentes/cenario.js';
+import { tocar } from '../componentes/som.js';
 import { animar, explosao, poeira, poucoMovimento, tremerTela } from '../componentes/sentir.js';
 
 const DESLOCAMENTO = [0, 1, 1.6, 1, 0, -1, -1.6, -1]; // forma do zigue-zague
@@ -72,7 +73,7 @@ function criarNo(exercicio, indice, { atual, posicao, total, modulo }) {
     balao.hidden = !abrir;
     no.parentElement.classList.toggle('passo-aberto', abrir); // o balão fica por cima dos próximos nós
     no.setAttribute('aria-expanded', String(abrir));
-    if (exercicio.estado === 'bloqueado') { animar(no, 'tremer', 450); tremerTela(); }
+    if (exercicio.estado === 'bloqueado') { animar(no, 'tremer', 450); tremerTela(); tocar('bloqueado'); }
     if (abrir) (balao.querySelector('a') || no).focus({ preventScroll: true });
   });
 
@@ -109,6 +110,7 @@ function criarPorta(modulo, seguinte) {
     } else {
       animar(porta, 'tremer', 450);
       animar(porta, 'porta-chacoalha', 450);
+      tocar('bloqueado');
       poeira(r.left + r.width / 2, r.top + 14, { quantidade: 8, cores: ['#9ca3af', '#6b7280'], forca: 0.8 });
       tremerTela();
     }
@@ -152,6 +154,7 @@ function abrirNaFrente(porta, desenhoAberto, id) {
     animar(porta, 'porta-abrindo', 700);
     explosao(porta, { cores: ['#3ddc4f', '#b9f6c0', '#f2b443', '#f3f3f3'] });
     tremerTela(true);
+    tocar('porta');
     marcarPortaVista(id);
   }, 700);
 }
