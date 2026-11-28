@@ -81,3 +81,18 @@
 @keyframes numero-sobe{0%{transform:translate(-50%,10px) scale(.4);opacity:0}20%{transform:translate(-50%,-14px) scale(1.25);opacity:1}
   40%{transform:translate(-50%,-10px) scale(1)}100%{transform:translate(-50%,-46px) scale(1);opacity:0}}
 @media (prefers-reduced-motion:reduce){.apertou{scale:none}}
+
+/* Tour de boas-vindas */
+.tour{position:fixed;inset:0;z-index:200}
+.tour-foco{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(6,8,11,.72);outline:3px solid var(--verde-claro,#3ddc4f);outline-offset:2px;
+  transition:left .3s ease,top .3s ease,width .3s ease,height .3s ease;pointer-events:none}
+.tour-balao{position:fixed;background:var(--superficie,#1f232b);border:2px solid var(--verde-claro,#3ddc4f);border-radius:14px;padding:16px 18px;
+  box-shadow:0 6px 0 rgba(0,0,0,.45);transition:left .3s ease,top .3s ease}
+.tour-titulo{margin:0 0 6px;font:18px var(--fonte-titulo);color:var(--verde-claro,#3ddc4f)}
+.tour-texto{margin:0 0 14px;line-height:1.5}
+.tour-acoes{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tour-acoes>div{display:flex;gap:8px}
+.tour-contador{font-size:13px;color:var(--texto-2)}
+.tour-entra{animation:tour-entra .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes tour-entra{from{scale:.85;opacity:0}to{scale:1;opacity:1}}
+@media (prefers-reduced-motion:reduce){.tour-foco,.tour-balao{transition:none}.tour-entra{animation:none}}

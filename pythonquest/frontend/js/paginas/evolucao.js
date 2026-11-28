@@ -1,6 +1,6 @@
 /* Minha evolução: o que o aluno fez nos últimos dias, onde está indo bem e onde precisa melhorar.
    Tudo vem de /api/evolucao, calculado no servidor a partir dos envios. */
-import { el, irPara } from '../util.js';
+import { el, irPara, plural } from '../util.js';
 import { api } from '../api.js';
 import { layoutApp } from '../componentes/layout.js';
 import { graficoAtividade, barrasPorcentagem } from '../componentes/graficos.js';
@@ -48,7 +48,7 @@ export async function paginaEvolucao() {
   if (ev.melhorar.length) {
     melhorar.append(el('p', { className: 'rotulo-campo' }, 'Assuntos com menos acertos'),
       barrasPorcentagem(ev.melhorar, { rotulo: a => a.nome, valor: a => a.taxa,
-        detalhe: a => `${a.acertos} certo(s) em ${a.envios} envio(s)` }),
+        detalhe: a => `${plural(a.acertos, 'certo')} em ${plural(a.envios, 'envio')}` }),
       el('p', { className: 'campo-ajuda' }, 'Abra o Guia da sala na trilha para revisar esses assuntos.'));
   }
   if (ev.erros_comuns.length) {
@@ -60,20 +60,20 @@ export async function paginaEvolucao() {
   if (ev.exercicios_dificeis.length) {
     melhorar.append(el('p', { className: 'rotulo-campo' }, 'Exercícios em que você mais errou'),
       el('ul', { className: 'lista-simples' }, ev.exercicios_dificeis.map(x => el('li', {},
-        el('span', {}, x.titulo, el('small', {}, x.concluiram ? ` · ${x.erros} erro(s) antes de acertar` : ` · ainda não concluído (${x.erros} erro(s))`)),
+        el('span', {}, x.titulo, el('small', {}, x.concluiram ? ` · ${plural(x.erros, 'erro')} antes de acertar` : ` · ainda não concluído (${plural(x.erros, 'erro')})`)),
         el('a', { className: 'botao secundario pequeno', href: '#exercicio/' + encodeURIComponent(x.id) }, x.concluiram ? 'Praticar de novo' : 'Tentar')))));
   }
   partes.push(melhorar);
 
   if (ev.fortes.length) {
     partes.push(el('section', { className: 'secao-perfil' }, el('h2', {}, 'Seus pontos fortes'),
-      barrasPorcentagem(ev.fortes, { rotulo: a => a.nome, valor: a => a.taxa, detalhe: a => `${a.acertos} certo(s) em ${a.envios} envio(s)` })));
+      barrasPorcentagem(ev.fortes, { rotulo: a => a.nome, valor: a => a.taxa, detalhe: a => `${plural(a.acertos, 'certo')} em ${plural(a.envios, 'envio')}` })));
   }
   const comDados = ev.assuntos.filter(a => a.envios >= 1);
   partes.push(el('section', { className: 'secao-perfil' },
     el('details', {}, el('summary', {}, `Todos os assuntos (${comDados.length})`),
       barrasPorcentagem([...comDados].sort((a, b) => a.nome.localeCompare(b.nome)), { rotulo: a => a.nome, valor: a => a.taxa,
-        detalhe: a => `${a.acertos} certo(s) em ${a.envios} envio(s)` }))));
+        detalhe: a => `${plural(a.acertos, 'certo')} em ${plural(a.envios, 'envio')}` }))));
 
   return layoutApp(el('div', { className: 'pagina-evolucao' }, partes), { ativo: 'evolucao', lateral: [cartaoJogador(trilha.jogador)] });
 }

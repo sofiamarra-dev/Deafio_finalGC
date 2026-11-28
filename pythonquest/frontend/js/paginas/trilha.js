@@ -1,7 +1,7 @@
 /* A trilha: módulos em sequência, cada um com seus exercícios como nós clicáveis em zigue-zague.
    Tudo o que aparece aqui (estados, progresso, ovo) vem de /api/trilha, calculado no servidor. */
 import { sessao } from '../estado.js';
-import { el, irPara, textoRico, NOME_DIFICULDADE, NOME_TIPO } from '../util.js';
+import { el, irPara, textoRico, NOME_DIFICULDADE, NOME_TIPO, plural } from '../util.js';
 import { api } from '../api.js';
 import { layoutApp } from '../componentes/layout.js';
 import { icone } from '../componentes/icones.js';
@@ -11,6 +11,7 @@ import { abrirModal } from '../componentes/modal.js';
 import { colocarAvatar } from '../componentes/avatar-trilha.js';
 import { vestirSala } from '../componentes/cenario.js';
 import { tocar } from '../componentes/som.js';
+import { tourDaTrilha } from '../componentes/tour.js';
 import { animar, explosao, poeira, poucoMovimento, tremerTela } from '../componentes/sentir.js';
 
 const DESLOCAMENTO = [0, 1, 1.6, 1, 0, -1, -1.6, -1]; // forma do zigue-zague
@@ -242,16 +243,16 @@ export function cartaoOvoTurma(ovo) {
     el('div', { className: 'ovo-turma-linha' },
       el('div', { className: 'ovo-turma-desenho' }, criarOvo(ovo.estagio, { cor: 'amarelo', especie: ovo.especie })),
       el('div', {},
-        el('p', { className: 'jogador-titulo' }, `${ovo.salas} sala(s) somadas`),
+        el('p', { className: 'jogador-titulo' }, `${plural(ovo.salas, 'sala somada', 'salas somadas')}`),
         el('p', { className: 'jogador-legenda' }, ovo.estagio >= 6 ? 'O ovo da turma eclodiu!'
-          : `Faltam ${falta} sala(s) da turma para a próxima rachadura. Ajudar um colega também conta.`),
+          : `${falta === 1 ? 'Falta' : 'Faltam'} ${plural(falta, 'sala')} da turma para a próxima rachadura. Ajudar um colega também conta.`),
         ovo.nome_especie ? el('p', { className: 'jogador-legenda' }, `Lá dentro: algo com cara de ${ovo.nome_especie}.`) : null)));
 }
 
 function fraseDaCriatura(criatura) {
   if (criatura.situacao === 'nasceu') return `${criatura.nome}: ${criatura.frase}`;
   if (criatura.situacao === 'formando') return `Lá dentro está se formando algo com cara de ${criatura.nome}. Veja no seu perfil.`;
-  return `Conclua ${criatura.minimo - criatura.feitos} exercício(s) para descobrir que criatura está se formando.`;
+  return `Conclua ${plural(criatura.minimo - criatura.feitos, 'exercício')} para descobrir que criatura está se formando.`;
 }
 
 function colunaDireita(dados) {
@@ -301,5 +302,6 @@ export async function paginaTrilha() {
   document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharBaloes(); }, { once: true });
   const pagina = layoutApp(centro, { ativo: 'trilha', lateral: colunaDireita(dados) });
   requestAnimationFrame(() => colocarAvatar(centro, dados));
+  if (sessao.usuario?.papel === 'aluno') setTimeout(() => { if (pagina.isConnected) tourDaTrilha(); }, 700);
   return pagina;
 }

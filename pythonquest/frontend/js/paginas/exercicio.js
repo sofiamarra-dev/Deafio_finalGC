@@ -1,7 +1,7 @@
 /* A tela de um exercício: enunciado, exemplos, área de resposta, dicas, Executar (no navegador)
    e Verificar (correção oficial no servidor), com feedback de acerto ou erro. */
 import { sessao } from '../estado.js';
-import { el, irPara, textoRico, NOME_DIFICULDADE, NOME_TIPO } from '../util.js';
+import { el, irPara, textoRico, NOME_DIFICULDADE, NOME_TIPO, plural } from '../util.js';
 import { api } from '../api.js';
 import { executarExemplos } from '../python-local.js';
 import { criarMultiplaEscolha } from '../exercicios/multipla-escolha.js';
@@ -32,7 +32,7 @@ function tabelaExemplos(exercicio) {
       el('div', {}, el('span', { className: 'exemplo-rotulo' }, rotuloEntrada), el('pre', {}, descreverEntrada(exercicio, ex.entrada))),
       el('div', {}, el('span', { className: 'exemplo-rotulo' }, rotuloSaida), el('pre', {}, ex.saida))))),
     exercicio.casos_escondidos
-      ? el('p', { className: 'exemplos-nota' }, `Na correção, seu código também passa por ${exercicio.casos_escondidos} teste(s) escondido(s).`)
+      ? el('p', { className: 'exemplos-nota' }, `Na correção, seu código também passa por ${plural(exercicio.casos_escondidos, 'teste escondido', 'testes escondidos')}.`)
       : null);
 }
 

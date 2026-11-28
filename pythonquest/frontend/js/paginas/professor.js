@@ -1,6 +1,6 @@
 /* Área do professor: as turmas dele (com o código de convite e o ovo da turma), o formulário de turma nova
    e o painel de cada turma (#professor/turma/ID), com o desempenho calculado no servidor. */
-import { el, irPara } from '../util.js';
+import { el, irPara, plural } from '../util.js';
 import { sessao } from '../estado.js';
 import { api } from '../api.js';
 import { layoutPublico } from '../componentes/layout.js';
@@ -16,7 +16,7 @@ function itemTurma(turma) {
   return el('li', {},
     el('div', { className: 'turma-ovo', title: 'Ovo da turma' }, criarOvo(turma.ovo?.estagio || 0, { animar: false, cor: 'amarelo', especie: turma.ovo?.especie })),
     el('div', { className: 'turma-dados' }, el('strong', {}, turma.nome),
-      el('div', { className: 'turma-info' }, `${turma.alunos} aluno(s) · ${turma.ovo?.salas || 0} sala(s) concluídas somando todos`),
+      el('div', { className: 'turma-info' }, `${plural(turma.alunos, 'aluno')} · ${plural(turma.ovo?.salas || 0, 'sala concluída', 'salas concluídas')} somando todos`),
       el('div', { className: 'turma-info' }, `Ovo da turma: ${ESTAGIOS[Math.min(turma.ovo?.estagio || 0, 6)].nome}` +
         (turma.ovo?.nome_especie ? ` · tendência: ${turma.ovo.nome_especie}` : ''))),
     el('div', { className: 'turma-codigo' }, el('code', {}, turma.codigo_convite), copiar,
@@ -109,16 +109,16 @@ async function paginaPainelTurma(id) {
       el('div', { className: 'painel-duas-colunas' },
         el('section', { className: 'secao-perfil' }, el('h2', {}, 'Assuntos com menos acertos'),
           barrasPorcentagem(p.assuntos.filter(a => a.envios >= 3).slice(0, 6), { rotulo: a => a.nome, valor: a => a.taxa,
-            detalhe: a => `${a.acertos} certo(s) em ${a.envios} envio(s)` }),
+            detalhe: a => `${plural(a.acertos, 'certo')} em ${plural(a.envios, 'envio')}` }),
           el('p', { className: 'campo-ajuda' }, 'Só aparecem assuntos com pelo menos 3 envios.')),
         el('section', { className: 'secao-perfil' }, el('h2', {}, 'Erros mais comuns'),
           p.erros_comuns.length ? el('ul', { className: 'lista-simples' }, p.erros_comuns.map(e =>
             el('li', {}, el('span', {}, e.nome), el('strong', {}, `${e.vezes}x`)))) : el('p', { className: 'texto-2' }, 'Nenhum erro registrado.'))),
       el('section', { className: 'secao-perfil' }, el('h2', {}, 'Exercícios em que a turma mais trava'),
         p.exercicios_dificeis.length ? el('ul', { className: 'lista-simples' }, p.exercicios_dificeis.map(x => el('li', {},
-          el('span', {}, el('strong', {}, x.titulo), el('small', {}, ` · ${x.concluiram} de ${x.tentaram} concluíram · ${x.erros} erro(s)` +
+          el('span', {}, el('strong', {}, x.titulo), el('small', {}, ` · ${x.concluiram} de ${x.tentaram} concluíram · ${plural(x.erros, 'erro')}` +
             (x.media_tentativas ? ` · ${x.media_tentativas} tentativas em média` : ''))),
-          x.travados ? el('span', { className: 'etiqueta-atencao' }, `${x.travados} travado(s)`) : null))) : el('p', { className: 'texto-2' }, 'Ninguém errou ainda.')));
+          x.travados ? el('span', { className: 'etiqueta-atencao' }, plural(x.travados, 'travado')) : null))) : el('p', { className: 'texto-2' }, 'Ninguém errou ainda.')));
   }
   if (atencao.length) {
     blocos.push(el('section', { className: 'secao-perfil' }, el('h2', {}, `Precisam de atenção (${atencao.length})`),

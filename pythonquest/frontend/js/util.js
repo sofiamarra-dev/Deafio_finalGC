@@ -43,3 +43,8 @@ export function irPara(rota) {
   if (location.hash === '#' + rota) window.dispatchEvent(new HashChangeEvent('hashchange'));
   else location.hash = rota;
 }
+
+/* "1 exercício" / "3 exercícios": número com a palavra no singular ou no plural. */
+export function plural(n, um, varios = `${um}s`) {
+  return `${n} ${n === 1 ? um : varios}`;
+}
