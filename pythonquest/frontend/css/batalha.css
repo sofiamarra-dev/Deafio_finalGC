@@ -16,6 +16,7 @@
 .lutador{display:flex;flex-direction:column;gap:8px}
 .lutador-ele{grid-column:2;grid-row:1;align-items:flex-end}
 .lutador-eu{grid-column:1;grid-row:2;flex-direction:column-reverse}
+.lutador-eu .lutador-placa{position:relative;z-index:3} /* o bicho de costas some atrás da placa, como nos jogos de monstrinho */
 .lutador-placa{width:min(260px,100%);background:var(--superficie);border:2px solid var(--borda);border-radius:12px;padding:8px 10px;
   box-shadow:0 4px 0 #0b0d0f}
 .lutador-nome{margin:0;font:700 16px var(--fonte-titulo)}
@@ -34,7 +35,6 @@
 .lutador-eu .lutador-palco{margin-left:12%}
 .lutador-corpo{position:relative;z-index:2;width:160px;animation:respira-lutador 1.6s ease-in-out infinite;transform-origin:50% 100%}
 .lutador-corpo svg{display:block;width:100%;height:auto;filter:drop-shadow(0 4px 0 rgba(0,0,0,.45))}
-.lutador-ele .lutador-corpo svg{scale:-1 1}
 .lutador-sombra{position:absolute;bottom:-6px;left:50%;width:96px;height:14px;translate:-50% 0;border-radius:50%;background:rgba(0,0,0,.4)}
 @keyframes respira-lutador{50%{scale:1.03 .97}}
 .batalha-fala{position:absolute;left:12px;right:12px;bottom:12px;margin:0;padding:10px 14px;border-radius:12px;background:var(--superficie);

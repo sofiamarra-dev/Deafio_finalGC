@@ -27,6 +27,8 @@ code,pre{font-family:var(--fonte-codigo)}
 .marca-nome b{color:var(--verde);font-weight:700}
 .rodape{display:flex;align-items:center;gap:8px;padding-block:24px;color:var(--texto-2);font-size:13px;border-top:2px solid var(--borda)}
 .rodape img{width:24px;height:24px}
+.rodape-credito{margin-left:auto}
+.rodape-credito a{color:inherit}
 
 .status{font-size:13px;color:var(--texto-2);display:flex;align-items:center;gap:8px;white-space:nowrap}
 .status::before{content:"";width:10px;height:10px;background:var(--texto-2)}

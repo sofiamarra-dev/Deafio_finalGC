@@ -25,8 +25,10 @@ RAPIDO_SEGUNDOS = 12
 BYTES_PRIMEIRA_VITORIA = 20
 TIPOS_DE_PERGUNTA = ("multipla_escolha", "conceito", "completar")
 
-# Cada tipo vence o próximo da lista, e o último vence o primeiro.
-CICLO = ["Precisão", "Sombra", "Elétrico", "Rocha", "Fogo"]
+# Cada tipo vence o próximo da lista, e o último vence o primeiro:
+# a eletricidade conduz na água, a água apaga o fogo, o fogo queima a planta,
+# a planta cresce e cobre a sombra, e a sombra engole a luz do elétrico.
+CICLO = ["Elétrico", "Água", "Fogo", "Planta", "Sombra"]
 VANTAGEM = {t: CICLO[(i + 1) % len(CICLO)] for i, t in enumerate(CICLO)}
 
 HABILIDADES = {

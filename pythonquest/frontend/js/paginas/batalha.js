@@ -3,7 +3,7 @@
 import { el, irPara, textoRico } from '../util.js';
 import { api } from '../api.js';
 import { layoutApp } from '../componentes/layout.js';
-import { criarCriatura } from '../componentes/criaturas.js';
+import { criarCriatura, animarAtaque } from '../componentes/criaturas.js';
 import { icone } from '../componentes/icones.js';
 import { soltarConfete } from '../componentes/confete.js';
 import { vestirBatalha } from '../componentes/cenario.js';
@@ -35,7 +35,7 @@ export function barraDeVida(rotulo) {
 
 export function lutador(lado, { nome, sub, especie, forma }) {
   const vida = barraDeVida(`Vida de ${nome}`);
-  const corpo = el('div', { className: 'lutador-corpo' }, criarCriatura(especie, { forma, rotulo: nome }));
+  const corpo = el('div', { className: 'lutador-corpo' }, criarCriatura(especie, { forma, rotulo: nome, costas: lado === 'eu' }));
   const caixa = el('div', { className: `lutador lutador-${lado}` },
     el('div', { className: 'lutador-placa' }, el('p', { className: 'lutador-nome' }, nome), el('p', { className: 'lutador-sub' }, sub), vida.caixa),
     el('div', { className: 'lutador-palco' }, corpo, el('div', { className: 'lutador-sombra' })));
@@ -142,6 +142,7 @@ async function paginaDaBatalha(moduloId) {
 
   async function golpe(atacante, alvo, dano, { critico, recebido }) {
     animar(atacante.corpo, recebido ? 'ataca-esquerda' : 'ataca-direita', 520);
+    animarAtaque(atacante.corpo.querySelector('svg'));
     await esperar(220);
     await pausaDeImpacto(arena, critico ? 130 : 70);
     tocar(recebido ? 'dano' : critico ? 'critico' : 'golpe');

@@ -5,7 +5,7 @@ import { el, irPara, textoRico } from '../util.js';
 import { api } from '../api.js';
 import { sessao } from '../estado.js';
 import { layoutApp } from '../componentes/layout.js';
-import { criarCriatura } from '../componentes/criaturas.js';
+import { criarCriatura, animarAtaque } from '../componentes/criaturas.js';
 import { icone } from '../componentes/icones.js';
 import { soltarConfete } from '../componentes/confete.js';
 import { tocar } from '../componentes/som.js';
@@ -183,6 +183,7 @@ function paginaDuelo(id) {
 
   async function golpe(atacante, alvo, j, recebido) {
     animar(atacante.corpo, recebido ? 'ataca-esquerda' : 'ataca-direita', 520);
+    animarAtaque(atacante.corpo.querySelector('svg'));
     await esperar(220);
     await pausaDeImpacto(arena, j.critico ? 130 : 70);
     tocar(recebido ? 'dano' : j.critico ? 'critico' : 'golpe');

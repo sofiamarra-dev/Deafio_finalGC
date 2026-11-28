@@ -102,7 +102,7 @@ export function criarOvo(estagio = 0, { animar = true, cor = 'verde', especie = 
     if (NINHOS[ninho]) {
       // a criatura fica em pé no ninho: o ninho em pixel art, embaixo dos pés
       const base = document.createElementNS(SVG, 'svg');
-      [['x', 1], ['y', 55], ['width', 62], ['height', 13], ['viewBox', '-1 17 18 5'], ['preserveAspectRatio', 'none'], ['shape-rendering', 'crispEdges']]
+      [['x', 2], ['y', 82], ['width', 92], ['height', 19], ['viewBox', '-1 17 18 5'], ['preserveAspectRatio', 'none'], ['shape-rendering', 'crispEdges']]
         .forEach(([k, v]) => base.setAttribute(k, v));
       desenharNinho(base, ninho);
       criatura.querySelector('.criatura-corpo').before(base);

@@ -18,11 +18,11 @@ from app.servicos.jogador import dia_local
 from app.servicos.progressao import ESTAGIO_NASCEU, estagio_do_ovo
 
 ESPECIES = {
-    "certeira": {"formas": ["Assertinho", "Assertor", "Assertrix"], "nome": "Assertinho", "traco": "Certeira", "tipo": "Precisão", "habilidade": "Assert Certeiro",
+    "certeira": {"formas": ["Assertinho", "Assertor", "Assertrix"], "nome": "Assertinho", "traco": "Certeira", "tipo": "Água", "habilidade": "Assert Certeiro",
                  "frase": "Confere tudo antes de agir, como um assert, e quase nunca erra o alvo."},
-    "persistente": {"formas": ["Whilinho", "Whilodon", "Whilossauro"], "nome": "Whilinho", "traco": "Persistente", "tipo": "Rocha", "habilidade": "While True",
+    "persistente": {"formas": ["Whilinho", "Whilodon", "Whilossauro"], "nome": "Whilinho", "traco": "Persistente", "tipo": "Fogo", "habilidade": "While True",
                     "frase": "Repete até conseguir, como um while. Cada erro deixa a armadura mais forte."},
-    "exploradora": {"formas": ["Pytinho", "Pythorn", "Pythondra"], "nome": "Pytinho", "traco": "Exploradora", "tipo": "Fogo", "habilidade": "import antigravity",
+    "exploradora": {"formas": ["Pytinho", "Pythorn", "Pythondra"], "nome": "Pytinho", "traco": "Exploradora", "tipo": "Planta", "habilidade": "import antigravity",
                     "frase": "Não fica só no caminho obrigatório: vai atrás dos desafios extras."},
     "independente": {"formas": ["Lambdinha", "Lambdusk", "Lambdark"], "nome": "Lambdinha", "traco": "Independente", "tipo": "Sombra", "habilidade": "Função Anônima",
                      "frase": "Como uma função lambda, não precisa de nome nem de ajuda: resolve tudo sozinho."},

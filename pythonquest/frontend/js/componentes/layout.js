@@ -19,7 +19,8 @@ export function layoutPublico(conteudo, { acoesTopo = [] } = {}) {
     el('main', {}, conteudo),
     el('footer', { className: 'rodape' },
       el('img', { src: 'img/marca/logo-gc-256.png', alt: '', width: 24, height: 24 }),
-      el('span', {}, 'Projeto do Geração Caldeira')));
+      el('span', {}, 'Projeto do Geração Caldeira'),
+      el('span', { className: 'rodape-credito' }, 'Criaturas: ', el('a', { href: 'https://scarloxy.itch.io/mpwsp01', target: '_blank', rel: 'noopener' }, 'MyPixelWorld #01, de Scarloxy'))));
 }
 
 export function layoutApp(conteudo, { ativo = 'trilha', lateral = null } = {}) {

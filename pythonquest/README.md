@@ -122,6 +122,11 @@ pythonquest/
     └── .env.exemplo          modelo do .env (o .env de verdade nunca vai para o Git)
 ```
 
+## Créditos da arte
+
+Os sprites das criaturas (`frontend/img/criaturas/`) são do pacote **MyPixelWorld #01**, de Scarloxy
+(https://scarloxy.itch.io/mpwsp01). A página do pacote diz que ele é original e pode ser usado comercialmente.
+
 ## Regras do projeto
 
 - O servidor decide tudo o que vale: nota, XP, permissões. O navegador só mostra.
