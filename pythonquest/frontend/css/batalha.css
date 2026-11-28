@@ -16,7 +16,6 @@
 .lutador{display:flex;flex-direction:column;gap:8px}
 .lutador-ele{grid-column:2;grid-row:1;align-items:flex-end}
 .lutador-eu{grid-column:1;grid-row:2;flex-direction:column-reverse}
-.lutador-eu .lutador-placa{position:relative;z-index:3} /* o bicho de costas some atrás da placa, como nos jogos de monstrinho */
 .lutador-placa{width:min(260px,100%);background:var(--superficie);border:2px solid var(--borda);border-radius:12px;padding:8px 10px;
   box-shadow:0 4px 0 #0b0d0f}
 .lutador-nome{margin:0;font:700 16px var(--fonte-titulo)}

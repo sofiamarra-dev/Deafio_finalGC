@@ -9,7 +9,7 @@ import { vestirBatalha } from '../componentes/cenario.js';
 /* A cena do topo: duas criaturas se encarando no campo, com o mesmo fundo pintado das batalhas. */
 function cena() {
   const lado = (classe, especie, forma) => el('div', { className: `lutador ${classe}` },
-    el('div', { className: 'lutador-palco' }, el('div', { className: 'lutador-corpo' }, criarCriatura(especie, { forma, costas: classe === 'lutador-eu' }))));
+    el('div', { className: 'lutador-palco' }, el('div', { className: 'lutador-corpo' }, criarCriatura(especie, { forma, virado: classe === 'lutador-eu' }))));
   const arena = el('div', { className: 'batalha-arena cena-inicio', 'aria-hidden': 'true' },
     lado('lutador-ele', 'persistente', 2), lado('lutador-eu', 'exploradora', 2),
     el('p', { className: 'batalha-fala cena-fala' }, 'Pythorn usou ', el('code', {}, 'print("Olá")'), '! É super eficaz!'));

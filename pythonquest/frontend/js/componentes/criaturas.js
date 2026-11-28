@@ -1,7 +1,7 @@
 /* As 5 criaturas do PythonQuest, cada uma com tipo, habilidade e um nome tirado do Python.
    Qual nasce depende do jeito de estudar do aluno (servicos/criatura.py).
    A arte é do pacote "MyPixelWorld #01" de Scarloxy (scarloxy.itch.io), que permite uso comercial:
-   cada forma tem um sprite de frente e de costas (192x96) e tiras de 4 quadros de 96 px
+   cada forma tem tiras de 4 quadros de 96 px
    para a animação de parado e a de ataque (img/criaturas/). */
 import { Grade } from './criaturas-pixel.js';
 
@@ -93,8 +93,8 @@ function tira(pai, arquivo, classe, animada) {
   return g;
 }
 
-/* costas: true desenha o bicho de costas (o do aluno, na batalha). */
-export function criarCriatura(especie, { silhueta = false, comCasca = false, corMancha = '#00b312', estiloCasca = null, rotulo, forma: nivelForma = 1, costas = false } = {}) {
+/* virado: true espelha o bicho para olhar para a direita (o do aluno, na batalha). */
+export function criarCriatura(especie, { silhueta = false, comCasca = false, corMancha = '#00b312', estiloCasca = null, rotulo, forma: nivelForma = 1, virado = false } = {}) {
   const criatura = CRIATURAS[especie] || CRIATURAS.exploradora;
   const nivel = Math.min(Math.max(nivelForma, 1), 3);
   const [arquivo, pe, de, ate] = criatura.arte[Math.min(nivel, criatura.arte.length) - 1];
@@ -107,7 +107,7 @@ export function criarCriatura(especie, { silhueta = false, comCasca = false, cor
   svg.classList.add('criatura', 'criatura-pixel', `criatura-forma-${nivel}`);
   if (silhueta) svg.classList.add('silhueta');
 
-  if (!costas) no('ellipse', { cx: LADO / 2, cy: PE, rx: Math.min(((ate - de) / 2) * escala * 0.8, 44), ry: 3.5, fill: PRETO, opacity: 0.3 }, svg);
+  no('ellipse', { cx: LADO / 2, cy: PE, rx: Math.min(((ate - de) / 2) * escala * 0.8, 44), ry: 3.5, fill: PRETO, opacity: 0.3 }, svg);
 
   const corpo = no('g', { class: 'criatura-corpo' }, svg);
   if (nivel === 3 && !silhueta) { // brilho da forma final, na cor do tipo
@@ -115,20 +115,15 @@ export function criarCriatura(especie, { silhueta = false, comCasca = false, cor
     const brilho = (x, y) => `M${x} ${y - 3}h1v2h2v1h-2v2h-1v-2h-2v-1h2z`;
     no('path', { d: brilho(8, 12) + brilho(88, 8) + brilho(90, 70), fill: criatura.corTipo, opacity: 0.9 }, corpo);
   }
-  if (costas) {
-    // o sprite de costas fica na metade direita do arquivo e encosta na borda de baixo
-    const arte = no('g', { transform: `translate(48 96) scale(${escala}) translate(-48 -96)` }, corpo);
-    no('image', { href: `img/criaturas/${arquivo}.png`, x: -LADO, y: 0, width: LADO * 2, height: LADO }, janela(arte));
-  } else {
-    const arte = no('g', { class: 'criatura-arte', transform: `translate(48 ${PE}) scale(${escala}) translate(${-meio} ${-pe})` }, corpo);
-    tira(arte, `${arquivo}-parado`, 'criatura-parado', true);
-    tira(arte, `${arquivo}-ataque`, 'criatura-ataque', false).style.display = 'none';
-  }
+  // virado: o bicho de frente espelhado, olhando para a direita (o do aluno, na batalha)
+  const arte = no('g', { class: 'criatura-arte', transform: `translate(48 ${PE}) scale(${virado ? -escala : escala} ${escala}) translate(${-meio} ${-pe})` }, corpo);
+  tira(arte, `${arquivo}-parado`, 'criatura-parado', true);
+  tira(arte, `${arquivo}-ataque`, 'criatura-ataque', false).style.display = 'none';
   if (comCasca) casca(svg, corMancha, estiloCasca);
   return svg;
 }
 
-/* Toca a animação de ataque uma vez (só no bicho de frente, que tem os quadros de ataque). */
+/* Toca a animação de ataque uma vez. */
 export function animarAtaque(svg) {
   const ataque = svg?.querySelector('.criatura-ataque');
   if (!ataque || nada()) return;

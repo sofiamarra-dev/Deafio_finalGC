@@ -35,7 +35,7 @@ export function barraDeVida(rotulo) {
 
 export function lutador(lado, { nome, sub, especie, forma }) {
   const vida = barraDeVida(`Vida de ${nome}`);
-  const corpo = el('div', { className: 'lutador-corpo' }, criarCriatura(especie, { forma, rotulo: nome, costas: lado === 'eu' }));
+  const corpo = el('div', { className: 'lutador-corpo' }, criarCriatura(especie, { forma, rotulo: nome, virado: lado === 'eu' }));
   const caixa = el('div', { className: `lutador lutador-${lado}` },
     el('div', { className: 'lutador-placa' }, el('p', { className: 'lutador-nome' }, nome), el('p', { className: 'lutador-sub' }, sub), vida.caixa),
     el('div', { className: 'lutador-palco' }, corpo, el('div', { className: 'lutador-sombra' })));
