@@ -30,7 +30,30 @@ def test_laco_infinito_vira_tempo_esgotado():
 def test_erro_de_python_e_traduzido():
     ex, casos = _programa([("", "1")])
     r = corrigir_codigo(ex, casos, "print(x)")
-    assert r.tipo_erro == "NameError" and "linha 1" in r.mensagem
+    assert r.tipo_erro == "NameError" and "Linha 1" in r.mensagem and "'x'" in r.mensagem
+
+
+def test_texto_do_input_nao_entra_na_saida():
+    ex, casos = _programa([("2\n3", "5")])
+    assert corrigir_codigo(ex, casos, "a = int(input('Primeiro: '))\nb = int(input('Segundo: '))\nprint(a + b)").correto
+
+
+def test_faltou_so_dois_pontos_conta_como_certo_com_aviso():
+    ex, casos = _programa([("2", "par")])
+    r = corrigir_codigo(ex, casos, "n = int(input())\nif n % 2 == 0\n    print('par')")
+    assert r.correto and "linha 2" in r.aviso
+
+
+def test_faltou_dois_pontos_e_logica_errada_continua_errado():
+    ex, casos = _programa([("2", "par")])
+    r = corrigir_codigo(ex, casos, "n = int(input())\nif n % 2 == 1\n    print('par')")
+    assert not r.correto and "dois-pontos" in r.mensagem
+
+
+def test_resultado_certo_com_texto_a_mais_explica():
+    ex, casos = _programa([("2\n3", "5")])
+    r = corrigir_codigo(ex, casos, "a = int(input())\nb = int(input())\nprint('A soma é', a + b)")
+    assert not r.correto and r.mensagem.startswith("Quase!")
 
 
 def test_modo_funcao_compara_valor_e_ignora_prints():

@@ -134,3 +134,4 @@
 .xp-partes{list-style:none;margin:4px 0 8px;padding:0;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;opacity:.9}
 .xp-menos{color:#ffb39f}
 .subiu-nivel{margin:2px 0 8px;font:20px var(--fonte-titulo);color:var(--dourado)}
+.painel-aviso{margin:6px 0;padding:8px 12px;border-left:4px solid var(--aviso);background:rgba(242,180,67,.12);border-radius:0 8px 8px 0;font-weight:600}

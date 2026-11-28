@@ -163,7 +163,7 @@ def enviar(exercicio_id: str, dados: NovoEnvio, aluno: Usuario = Depends(exigir_
             exercicio.explicacao if erros_ate_agora >= ERROS_PARA_EXPLICACAO else "")
     return {
         "correto": resultado.correto, "passados": resultado.passados, "total": resultado.total,
-        "mensagem": resultado.mensagem, "tipo_erro": resultado.tipo_erro,
+        "mensagem": resultado.mensagem, "tipo_erro": resultado.tipo_erro, "aviso": resultado.aviso,
         "casos": [c.__dict__ for c in resultado.casos],
         "explicacao": explicacao if not resultado.correto else (resultado.alternativa_explicacao or exercicio.explicacao),
         "explicacao_em": None if explicacao or resultado.correto else ERROS_PARA_EXPLICACAO - erros_ate_agora,

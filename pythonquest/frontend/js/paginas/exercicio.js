@@ -141,6 +141,7 @@ export async function paginaExercicio(id) {
         } }, 'Tentar de novo');
     const detalhes = [];
     if (!acertou && r.mensagem) detalhes.push(el('p', { className: 'painel-mensagem' }, r.mensagem));
+    if (acertou && r.aviso) detalhes.push(el('p', { className: 'painel-aviso' }, r.aviso));
     if (r.explicacao) detalhes.push(el('p', { className: 'painel-explicacao' }, r.explicacao));
     if (!acertou && r.explicacao_em) detalhes.push(el('p', { className: 'painel-nota' },
       'Errou de novo? A explicação completa aparece no próximo erro. As dicas também ajudam.'));

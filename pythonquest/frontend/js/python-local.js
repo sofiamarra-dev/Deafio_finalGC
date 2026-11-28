@@ -17,7 +17,7 @@ function rodar(codigo, entradas = []) {
       if (!fila.length) throw new Sk.builtin.EOFError('o programa pediu mais input() do que o exemplo tem');
       return fila.shift();
     },
-    inputfunTakesPrompt: false,
+    inputfunTakesPrompt: true, // o texto do input("...") não vai para a saída, igual na correção do servidor
     __future__: Sk.python3,
     execLimit: 3000
   });
