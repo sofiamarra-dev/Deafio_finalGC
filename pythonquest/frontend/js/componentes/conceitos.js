@@ -34,3 +34,10 @@ export function conceitosDoExercicio(assuntos = []) {
       el('dd', {}, CONCEITOS[a].texto, CONCEITOS[a].codigo ? el('pre', {}, CONCEITOS[a].codigo) : null)
     ])));
 }
+
+/* Os mesmos conceitos como cartões de lição, para mostrar antes de um exercício de programar. */
+export function cartoesDosAssuntos(assuntos = []) {
+  return [...new Set(assuntos)].filter(a => CONCEITOS[a] && a !== 'logica').map(a => ({
+    titulo: CONCEITOS[a].nome, texto: CONCEITOS[a].texto, codigo: CONCEITOS[a].codigo
+  }));
+}

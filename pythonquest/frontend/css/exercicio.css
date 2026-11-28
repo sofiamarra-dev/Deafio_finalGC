@@ -157,3 +157,5 @@
 .conceitos-exercicio dt{font-family:var(--fonte-codigo);font-weight:700;color:var(--verde-claro)}
 .conceitos-exercicio dd{margin:0 0 4px;color:var(--texto-2)}
 .conceitos-exercicio pre{margin:4px 0 0;padding:6px 10px;background:var(--superficie-2);border-radius:8px;font:14px var(--fonte-codigo);color:var(--texto);white-space:pre-wrap}
+.licao-topo{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.licao-pular{background:none;border:0;color:var(--texto-2);font:700 14px var(--fonte-texto);text-decoration:underline;cursor:pointer;padding:6px}

@@ -9,7 +9,7 @@ import { criarCompletar } from '../exercicios/completar.js';
 import { criarMontar } from '../exercicios/montar.js';
 import { criarEditor } from '../exercicios/editor.js';
 import { criarLicao } from '../exercicios/licao.js';
-import { conceitosDoExercicio } from '../componentes/conceitos.js';
+import { conceitosDoExercicio, cartoesDosAssuntos } from '../componentes/conceitos.js';
 import { criarOvo, ESTAGIOS } from '../componentes/ovo.js';
 import { abrirModal } from '../componentes/modal.js';
 import { soltarConfete } from '../componentes/confete.js';
@@ -176,11 +176,18 @@ export async function paginaExercicio(id) {
   verificar.addEventListener('click', enviar);
 
   /* Lição de conceitos: primeiro os cartões, depois a pergunta (e só então o rodapé com Verificar). */
-  const licao = exercicio.tipo === 'conceito' ? criarLicao(exercicio, { aoChegarNoQuiz: () => {
+  /* Nos exercícios de programar (ainda não feitos), cartões com os conceitos que o exercício usa vêm antes. */
+  const aoChegarNoQuiz = () => {
     tela.querySelector('.parte-pergunta').hidden = false;
     tela.classList.remove('na-licao');
     tela.querySelector('.parte-pergunta').scrollIntoView({ block: 'start' });
-  } }) : null;
+    resposta.focar?.();
+  };
+  const cartoesAntes = ['completar', 'montar', 'achar_erro', 'programa'].includes(exercicio.tipo) && !exercicio.concluido
+    ? cartoesDosAssuntos(exercicio.assuntos) : [];
+  const licao = exercicio.tipo === 'conceito' ? criarLicao(exercicio, { aoChegarNoQuiz })
+    : cartoesAntes.length ? criarLicao(exercicio, { aoChegarNoQuiz, cartoes: cartoesAntes, textoFinal: 'Começar o exercício', pular: true })
+    : null;
 
   const tela = el('div', { className: `tela-exercicio${licao ? ' na-licao' : ''}` },
     el('header', { className: 'exercicio-topo' },
@@ -194,10 +201,10 @@ export async function paginaExercicio(id) {
       el('h1', {}, exercicio.titulo),
       licao,
       el('div', { className: 'parte-pergunta', hidden: Boolean(licao) },
-        licao ? el('p', { className: 'licao-contagem' }, 'Pergunta') : null,
+        exercicio.tipo === 'conceito' ? el('p', { className: 'licao-contagem' }, 'Pergunta') : null,
         el('div', { className: 'enunciado' }, textoRico(exercicio.enunciado)),
         tabelaExemplos(exercicio),
-        licao ? null : conceitosDoExercicio(exercicio.assuntos),
+        exercicio.tipo === 'conceito' ? null : conceitosDoExercicio(exercicio.assuntos),
         areaResposta),
       saidaExecutar,
       el('section', { className: 'bloco-dicas', 'aria-label': 'Dicas' }, listaDicas)),
