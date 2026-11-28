@@ -30,7 +30,7 @@
 .vida[data-nivel="baixa"] .vida-frente{background:var(--erro);animation:vida-pisca .6s steps(2) infinite}
 @keyframes vida-pisca{50%{opacity:.55}}
 .vida-numero{font:600 12px var(--fonte-codigo);color:var(--texto-2);min-width:58px;text-align:right}
-.lutador-palco{position:relative;width:150px;height:130px;display:grid;place-items:end center}
+.lutador-palco{position:relative;width:150px;height:130px;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);align-items:unsafe end;justify-items:unsafe center} /* unsafe: o bicho é mais largo que o palco e mesmo assim fica centrado e com os pés embaixo */
 .lutador-ele .lutador-palco{margin-right:12%}
 .lutador-eu .lutador-palco{margin-left:12%}
 .lutador-corpo{position:relative;z-index:2;width:160px;animation:respira-lutador 1.6s ease-in-out infinite;transform-origin:50% 100%}
