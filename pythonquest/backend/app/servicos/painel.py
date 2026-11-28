@@ -6,7 +6,7 @@ from datetime import timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.modelos import DicaVista, Envio, Exercicio, Matricula, ProgressoExercicio, ProgressoModulo, Usuario
+from app.modelos import DicaVista, Envio, Exercicio, Matricula, Modulo, ProgressoExercicio, ProgressoModulo, Usuario
 from app.modelos.tempo import agora
 from app.servicos.jogador import dia_local, nivel_de, xp_total
 from app.servicos.ranking import nome_exibido
@@ -90,6 +90,39 @@ def exercicios_dificeis(sessao: Session, alunos: list[int], limite=5) -> list[di
                        "concluiram": len(concluidos), "travados": travados, "erros": erros,
                        "media_tentativas": round(media, 1) if media else None})
     return sorted(linhas, key=lambda l: (-l["travados"], -l["erros"]))[:limite]
+
+
+def revisao_do_aluno(sessao: Session, aluno_id: int) -> dict:
+    """Exercícios para revisar: os que o aluno já errou alguma vez.
+    Um exercício sai da lista quando o aluno acerta DE NOVO depois do último erro: o acerto que concluiu
+    não conta como revisão, então é preciso acertar mais uma vez (ou duas, se ainda não tinha concluído).
+    A batalha (desafio final) fica de fora: ela é refeita na trilha, como revanche."""
+    exercicios = {e.id: e for e in sessao.scalars(select(Exercicio).where(Exercicio.eh_desafio_final.is_(False)))}
+    modulos = {m.id: m for m in sessao.scalars(select(Modulo))}
+    envios = sessao.scalars(select(Envio).where(Envio.aluno_id == aluno_id).order_by(Envio.criado_em, Envio.id)).all()
+    por_exercicio = defaultdict(list)
+    for e in envios:
+        if e.exercicio_id in exercicios:
+            por_exercicio[e.exercicio_id].append(e)
+    pendentes, revisados = [], 0
+    for exercicio_id, lista in por_exercicio.items():
+        erros = [e for e in lista if not e.correto]
+        if not erros:
+            continue
+        ultimo_erro = max(i for i, e in enumerate(lista) if not e.correto)
+        acertos_depois = sum(e.correto for e in lista[ultimo_erro + 1:])
+        concluido = any(e.correto for e in lista)
+        if acertos_depois >= 2:
+            revisados += 1
+            continue
+        ex = exercicios[exercicio_id]
+        tipo = Counter(e.tipo_erro for e in erros if e.tipo_erro).most_common(1)
+        modulo = modulos.get(ex.modulo_id)
+        pendentes.append({"id": ex.id, "titulo": ex.titulo, "sala": modulo.titulo if modulo else "", "erros": len(erros),
+                          "concluido": concluido, "falta": 2 - acertos_depois if concluido else 2,
+                          "erro_comum": NOME_ERRO.get(tipo[0][0], tipo[0][0]) if tipo else None})
+    pendentes.sort(key=lambda l: (l["concluido"], -l["erros"]))
+    return {"pendentes": pendentes, "revisados": revisados}
 
 
 def evolucao_do_aluno(sessao: Session, aluno_id: int) -> dict:

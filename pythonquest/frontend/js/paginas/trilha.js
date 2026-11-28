@@ -280,11 +280,16 @@ function colunaDireita(dados) {
       el('p', { className: 'barra-legenda' },
         el('span', {}, `${resumo.exercicios_concluidos} de ${resumo.exercicios_total} exercícios`), el('span', {}, `${pct}%`)),
       continuar ? el('div', { className: 'espaco-acima' }, continuar) : null),
+    dados.revisao_pendente ? el('section', { className: 'cartao cartao-revisao' },
+      el('h2', {}, 'Revisar meus erros'),
+      el('p', { className: 'texto-2' }, `${plural(dados.revisao_pendente, 'exercício')} que você errou para refazer.`),
+      el('a', { className: 'botao secundario largo', href: '#revisao' }, 'Revisar')) : null,
     ...(dados.ovos_turma || []).map(cartaoOvoTurma)
   ];
 }
 
 export async function paginaTrilha() {
+  try { sessionStorage.removeItem('pq-revisao'); } catch { /* sem armazenamento */ } // saiu da revisão
   let dados;
   try {
     dados = await api.trilha();

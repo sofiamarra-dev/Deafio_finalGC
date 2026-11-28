@@ -41,6 +41,7 @@ export const api = {
   trilha: () => pedir('/trilha'),
   perfil: () => pedir('/perfil'),
   evolucao: () => pedir('/evolucao'),
+  revisao: () => pedir('/revisao'),
   painelTurma: id => pedir(`/professor/turmas/${encodeURIComponent(id)}/painel`),
   perfilDe: id => pedir(`/perfil/${encodeURIComponent(id)}`),
   editarPerfil: dados => pedir('/perfil', { metodo: 'PATCH', corpo: dados }),

@@ -61,7 +61,8 @@ export async function paginaEvolucao() {
     melhorar.append(el('p', { className: 'rotulo-campo' }, 'Exercícios em que você mais errou'),
       el('ul', { className: 'lista-simples' }, ev.exercicios_dificeis.map(x => el('li', {},
         el('span', {}, x.titulo, el('small', {}, x.concluiram ? ` · ${plural(x.erros, 'erro')} antes de acertar` : ` · ainda não concluído (${plural(x.erros, 'erro')})`)),
-        el('a', { className: 'botao secundario pequeno', href: '#exercicio/' + encodeURIComponent(x.id) }, x.concluiram ? 'Praticar de novo' : 'Tentar')))));
+        el('a', { className: 'botao secundario pequeno', href: '#exercicio/' + encodeURIComponent(x.id) }, x.concluiram ? 'Praticar de novo' : 'Tentar')))),
+      el('a', { className: 'botao espaco-acima', href: '#revisao' }, 'Revisar meus erros'));
   }
   partes.push(melhorar);
 

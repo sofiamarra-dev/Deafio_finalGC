@@ -35,3 +35,22 @@ def test_painel_da_turma_so_para_o_professor_dono(cliente):
     assert painel["alunos"][0]["nome"] == "Ana Souza" and painel["alunos"][0]["exercicios"] == 2
     assert painel["ativos_7_dias"] == 1 and painel["taxa"] == 100
     assert cliente.get("/api/professor/turmas/999/painel").status_code == 404
+
+
+def test_revisar_meus_erros_sai_da_lista_so_depois_de_acertar_de_novo(aluno):
+    assert aluno.get("/api/revisao").json() == {"pendentes": [], "revisados": 0}
+    _resolver(aluno, "fundamentos-c1")
+    _resolver(aluno, "fundamentos-f1")  # acertou de primeira: não entra na revisão
+    aluno.get("/api/exercicios/fundamentos-f2")
+    for errada in (",", "*"):
+        aluno.post("/api/exercicios/fundamentos-f2/envios", json={"resposta": errada})
+    pendente = aluno.get("/api/revisao").json()["pendentes"]
+    assert [p["id"] for p in pendente] == ["fundamentos-f2"]
+    assert pendente[0]["erros"] == 2 and not pendente[0]["concluido"] and pendente[0]["falta"] == 2
+    assert aluno.get("/api/trilha").json()["revisao_pendente"] == 1
+    _resolver(aluno, "fundamentos-f2")  # o acerto que conclui ainda não conta como revisão
+    pendente = aluno.get("/api/revisao").json()["pendentes"]
+    assert pendente[0]["concluido"] and pendente[0]["falta"] == 1
+    _resolver(aluno, "fundamentos-f2")  # refez certo: revisado
+    assert aluno.get("/api/revisao").json() == {"pendentes": [], "revisados": 1}
+    assert aluno.get("/api/trilha").json()["revisao_pendente"] == 0

@@ -10,6 +10,7 @@ from app.servicos.criatura import criatura_do_aluno
 from app.servicos.loja import saldo
 from app.servicos.jogador import resumo_jogador
 from app.servicos.batalha import nome_da_arena
+from app.servicos.painel import revisao_do_aluno
 from app.servicos.progressao import estado_da_trilha, estagio_do_ovo, proxima_batalha, proximo_exercicio
 
 rotas = APIRouter(prefix="/api", tags=["trilha"])
@@ -34,6 +35,7 @@ def trilha(aluno: Usuario = Depends(exigir_aluno), sessao: Session = Depends(obt
         "ovo": {"estagio": estagio_do_ovo(sessao, aluno.id), "estagios": len(modulos)},
         "proximo_exercicio": proximo_exercicio(sessao, aluno.id),
         "proxima_batalha": proxima_batalha(sessao, aluno.id),
+        "revisao_pendente": len(revisao_do_aluno(sessao, aluno.id)["pendentes"]),
         "jogador": {**resumo_jogador(sessao, aluno.id), "bytes": saldo(sessao, aluno.id)},
         "criatura": criatura,
         "ovos_turma": ovos_das_turmas(sessao, aluno.id),

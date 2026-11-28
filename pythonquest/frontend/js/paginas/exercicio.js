@@ -14,6 +14,7 @@ import { criarOvo, ESTAGIOS } from '../componentes/ovo.js';
 import { abrirModal } from '../componentes/modal.js';
 import { animar, tremerTela } from '../componentes/sentir.js';
 import { tocar } from '../componentes/som.js';
+import { proximoDaRevisao } from './revisao.js';
 import { soltarConfete } from '../componentes/confete.js';
 
 function descreverEntrada(exercicio, entrada) {
@@ -137,7 +138,11 @@ export async function paginaExercicio(id) {
   function mostrarResultado(r) {
     const acertou = r.correto;
     painel.className = `painel-resultado ${acertou ? 'painel-acerto' : 'painel-erro'}`;
-    const continuar = acertou
+    const naRevisao = proximoDaRevisao(id);
+    const continuar = acertou && naRevisao !== undefined
+      ? el('button', { className: 'botao', type: 'button', onclick: () => irPara(naRevisao ? 'exercicio/' + naRevisao : 'revisao') },
+        naRevisao ? 'Próximo da revisão' : 'Ver minha revisão')
+      : acertou
       ? (r.proxima_batalha
         ? el('button', { className: 'botao', type: 'button', onclick: () => irPara('batalha/' + r.proxima_batalha) }, 'Batalhar com o treinador')
         : el('button', { className: 'botao', type: 'button', onclick: () => irPara(r.proximo_exercicio ? 'exercicio/' + r.proximo_exercicio : 'trilha') },

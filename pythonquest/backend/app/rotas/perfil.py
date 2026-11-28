@@ -11,7 +11,7 @@ from app.modelos import Matricula, Turma, Usuario
 from app.servicos.autenticacao import exigir_aluno
 from app.servicos.criatura import criatura_do_aluno, ovo_da_turma
 from app.servicos.jogador import resumo_jogador
-from app.servicos.painel import evolucao_do_aluno
+from app.servicos.painel import evolucao_do_aluno, revisao_do_aluno
 from app.servicos.progressao import estagio_do_ovo
 from app.servicos.ranking import CORES, conquistas, estatisticas, nome_exibido, ranking
 
@@ -90,3 +90,8 @@ def ovos_das_turmas(sessao: Session, aluno_id: int) -> list[dict]:
 @rotas.get("/evolucao")
 def minha_evolucao(aluno: Usuario = Depends(exigir_aluno), sessao: Session = Depends(obter_sessao)) -> dict:
     return evolucao_do_aluno(sessao, aluno.id)
+
+
+@rotas.get("/revisao")
+def minha_revisao(aluno: Usuario = Depends(exigir_aluno), sessao: Session = Depends(obter_sessao)) -> dict:
+    return revisao_do_aluno(sessao, aluno.id)
