@@ -30,11 +30,11 @@ CICLO = ["Precisão", "Sombra", "Elétrico", "Rocha", "Fogo"]
 VANTAGEM = {t: CICLO[(i + 1) % len(CICLO)] for i, t in enumerate(CICLO)}
 
 HABILIDADES = {
-    "certeira": "Mira Binária: a partir do 2º acerto seguido, todo golpe é crítico.",
-    "persistente": "Tenta de Novo: o primeiro erro da batalha não tira vida.",
-    "exploradora": "Além do Mapa: +30% de dano nas perguntas de completar código.",
-    "independente": "Sem Dicas: +20% de dano em todos os golpes.",
-    "constante": "Commit Diário: +5% de dano por dia seguido de estudo (até +30%).",
+    "certeira": "Assert Certeiro: a partir do 2º acerto seguido, todo golpe é crítico.",
+    "persistente": "While True: o primeiro erro da batalha não tira vida.",
+    "exploradora": "import antigravity: +30% de dano nas perguntas de completar código.",
+    "independente": "Função Anônima: +20% de dano em todos os golpes.",
+    "constante": "Yield Diário: +5% de dano por dia seguido de estudo (até +30%).",
 }
 
 TREINADORES = {

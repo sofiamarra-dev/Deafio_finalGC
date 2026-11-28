@@ -29,8 +29,8 @@
 .faixa-criaturas{margin:40px 0 24px}
 .faixa-criaturas ul{list-style:none;margin:0;padding:0;display:flex;justify-content:space-between;gap:12px}
 .faixa-criaturas li{display:flex;flex-direction:column;align-items:center;gap:6px;font:700 15px var(--fonte-titulo);color:var(--texto-2)}
-.faixa-criatura-desenho{width:96px;height:96px;display:grid;place-items:center;transition:transform .2s cubic-bezier(.3,1.6,.5,1)}
-.faixa-criatura-desenho svg{width:80px;height:auto}
+.faixa-criatura-desenho{width:120px;height:120px;display:grid;place-items:center;transition:transform .2s cubic-bezier(.3,1.6,.5,1)}
+.faixa-criatura-desenho svg{width:116px;height:auto}
 .faixa-criaturas li:hover .faixa-criatura-desenho{transform:translateY(-8px) scale(1.08)}
 .faixa-criaturas li:hover{color:var(--texto)}
 

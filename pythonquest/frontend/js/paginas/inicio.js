@@ -11,8 +11,8 @@ function cena() {
   const lado = (classe, especie, forma) => el('div', { className: `lutador ${classe}` },
     el('div', { className: 'lutador-palco' }, el('div', { className: 'lutador-corpo' }, criarCriatura(especie, { forma }))));
   const arena = el('div', { className: 'batalha-arena cena-inicio', 'aria-hidden': 'true' },
-    lado('lutador-ele', 'persistente', 2), lado('lutador-eu', 'certeira', 1),
-    el('p', { className: 'batalha-fala cena-fala' }, 'Strixel usou ', el('code', {}, 'print("Olá")'), '! É super eficaz!'));
+    lado('lutador-ele', 'persistente', 2), lado('lutador-eu', 'exploradora', 2),
+    el('p', { className: 'batalha-fala cena-fala' }, 'Pythorn usou ', el('code', {}, 'print("Olá")'), '! É super eficaz!'));
   vestirBatalha(arena, 1);
   return arena;
 }

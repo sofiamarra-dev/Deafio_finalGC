@@ -1,261 +1,301 @@
-/* As 5 criaturas do PythonQuest: monstrinhos originais, cada um com tipo, habilidade e um detalhe de programação.
-   Qual nasce depende do jeito de estudar do aluno (calculado no servidor, em servicos/criatura.py). */
+/* As 5 criaturas do PythonQuest: monstrinhos originais em pixel art, cada um com tipo, habilidade
+   e um nome tirado do Python. Qual nasce depende do jeito de estudar do aluno (servicos/criatura.py).
+   Os desenhos usam o motor de criaturas-pixel.js: formas simples, sombra e contorno automáticos. */
+import { Grade, LADO } from './criaturas-pixel.js';
+
 const SVG = 'http://www.w3.org/2000/svg';
-const L = '#0b0d0f'; // contorno
-const C = { stroke: L, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' };
-const brilho = d => ['path', { d, fill: 'none', stroke: '#fff', 'stroke-width': 1.4, opacity: 0.28, 'stroke-linecap': 'round' }];
-/* Traço com contorno: desenha o contorno grosso e a cor por cima (para caudas e pescoços). */
-const tubo = (d, cor, largura) => [
-  ['path', { d, fill: 'none', stroke: L, 'stroke-width': largura + 3.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }],
-  ['path', { d, fill: 'none', stroke: cor, 'stroke-width': largura, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }]
+const PRETO = '#0e1116', BRANCO = '#ffffff';
+const LAMBDA = ['#..', '.#.', '#.#']; // λ em 3x3
+
+/* ---------- Certeira: coruja que mira (assert) ---------- */
+const CORUJA = {
+  corpo: ['#4a64a0', '#2c3b63', '#7290d0'], asa: ['#2c3b63', '#1b2542', '#4a64a0'],
+  barriga: ['#e3e9f5', '#a9b6d3', BRANCO], bico: ['#f5a524', '#b8650a', '#ffd166'], crista: ['#22d3ee', '#0e9fb8', '#a5f3fc']
+};
+function corujaCabeca(g, { olho = '#ffd23f', monoculo = false } = {}) {
+  g.elipse(17, 12, 8, 6.5, 'corpo');
+  g.poli([[10, 9], [7, 1], [14, 6]], 'corpo', true);
+  g.elipse(13.5, 12, 3.5, 3.5, 'barriga', true);
+  g.elipse(13.5, 12, 2.1, 2.1, olho, true);
+  g.pix([[13, 12]], PRETO, true).pix([[12, 11], [19, 11]], BRANCO);
+  g.pix([[10, 8], [11, 8], [12, 9], [13, 9], [14, 9]], '#1b2542', true);
+  g.poli([[15.5, 14], [18.5, 14], [17, 17.5]], 'bico');
+  if (monoculo) g.anel(20.5, 12.5, 4, '#22d3ee');
+}
+function corujaCorpo(g) {
+  g.elipse(17, 23, 8, 8, 'corpo');
+  g.elipse(17, 24.5, 5, 6, 'barriga');
+  [21, 24, 27].forEach(y => g.pix([[15, y], [16, y + 1]], '#8796bd', true));
+  g.ret(13, 30, 3, 2, 'bico', true);
+}
+const certeira = [
+  g => { // Assertinho: filhote redondo, olhos de alvo
+    g.elipse(9, 23, 2.5, 5, 'asa', true);
+    g.elipse(17, 21.5, 8.5, 9, 'corpo');
+    g.poli([[10, 16], [9, 10], [14, 14]], 'corpo', true);
+    g.elipse(17, 25, 5, 5.5, 'barriga');
+    g.elipse(13.5, 19, 3, 3, BRANCO, true);
+    g.elipse(13.5, 19, 1.9, 1.9, '#ffd23f', true);
+    g.pix([[13, 19]], PRETO, true).pix([[12, 18], [19, 18]], BRANCO);
+    g.poli([[15.5, 21], [18.5, 21], [17, 24]], 'bico');
+    g.pix([[8, 22], [8, 23], [9, 24]], '#22d3ee', true);
+    g.ret(13, 30, 3, 2, 'bico', true);
+  },
+  g => { // Assertor: coruja de monóculo-mira, asas com circuitos
+    g.poli([[11, 15], [5, 20], [4, 27], [8, 30], [12, 27]], 'asa', true);
+    g.pix([[7, 21], [7, 22], [7, 23], [8, 24], [9, 24], [9, 25]], '#22d3ee', true);
+    corujaCorpo(g);
+    corujaCabeca(g, { monoculo: true });
+  },
+  g => { // Assertrix: asas abertas, crista de cristal e mira dourada no peito
+    g.poli([[12, 14], [2, 8], [3, 12], [0, 15], [3, 17], [0, 20], [4, 22], [2, 25], [7, 26], [12, 24]], 'asa', true);
+    g.pix([[4, 15], [5, 15], [6, 15], [7, 16], [8, 16], [9, 17], [3, 21], [4, 21], [5, 21], [6, 20], [7, 20], [9, 21]], '#22d3ee', true);
+    g.poli([[11, 7], [10, 0], [13.5, 4], [17, -1], [20.5, 4], [24, 0], [23, 7]], 'crista');
+    corujaCorpo(g);
+    corujaCabeca(g, { olho: '#22d3ee' });
+    g.anel(17, 24.5, 3.2, '#ffd23f').pix([[16, 24], [17, 24]], '#ffd23f');
+  }
 ];
-const sombra = (cx, rx) => ['ellipse', { cx, cy: 61, rx, ry: 2.2, fill: L, opacity: 0.4 }];
+
+/* ---------- Persistente: fera de pedra que não desiste (while) ---------- */
+const PEDRA = {
+  casco: ['#7b7570', '#4d4844', '#a8a29b'], pele: ['#8fa3b3', '#5c6f80', '#bccbd6'],
+  placa: ['#b9b2a8', '#7d766d', '#e2ddd5'], cristal: ['#34d399', '#059669', '#a7f3d0']
+};
+const laco = (g, cx, cy, r) => { g.anel(cx, cy, r, '#34d399', 1); g.pix([[Math.round(cx + r) - 1, Math.round(cy) - 2], [Math.round(cx + r), Math.round(cy) - 2]], '#34d399'); };
+const persistente = [
+  g => { // Whilinho: tatuzinho de pedra com o laço do while no casco
+    g.poli([[7, 24], [2, 27], [7, 27]], 'pele');
+    g.ret(9, 26, 4, 5, 'pele').ret(20, 26, 4, 5, 'pele');
+    g.elipse(16, 23, 10, 7.5, 'casco');
+    g.ret(7, 27, 19, 1, 'placa');
+    g.elipse(27, 23, 4.5, 4, 'pele');
+    g.elipse(28, 22, 1.4, 1.4, BRANCO).pix([[28, 22]], PRETO).pix([[30, 25], [29, 25]], '#5c6f80');
+    laco(g, 16, 21, 3);
+  },
+  g => { // Whilodon: placas nas costas e chifre
+    g.poli([[5, 21], [0, 23], [5, 25]], 'pele').elipse(1.5, 23.5, 1.5, 1.8, 'placa');
+    g.poli([[7, 17], [8, 9], [12, 15]], 'placa').poli([[12, 14], [15, 6], [18, 13]], 'placa').poli([[18, 14], [21, 8], [23, 16]], 'placa');
+    g.ret(6, 25, 5, 6, 'pele').ret(18, 25, 5, 6, 'pele');
+    g.elipse(15, 21, 12, 8, 'casco');
+    g.ret(4, 26, 23, 1, 'placa');
+    g.elipse(28, 20, 5, 4.6, 'pele');
+    g.poli([[30, 16], [33, 11], [32, 18]], 'placa');
+    g.elipse(28.5, 19, 1.4, 1.4, BRANCO).pix([[29, 19]], PRETO).pix([[27, 17], [28, 17], [29, 18]], '#3d4c59');
+    g.pix([[29, 23], [30, 23], [31, 22]], '#3d4c59');
+    g.pix([[7, 30], [9, 30], [19, 30], [21, 30]], '#34d399');
+    laco(g, 15, 19, 3.6);
+  },
+  g => { // Whilossauro: placas viraram cristal verde que brilha a cada tentativa
+    g.poli([[5, 20], [0, 21], [5, 25]], 'pele').poli([[0, 18], [1, 24], [3, 21]], 'cristal');
+    g.poli([[5, 17], [5, 6], [10, 14]], 'cristal').poli([[10, 13], [13, 2], [17, 12]], 'cristal').poli([[17, 13], [21, 4], [23, 15]], 'cristal');
+    g.ret(5, 25, 6, 6, 'pele').ret(18, 25, 6, 6, 'pele');
+    g.elipse(15, 20.5, 13, 8.5, 'casco');
+    g.ret(3, 26, 25, 1, 'cristal');
+    g.elipse(28.5, 19, 5.2, 5, 'pele');
+    g.poli([[30, 15], [33.9, 7], [32.5, 17]], 'cristal').poli([[26, 15], [26, 10], [28, 14]], 'placa');
+    g.elipse(29, 18, 1.4, 1.4, '#a7f3d0').pix([[29, 18]], PRETO).pix([[27, 16], [28, 16], [29, 17]], '#3d4c59');
+    g.pix([[29, 22], [30, 22], [31, 21], [32, 21]], '#3d4c59');
+    laco(g, 15, 18.5, 4.2);
+    g.pix([[15, 18]], '#a7f3d0');
+  }
+];
+
+/* ---------- Exploradora: serpente de fogo azul e amarela, as cores do Python ---------- */
+const COBRA = {
+  azul: ['#3b77c4', '#24508a', '#6aa6ec'], amarelo: ['#ffd43b', '#c99a0e', '#fff09a'],
+  fogo: ['#ff7a29', '#d1401b', '#ffd166'], chama: ['#ffd166', '#ff7a29', '#fff4c2']
+};
+const olhosCobra = (g, y, cor = BRANCO) => { g.elipse(14, y, 1.8, 1.8, cor, true); g.pix([[14, y]], PRETO, true).pix([[13, y - 1], [20, y - 1]], BRANCO); };
+const exploradora = [
+  g => { // Pytinho: cobrinha enrolada, rabo em chama
+    g.poli([[23, 27], [29, 22], [26, 28]], 'azul');
+    g.elipse(29.5, 19, 2.2, 3.2, 'fogo').poli([[28, 18], [30, 11], [31.5, 18]], 'fogo').elipse(29.5, 20, 1, 1.6, 'chama');
+    g.elipse(17, 27, 9, 4, 'amarelo');
+    g.elipse(17, 23, 6.5, 3.3, 'azul');
+    g.elipse(17, 19.5, 3, 3.5, 'azul').elipse(17, 21, 1.6, 2.6, 'amarelo');
+    g.elipse(17, 14, 6.2, 4.6, 'azul');
+    olhosCobra(g, 14);
+    g.pix([[16, 18], [17, 18]], '#ff4d6d').pix([[15, 19], [18, 19]], '#ff4d6d');
+    g.pix([[16, 10], [17, 10]], 'amarelo');
+  },
+  g => { // Pythorn: chifres de brasa e asinhas
+    g.poli([[24, 28], [31, 23], [27, 29]], 'azul');
+    g.elipse(31, 20, 2.2, 3, 'fogo').poli([[29.5, 19], [31.5, 12], [33, 19]], 'fogo').elipse(31, 21, 1, 1.5, 'chama');
+    g.poli([[12, 18], [5, 12], [5, 19], [8, 22], [12, 22]], 'fogo', true);
+    g.elipse(17, 27.5, 10, 3.8, 'amarelo');
+    g.elipse(16, 22, 5, 5, 'azul').elipse(16, 22.5, 2.4, 3.8, 'amarelo');
+    g.elipse(17, 15, 4, 4, 'azul').elipse(17, 16, 1.8, 2.6, 'amarelo');
+    g.poli([[12, 7], [10, 1], [15, 5]], 'fogo', true);
+    g.elipse(17, 9, 6.5, 4.5, 'azul');
+    olhosCobra(g, 9, '#ffd43b');
+    g.pix([[10, 7], [11, 7], [12, 8]], '#1a3a66', true);
+    g.pix([[16, 12], [17, 12]], '#ff4d6d');
+  },
+  g => { // Pythondra: dragão-serpente com juba de fogo e asas grandes
+    g.poli([[12, 17], [1, 6], [2, 12], [0, 15], [4, 18], [1, 22], [11, 23]], 'fogo', true);
+    g.pix([[3, 9], [4, 10], [5, 11], [6, 12], [3, 15], [4, 15], [5, 15], [6, 16], [3, 20], [4, 20], [5, 20]], '#d1401b', true);
+    g.poli([[25, 28], [31, 24], [28, 29]], 'azul');
+    g.elipse(17, 27.5, 11, 4, 'amarelo');
+    g.elipse(16, 21.5, 5.5, 5.5, 'azul').elipse(16, 22, 2.6, 4, 'amarelo');
+    g.elipse(17, 14.5, 4.2, 4, 'azul').elipse(17, 15.5, 1.9, 2.6, 'amarelo');
+    g.poli([[10, 9], [6, 2], [12, 5], [14, 0], [17, 4], [20, 0], [22, 5], [28, 2], [24, 9]], 'fogo');
+    g.poli([[13, 5], [14, 2], [16, 5]], 'chama').poli([[18, 5], [20, 2], [21, 5]], 'chama');
+    g.elipse(17, 9, 6.5, 4.5, 'azul');
+    olhosCobra(g, 9, '#ffd43b');
+    g.pix([[10, 7], [11, 7], [12, 8], [13, 8]], '#1a3a66', true);
+    g.pix([[15, 12], [16, 12], [17, 12], [18, 12]], '#1a3a66');
+  }
+];
+
+/* ---------- Independente: gato das sombras, o λ (lambda) é a função sem nome ---------- */
+const GATO = {
+  pelo: ['#4b3a78', '#2d2250', '#7461b0'], roxo: ['#a855f7', '#7e22ce', '#d8b4fe'],
+  lenco: ['#e11d48', '#9f1239', '#fb7185'], capa: ['#241c44', '#140f2a', '#3a2f66']
+};
+const independente = [
+  g => { // Lambdinha: gatinho sentado com lenço e λ na testa
+    g.poli([[22, 29], [28, 26], [29, 19], [27, 17], [26, 22], [22, 25]], 'pelo').pix([[27, 18], [28, 18], [28, 19]], 'roxo');
+    g.elipse(17, 25, 7, 6, 'pelo');
+    g.elipse(14, 30, 2, 1.5, 'pelo', true);
+    g.poli([[11, 12], [11, 5], [15.5, 10]], 'pelo', true).poli([[12, 10], [12, 7], [14, 10]], 'roxo', true);
+    g.elipse(17, 15, 7, 5.5, 'pelo');
+    g.elipse(13.5, 15.5, 2.2, 2, '#fde047', true).ret(13, 14, 1, 3, PRETO, true).pix([[12, 14], [19, 14]], BRANCO);
+    g.texto(16, 10, LAMBDA, '#c084fc');
+    g.pix([[16, 18], [17, 18]], '#fb7185');
+    g.ret(11, 20, 13, 2, 'lenco').poli([[19, 21], [25, 24], [23, 25.5], [18.5, 22]], 'lenco');
+  },
+  g => { // Lambdusk: gato ninja de máscara, cachecol ao vento
+    g.poli([[22, 28], [30, 22], [29, 11], [27, 12], [27, 20], [22, 24]], 'pelo');
+    g.texto(27, 8, LAMBDA, '#c084fc');
+    g.poli([[11, 17], [3, 14], [5, 18], [1, 21], [11, 20]], 'lenco');
+    g.ret(13, 27, 3, 4, 'pelo', true);
+    g.elipse(10.5, 22, 2, 4, 'pelo', true);
+    g.elipse(17, 22.5, 6.5, 7, 'pelo');
+    g.ret(11, 16, 13, 2, 'lenco');
+    g.texto(15, 21, ['##...', '.##..', '..#..', '.#.#.', '#...#'].map(l => l.slice(0, 5)), '#c084fc');
+    g.poli([[11, 8], [10, 1], [15, 6]], 'pelo', true).poli([[12, 6], [11.5, 3], [14, 6]], 'roxo', true);
+    g.elipse(17, 11, 7, 5.5, 'pelo');
+    g.ret(10, 10, 14, 3, '#1a1530');
+    g.ret(12, 11, 3, 1, '#e9d5ff', true);
+    g.pix([[16, 14], [17, 14]], '#2d2250');
+  },
+  g => { // Lambdark: pantera de capa, duas caudas com chama roxa
+    g.poli([[10, 15], [3, 32], [31, 32], [24, 15]], 'capa');
+    g.poli([[22, 26], [31, 20], [31, 9], [29, 10], [29, 18], [22, 23]], 'pelo').poli([[12, 26], [3, 20], [3, 9], [5, 10], [5, 18], [12, 23]], 'pelo');
+    g.elipse(30, 7.5, 1.6, 2.4, 'roxo').elipse(4, 7.5, 1.6, 2.4, 'roxo').pix([[30, 4], [4, 4]], '!#d8b4fe');
+    g.ret(13, 27, 3, 4, 'pelo', true);
+    g.elipse(17, 22.5, 7, 7, 'pelo');
+    g.texto(15, 20, ['##...', '.##..', '..#..', '.#.#.', '#...#'], '#e9d5ff');
+    g.ret(10, 15, 14, 2, 'roxo');
+    g.poli([[11, 8], [9, 0], [15, 5]], 'pelo', true).poli([[12, 6], [11, 2.5], [14, 5]], 'roxo', true);
+    g.elipse(17, 10.5, 7.5, 5.5, 'pelo');
+    g.ret(12, 10, 3, 2, '#f0abfc', true).pix([[13, 10], [20, 10]], BRANCO);
+    g.pix([[11, 8], [12, 9], [13, 9]], '#140f2a', true);
+    g.pix([[16, 14], [17, 14]], '#140f2a');
+  }
+];
+
+/* ---------- Constante: besouro elétrico que faz um pouquinho por dia (yield) ---------- */
+const BESOURO = {
+  casco: ['#f2c12e', '#b88a0b', '#ffe680'], corpo: ['#2b2f3a', '#1a1d25', '#4a5163'],
+  asa: ['#7dd3fc', '#38bdf8', '#e0f2fe'], raio: ['#fde047', '#ca8a04', '#fef9c3']
+};
+/* Quadradinhos verdes de "commit por dia" no casco. */
+const commits = (g, linhas, acesos) => {
+  for (let j = 0; j < linhas; j++) for (let i = 0; i < 2; i++) {
+    const x = 11 + i * 2, y = 20 + j * 2, n = j * 4 + i;
+    g.pix([[x, y]], acesos.includes(n) ? '#3ddc4f' : '#a87c0a');
+    g.pix([[LADO - 1 - x, y]], acesos.includes(n + 2) ? '#3ddc4f' : '#a87c0a');
+  }
+};
+const antenas = (g, y) => {
+  g.pix([[13, y + 3], [12, y + 2], [12, y + 1], [11, y]], 'corpo', true);
+  g.pix([[11, y - 1], [10, y]], 'raio', true);
+};
+const constante = [
+  g => { // Yieldo: besourinho redondo com antenas de raio
+    g.ret(9, 26, 2, 4, 'corpo', true).ret(10, 21, 2, 3, 'corpo', true);
+    antenas(g, 8);
+    g.elipse(17, 15, 5.2, 4, 'corpo');
+    g.elipse(14.5, 15, 1.6, 1.6, '#7dd3fc', true).pix([[14, 15]], PRETO, true).pix([[13, 14], [20, 14]], BRANCO);
+    g.elipse(17, 24, 8.5, 7, 'casco');
+    g.ret(16, 18, 2, 13, 'corpo');
+    commits(g, 3, [0, 3, 5, 6]);
+  },
+  g => { // Yieldron: chifre de raio e pernas fortes
+    g.ret(8, 26, 3, 5, 'corpo', true).ret(7, 19, 3, 3, 'corpo', true);
+    g.poli([[14.5, 9], [17, 0], [19.5, 9]], 'corpo').poli([[16, 6], [18, 3], [17.5, 5], [19, 5], [16.5, 9], [17, 6.5]], 'raio');
+    antenas(g, 6);
+    g.elipse(17, 12, 5.5, 4, 'corpo');
+    g.ret(13, 11, 3, 2, '#7dd3fc', true).pix([[14, 12]], PRETO, true);
+    g.elipse(17, 22, 9.5, 8.5, 'casco');
+    g.ret(16, 15, 2, 16, 'corpo');
+    commits(g, 4, [0, 1, 2, 4, 6, 7, 9, 11, 12, 15]);
+    g.pix([[3, 12], [4, 13], [3, 14], [30, 16], [29, 17], [30, 18]], '!#fde047');
+  },
+  g => { // Yieldorus: asas de energia abertas e chifre-relâmpago
+    g.poli([[13, 16], [1, 6], [0, 14], [4, 22], [12, 22]], 'asa', true);
+    g.pix([[3, 9], [5, 11], [7, 13], [9, 15], [3, 15], [6, 17], [9, 19]], '#e0f2fe', true);
+    g.ret(8, 26, 3, 5, 'corpo', true);
+    g.poli([[13, 9], [16, -1], [18, 4], [21, 0], [21, 9]], 'raio');
+    antenas(g, 5);
+    g.elipse(17, 12, 6, 4.2, 'corpo');
+    g.ret(13, 11, 3, 2, '#fef9c3', true).pix([[14, 12]], PRETO, true);
+    g.elipse(17, 22, 10, 8.8, 'casco');
+    g.ret(16, 15, 2, 16, 'corpo');
+    commits(g, 4, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+  }
+];
 
 export const CRIATURAS = {
   certeira: {
-    nomes: ['Strixel', 'Strixar', 'Strixion'],
-    nome: 'Strixel', tipo: 'Precisão', corTipo: '#38bdf8', habilidade: 'Mira Binária',
-    tema: 'Ave de rapina com circuitos nas asas. Calcula tudo antes de agir e quase nunca erra o alvo.',
-    /* evolucoes[0] = forma 2, evolucoes[1] = forma final (somada à 2). atras = desenhado antes do corpo. */
-    evolucoes: [
-      { atras: [
-        ['path', { d: 'M21 30 L3 40 L9 41 L2 48 L12 47 L8 54 L21 46 Z', fill: '#1e2a44', ...C }],
-        ['path', { d: 'M43 30 L61 40 L55 41 L62 48 L52 47 L56 54 L43 46 Z', fill: '#1e2a44', ...C }],
-        ['path', { d: 'M7 44 h5 M57 44 h-5', stroke: '#22d3ee', 'stroke-width': 1.3 }]
-      ], frente: [
-        ['path', { d: 'M27 10 L24 0 L30 6 L32 -3 L34 6 L40 0 L37 10 Z', fill: '#22d3ee', ...C, 'stroke-width': 1.5 }],
-        ['path', { d: 'M23 18.5 h18', stroke: '#22d3ee', 'stroke-width': 0.9, opacity: 0.9 }]
-      ] },
-      { atras: [], frente: [
-        ['circle', { cx: 32, cy: -4, r: 4.5, fill: 'none', stroke: '#facc15', 'stroke-width': 1.4 }],
-        ['path', { d: 'M32 -10.5 v3.5 M32 -1 v3.5 M25.5 -4 h3.5 M35 -4 h3.5', stroke: '#facc15', 'stroke-width': 1.4 }],
-        ['circle', { cx: 32, cy: -4, r: 1, fill: '#facc15' }],
-        ['path', { d: 'M26 30 C24 40 26 50 32 53 C38 50 40 40 38 30', fill: 'none', stroke: '#facc15', 'stroke-width': 1.2, opacity: 0.8 }]
-      ] }
-    ],
-    formas: [
-      sombra(32, 14),
-      ['path', { d: 'M26 50 L21 62 L29 56 L32 62 L35 56 L43 62 L38 50 Z', fill: '#26324d', ...C }],
-      ['path', { d: 'M21 25 C9 33 10 48 20 56 L25 41 Z', fill: '#26324d', ...C }],
-      ['path', { d: 'M43 25 C55 33 54 48 44 56 L39 41 Z', fill: '#26324d', ...C }],
-      ['path', { d: 'M14 37 h4 v6 h3 M50 37 h-4 v6 h-3 M16 47 h3', fill: 'none', stroke: '#22d3ee', 'stroke-width': 1.4 }],
-      ['circle', { cx: 21, cy: 43, r: 1.2, fill: '#22d3ee' }], ['circle', { cx: 43, cy: 43, r: 1.2, fill: '#22d3ee' }],
-      ['path', { d: 'M21 49 C17 36 21 23 32 19 C43 23 47 36 43 49 C39 56 25 56 21 49 Z', fill: '#3f5585', ...C }],
-      ['path', { d: 'M26 30 C24 40 26 50 32 53 C38 50 40 40 38 30 C36 26 28 26 26 30 Z', fill: '#cdd7ea' }],
-      ['path', { d: 'M28.5 35 l3.5 2.5 l3.5 -2.5 M28.5 41 l3.5 2.5 l3.5 -2.5 M29.5 47 l2.5 2 l2.5 -2', fill: 'none', stroke: '#3f5585', 'stroke-width': 1.5 }],
-      ['path', { d: 'M23 13 L15 3 L27 9 Z', fill: '#26324d', ...C }],
-      ['path', { d: 'M41 13 L49 3 L37 9 Z', fill: '#26324d', ...C }],
-      ['path', { d: 'M20 22 C20 13 25 8 32 8 C39 8 44 13 44 22 C40 27 24 27 20 22 Z', fill: '#3f5585', ...C }],
-      ['path', { d: 'M23 20.5 C23 15 28 14 32 16.5 C36 14 41 15 41 20.5 C38 23.5 26 23.5 23 20.5 Z', fill: '#e2e8f0' }],
-      ['path', { d: 'M24 18.2 L30.5 18 L29.3 21 L25 20.4 Z', fill: '#facc15', stroke: L, 'stroke-width': 1.2 }],
-      ['path', { d: 'M40 18.2 L33.5 18 L34.7 21 L39 20.4 Z', fill: '#facc15', stroke: L, 'stroke-width': 1.2 }],
-      ['circle', { cx: 28, cy: 19.3, r: 1.1, fill: L }], ['circle', { cx: 36, cy: 19.3, r: 1.1, fill: L }],
-      ['path', { d: 'M23 16.6 L30.5 17.8 M41 16.6 L33.5 17.8', stroke: L, 'stroke-width': 2 }],
-      ['path', { d: 'M30.4 21.5 L33.6 21.5 L32 26 Z', fill: '#f59e0b', stroke: L, 'stroke-width': 1.3 }],
-      brilho('M24 13 C26 10 29 9.5 31 9.5'),
-      ['path', { d: 'M27 55 l-2.5 4 M29 55.5 v4 M35 55.5 v4 M37 55 l2.5 4', stroke: '#f59e0b', 'stroke-width': 2, 'stroke-linecap': 'round' }]
-    ]
+    nomes: ['Assertinho', 'Assertor', 'Assertrix'], nome: 'Assertinho', tipo: 'Precisão', corTipo: '#38bdf8', habilidade: 'Assert Certeiro',
+    tema: 'Coruja de olhos de mira. Confere tudo antes de agir, como um assert, e quase nunca erra.',
+    paleta: CORUJA, formas: certeira, sombra: 9
   },
   persistente: {
-    nomes: ['Loopadon', 'Loopagor', 'Infiloop'],
-    nome: 'Loopadon', tipo: 'Rocha', corTipo: '#a8a29e', habilidade: 'Tenta de Novo',
-    tema: 'Fera blindada com uma runa de laço no casco. Cada erro deixa a armadura mais forte.',
-    evolucoes: [
-      { atras: [
-        ['path', { d: 'M25 28 l3 -13 l4 12 Z M35 26 l4 -14 l3 13 Z M45 28 l5 -11 l1 12 Z', fill: '#a8a29e', ...C, 'stroke-width': 1.6 }]
-      ], frente: [
-        ['path', { d: 'M20 51 h1.5 M30 52 h1.5 M43 52 h1.5 M52 51 h1.5', stroke: '#34d399', 'stroke-width': 2.4, 'stroke-linecap': 'round' }],
-        ['path', { d: 'M12 29 L13 19 L17 28 Z', fill: '#e7e5e4', ...C, 'stroke-width': 1.5 }],
-        ['path', { d: 'M15 44 C25 47 47 47 57 44', fill: 'none', stroke: '#34d399', 'stroke-width': 1.3, opacity: 0.8 }]
-      ] },
-      { atras: [
-        ['ellipse', { cx: 36, cy: 38, rx: 30, ry: 9, fill: 'none', stroke: '#34d399', 'stroke-width': 1.4, 'stroke-dasharray': '3 3', opacity: 0.7 }]
-      ], frente: [
-        ['path', { d: 'M29 24 l2 -10 l3 9 Z M38 22 l3 -12 l3 12 Z M47 25 l3 -9 l1.5 9 Z', fill: '#34d399', ...C, 'stroke-width': 1.4 }],
-        ['path', { d: 'M40.5 13 l0.5 -3 M39 16 l1 -1', stroke: '#d1fae5', 'stroke-width': 1, 'stroke-linecap': 'round' }],
-        ['circle', { cx: 62, cy: 36, r: 1.6, fill: '#34d399' }], ['circle', { cx: 8, cy: 52, r: 1.3, fill: '#34d399' }]
-      ] }
-    ],
-    formas: [
-      sombra(34, 24),
-      ['rect', { x: 17, y: 45, width: 7, height: 13, rx: 2, fill: '#44403c', ...C }],
-      ['rect', { x: 27, y: 46, width: 7, height: 12, rx: 2, fill: '#57534e', ...C }],
-      ['rect', { x: 40, y: 46, width: 7, height: 12, rx: 2, fill: '#57534e', ...C }],
-      ['rect', { x: 49, y: 45, width: 7, height: 13, rx: 2, fill: '#44403c', ...C }],
-      ['path', { d: 'M56 42 C61 41 63 44 60 46 C64 46 64 52 59 51 L55 47 Z', fill: '#44403c', ...C }],
-      ['path', { d: 'M60 46 l3 -3 M61 50 l3 1', stroke: L, 'stroke-width': 1.8 }],
-      ['path', { d: 'M18 32 l3 -7 l3 6 Z M27 27 l3.5 -8 l3.5 7 Z M38 26 l3.5 -8 l3.5 7 Z M48 30 l4 -6 l1.5 7 Z', fill: '#d6d3d1', ...C, 'stroke-width': 1.6 }],
-      ['path', { d: 'M13 45 C13 31 25 25 37 25 C49 25 58 32 58 45 Z', fill: '#78716c', ...C }],
-      ['path', { d: 'M22 34 l5 -3 l5 3 v5 l-5 3 l-5 -3 Z M44 33 l5 3 v5 l-5 3', fill: 'none', stroke: '#57534e', 'stroke-width': 1.5 }],
-      ['circle', { cx: 37, cy: 36.5, r: 6.5, fill: 'none', stroke: '#34d399', 'stroke-width': 5, opacity: 0.25 }],
-      ['path', { d: 'M42.5 39.5 A6.2 6.2 0 1 1 38 30.5', fill: 'none', stroke: '#34d399', 'stroke-width': 2.4, 'stroke-linecap': 'round' }],
-      ['path', { d: 'M36.5 27.5 L41.5 30.5 L36.8 33.6 Z', fill: '#34d399' }],
-      ['rect', { x: 11, y: 42, width: 48, height: 5, rx: 2.5, fill: '#44403c', ...C, 'stroke-width': 1.6 }],
-      brilho('M19 31 C24 27 30 26 34 26'),
-      ['path', { d: 'M4 40 C2 33 7 29 13 30 C18 31 20 36 18 42 C14 47 7 46 4 40 Z', fill: '#78716c', ...C }],
-      ['path', { d: 'M9 30.5 L7 22 L14 29 Z', fill: '#e7e5e4', ...C, 'stroke-width': 1.6 }],
-      ['path', { d: 'M6.5 35.5 L11.5 35 L10.5 37.5 Z', fill: '#34d399', stroke: L, 'stroke-width': 1.1 }],
-      ['path', { d: 'M5.5 34 L12 34.5', stroke: L, 'stroke-width': 1.8 }],
-      ['path', { d: 'M5 41.5 L11 42.5 l2 -1.5', fill: 'none', stroke: L, 'stroke-width': 1.5 }],
-      ['path', { d: 'M7 42.3 l1 1.6 l1 -1.4', fill: '#e7e5e4', stroke: L, 'stroke-width': 0.8 }]
-    ]
+    nomes: ['Whilinho', 'Whilodon', 'Whilossauro'], nome: 'Whilinho', tipo: 'Rocha', corTipo: '#a8a29e', habilidade: 'While True',
+    tema: 'Fera de pedra com o laço do while no casco. Repete até conseguir, e cada erro deixa a armadura mais forte.',
+    paleta: PEDRA, formas: persistente, sombra: 13
   },
   exploradora: {
-    nomes: ['Pyrrax', 'Pyrrazor', 'Pyrrathon'],
-    nome: 'Pyrrax', tipo: 'Fogo', corTipo: '#f97316', habilidade: 'Além do Mapa',
-    tema: 'Serpente-dragão com corpo de python. Não fica no caminho obrigatório: vai atrás dos desafios extras.',
-    evolucoes: [
-      { atras: [
-        ['path', { d: 'M38 27 L18 16 L24 25 L12 28 L33 34 Z', fill: '#b91c1c', ...C }]
-      ], frente: [
-        ['path', { d: 'M41 24 q-6 -1 -5 -7 q2 3 5 3 q-3 -5 1 -9 q1 5 4 6 q0 -4 3 -6 q0 6 -2 9 Z', fill: '#f97316', ...C, 'stroke-width': 1.4, transform: 'translate(-3 9)' }],
-        ['path', { d: 'M15 56 C5 61 1 51 6 46 C6 51 10 52 10 48 C13 51 17 53 15 56 Z', fill: '#f97316', ...C, 'stroke-width': 1.5 }],
-        ['path', { d: 'M12.5 55 C9 55.5 7.5 52 8.5 50.5 C9.5 52.5 12 53 12.5 55 Z', fill: '#fde047' }]
-      ] },
-      { atras: [
-        ['path', { d: 'M44 30 L64 6 L61 18 L66 17 L52 35 Z', fill: '#7f1d1d', ...C }]
-      ], frente: [
-        ['path', { d: 'M36 7 L33 -3 L38 2 L40 -6 L43 1 L47 -4 L46 5 Z', fill: '#fde047', ...C, 'stroke-width': 1.4 }],
-        ['path', { d: 'M38 4 L40 -1 L42 3', fill: '#f97316' }],
-        ['circle', { cx: 25, cy: 36, r: 1.2, fill: '#fbbf24' }], ['circle', { cx: 58, cy: 30, r: 1, fill: '#fbbf24' }],
-        ['circle', { cx: 5, cy: 42, r: 1.1, fill: '#f97316' }]
-      ] }
-    ],
-    formas: [
-      sombra(32, 20),
-      ['path', { d: 'M39 29 L23 11 L27 22 L16 21 L32 33 Z', fill: '#7f1d1d', ...C }],
-      ...tubo('M15 56 C6 51 9 41 21 43 C33 45 39 55 49 51 C57 47 56 37 46 35 C41 34 40 27 41 19', '#dc2626', 7),
-      ['path', { d: 'M15 56 C6 51 9 41 21 43 C33 45 39 55 49 51 C57 47 56 37 46 35', fill: 'none', stroke: '#fbbf24', 'stroke-width': 1.6, 'stroke-dasharray': '2 2.5', transform: 'translate(0 1.6)' }],
-      ['path', { d: 'M42 30 L58 13 L55 23 L63 21 L51 34 Z', fill: '#991b1b', ...C }],
-      ['path', { d: 'M50 22 L55 18 M52 27 L58 23', stroke: '#fca5a5', 'stroke-width': 1, opacity: 0.6 }],
-      ['path', { d: 'M15 56 C8 59 5 52 9 49 C9 53 12 53 12 50 C14 52.5 16.5 54 15 56 Z', fill: '#f97316', ...C, 'stroke-width': 1.5 }],
-      ['path', { d: 'M12.5 55 C10 55.5 9.5 53 10.5 52 C11 53.5 12.5 53.5 12.5 55 Z', fill: '#fde047' }],
-      ['path', { d: 'M38 8 L34 0.5 L41.5 5.5 Z M43 6 L41.5 -0.5 L46 5 Z', fill: '#fbbf24', ...C, 'stroke-width': 1.5 }],
-      ['path', { d: 'M34 15 C33 8 39 4.5 46 6.5 L56 10 L50 13.5 C48 18.5 39 20 34 15 Z', fill: '#ef4444', ...C }],
-      ['path', { d: 'M48 13.5 L54 11.5', stroke: L, 'stroke-width': 1.4 }],
-      ['path', { d: 'M40.5 9.4 L46.5 9 L45.5 11.8 L41.5 11.4 Z', fill: '#fde047', stroke: L, 'stroke-width': 1.1 }],
-      ['rect', { x: 43.4, y: 9.2, width: 1.1, height: 2.4, fill: L }],
-      ['path', { d: 'M39.5 8.2 L46.5 8.6', stroke: L, 'stroke-width': 1.8 }],
-      ['circle', { cx: 53.5, cy: 9.6, r: 0.7, fill: L }],
-      brilho('M36 11 C37 8 40 6.5 43 6.5'),
-      ['path', { d: 'M57 8 q2 -2 4 -1 q-1 2 1 3', fill: 'none', stroke: '#9ca3af', 'stroke-width': 1.2, opacity: 0.8 }]
-    ]
+    nomes: ['Pytinho', 'Pythorn', 'Pythondra'], nome: 'Pytinho', tipo: 'Fogo', corTipo: '#f97316', habilidade: 'import antigravity',
+    tema: 'Serpente de fogo nas cores do Python. Não fica só no caminho obrigatório: vai atrás dos desafios extras.',
+    paleta: COBRA, formas: exploradora, sombra: 11
   },
   independente: {
-    nomes: ['Synthra', 'Synthrax', 'Synthrael'],
-    nome: 'Synthra', tipo: 'Sombra', corTipo: '#a78bfa', habilidade: 'Sem Dicas',
-    tema: 'Felino das sombras com a cauda em chaves { }. Resolve tudo sozinho e em silêncio.',
-    evolucoes: [
-      { atras: [
-        ['path', { d: 'M23 37 L9 28 L13 38 L6 40 L21 45 Z', fill: '#4c1d95', ...C, 'stroke-width': 1.6 }],
-        ['path', { d: 'M41 37 L55 28 L51 38 L58 40 L43 45 Z', fill: '#4c1d95', ...C, 'stroke-width': 1.6 }]
-      ], frente: [
-        ['path', { d: 'M29.5 13.5 a3.2 3.2 0 1 0 5 0 a2.4 2.4 0 1 1 -5 0 Z', fill: '#e879f9', stroke: L, 'stroke-width': 0.8 }],
-        ['path', { d: 'M22 27 l-3 2 M42 27 l3 2', stroke: '#c084fc', 'stroke-width': 1.4, 'stroke-linecap': 'round' }]
-      ] },
-      { atras: [
-        ['circle', { cx: 32, cy: 22, r: 17, fill: 'none', stroke: '#a78bfa', 'stroke-width': 1.2, 'stroke-dasharray': '1.5 3', opacity: 0.8 }]
-      ], frente: [
-        ['text', { x: 2, y: 22, 'font-size': 13, 'font-family': 'monospace', 'font-weight': 700, fill: '#c084fc' }, '{'],
-        ['text', { x: 55, y: 14, 'font-size': 11, 'font-family': 'monospace', 'font-weight': 700, fill: '#c084fc', opacity: 0.8 }, '}'],
-        ['path', { d: 'M24 2 L32 -6 L40 2 L36 0 L32 -2 L28 0 Z', fill: '#c084fc', ...C, 'stroke-width': 1.3 }]
-      ] }
-    ],
-    formas: [
-      sombra(32, 14),
-      ...tubo('M42 54 C52 54 54 47 51 42 C49 38 52 34 55 34', '#312e81', 4),
-      ['path', { d: 'M55 34 q3 0 3 3 v2 q0 2 2 2 q-2 0 -2 2 v2 q0 3 -3 3', fill: 'none', stroke: '#c084fc', 'stroke-width': 2, 'stroke-linecap': 'round' }],
-      ['path', { d: 'M22 57 C18 46 20 36 26 32 L38 32 C44 36 46 46 42 57 Z', fill: '#312e81', ...C }],
-      ['path', { d: 'M27 34 L32 45 L37 34 Z', fill: '#6366f1' }],
-      ['path', { d: 'M27 57 v-9 M37 57 v-9', stroke: L, 'stroke-width': 1.8 }],
-      ['path', { d: 'M22 57 h8 M34 57 h8', stroke: L, 'stroke-width': 2.2 }],
-      ['path', { d: 'M20 17 L17 1.5 L29 10 Z', fill: '#3730a3', ...C }],
-      ['path', { d: 'M44 17 L47 1.5 L35 10 Z', fill: '#3730a3', ...C }],
-      ['path', { d: 'M17 1.5 L16 -2 M47 1.5 L48 -2', stroke: L, 'stroke-width': 1.6 }],
-      ['path', { d: 'M20.5 14 L19.5 6 L25 10.5 Z M43.5 14 L44.5 6 L39 10.5 Z', fill: '#c084fc', opacity: 0.8 }],
-      ['path', { d: 'M18 22 C18 14 24 10 32 10 C40 10 46 14 46 22 C46 28 40 32.5 32 33.5 C24 32.5 18 28 18 22 Z', fill: '#3730a3', ...C }],
-      ['path', { d: 'M18.5 24 L11 28.5 L19.5 28 M45.5 24 L53 28.5 L44.5 28', fill: '#3730a3', ...C, 'stroke-width': 1.6 }],
-      ['path', { d: 'M30 12.5 l2 4 l2 -4', fill: 'none', stroke: '#c084fc', 'stroke-width': 1.5 }],
-      ['path', { d: 'M21.5 20 L29 21 L27 24 L23 23 Z', fill: '#e879f9', stroke: L, 'stroke-width': 1.2 }],
-      ['path', { d: 'M42.5 20 L35 21 L37 24 L41 23 Z', fill: '#e879f9', stroke: L, 'stroke-width': 1.2 }],
-      ['rect', { x: 25, y: 20.6, width: 1.2, height: 3, fill: L }], ['rect', { x: 37.8, y: 20.6, width: 1.2, height: 3, fill: L }],
-      ['path', { d: 'M21 18.6 L29.5 20.3 M43 18.6 L34.5 20.3', stroke: L, 'stroke-width': 1.8 }],
-      ['path', { d: 'M30.5 26 h3 l-1.5 1.8 Z', fill: '#f0abfc', stroke: L, 'stroke-width': 0.8 }],
-      ['path', { d: 'M29.5 29.5 q2.5 1.2 5 0', fill: 'none', stroke: L, 'stroke-width': 1.4 }],
-      brilho('M22 15 C24 12 28 11 31 11')
-    ]
+    nomes: ['Lambdinha', 'Lambdusk', 'Lambdark'], nome: 'Lambdinha', tipo: 'Sombra', corTipo: '#a78bfa', habilidade: 'Função Anônima',
+    tema: 'Gato das sombras com um λ na testa, como as funções lambda, que não precisam de nome. Resolve tudo sozinho.',
+    paleta: GATO, formas: independente, sombra: 9
   },
   constante: {
-    nomes: ['Commitix', 'Commitor', 'Mergeon'],
-    nome: 'Commitix', tipo: 'Elétrico', corTipo: '#facc15', habilidade: 'Commit Diário',
-    tema: 'Vespa blindada com antenas de raio que terminam em commits. Um pouco por dia, sem pular nenhum.',
-    evolucoes: [
-      { atras: [
-        ['path', { d: 'M31 30 C22 40 10 43 9 37 C8 32 21 30 31 30 Z', fill: '#bae6fd', ...C, opacity: 0.85 }]
-      ], frente: [
-        ['path', { d: 'M41 59 L38 65 L45 60 Z', fill: '#facc15', stroke: L, 'stroke-width': 1.2 }],
-        ['path', { d: 'M16 34 L22 33 M13 37 L19 35', stroke: '#22d3ee', 'stroke-width': 1, opacity: 0.8 }],
-        ['path', { d: 'M17 22 C15 19 15.5 16 17 14', fill: 'none', stroke: '#facc15', 'stroke-width': 1.4 }]
-      ] },
-      { atras: [], frente: [
-        ['path', { d: 'M31 2.5 C36 1 38 -2 39 -5 M23 1.5 C27 -3 34 -6 39 -5', fill: 'none', stroke: '#00b312', 'stroke-width': 1.6 }],
-        ['circle', { cx: 39, cy: -5, r: 2.4, fill: '#facc15', stroke: L, 'stroke-width': 1.2 }],
-        ['path', { d: 'M52 30 L48 36 L52 36 L48 42', fill: 'none', stroke: '#facc15', 'stroke-width': 1.6, 'stroke-linejoin': 'round' }],
-        ['path', { d: 'M8 46 L5 50 L8 50 L5 54', fill: 'none', stroke: '#facc15', 'stroke-width': 1.4, 'stroke-linejoin': 'round' }]
-      ] }
-    ],
-    formas: [
-      sombra(34, 12),
-      ['path', { d: 'M28 24 C18 10 4 10 6 18 C8 24 20 26 28 26 Z', fill: '#bae6fd', ...C, opacity: 0.9 }],
-      ['path', { d: 'M34 24 C42 8 58 6 58 15 C58 22 44 26 34 26 Z', fill: '#bae6fd', ...C, opacity: 0.9 }],
-      ['path', { d: 'M10 17 L24 23 M54 13 L38 23', stroke: '#22d3ee', 'stroke-width': 1.2, opacity: 0.8 }],
-      ['path', { d: 'M27 30 l-7 10 l-3 6 M30 32 l-4 12 l1 6 M35 31 l2 10 l-2 6', fill: 'none', stroke: L, 'stroke-width': 1.6 }],
-      ['path', { d: 'M33 33 C42 30 52 38 50 50 C49 57 43 61 39 58 C34 54 30 40 33 33 Z', fill: '#eab308', ...C }],
-      ['path', { d: 'M35 38 C40 36 46 38 49 42 L50 46 C45 42 39 41 34.5 43 Z M37.5 48 C42 47 47 49 49.5 52 L48 56 C45 53 41 52 39 53 Z', fill: L }],
-      ['path', { d: 'M41 58.5 L39 63 L44 59 Z', fill: L }],
-      brilho('M37 35 C41 33.5 45 34.5 47.5 37'),
-      ['ellipse', { cx: 30, cy: 29, rx: 8, ry: 6.5, fill: '#1f2937', ...C }],
-      ['path', { d: 'M27 25 C24 27 24 31 27 33', fill: 'none', stroke: '#facc15', 'stroke-width': 1.5 }],
-      ['path', { d: 'M17 22 C15 14 20 9 26 10 C31 11 33 16 31 21 C29 26 20 27 17 22 Z', fill: '#1f2937', ...C }],
-      ['path', { d: 'M18.5 16 C19 12.5 23 11.5 25.5 13 L24 18 L19 18.5 Z', fill: '#22d3ee', stroke: L, 'stroke-width': 1.2 }],
-      ['path', { d: 'M20 14.5 L22.5 14', stroke: '#e0f2fe', 'stroke-width': 1, 'stroke-linecap': 'round' }],
-      ['path', { d: 'M19 22.5 l-2 3 M22 23.5 l0 3', stroke: '#facc15', 'stroke-width': 1.6, 'stroke-linecap': 'round' }],
-      ['path', { d: 'M24 10.5 L22 6 L25 6 L23 1.5', fill: 'none', stroke: '#facc15', 'stroke-width': 1.6 }],
-      ['path', { d: 'M28 12 L30 7.5 L27.5 7 L31 2.5', fill: 'none', stroke: '#facc15', 'stroke-width': 1.6 }],
-      ['circle', { cx: 23, cy: 1.5, r: 2, fill: '#00b312', stroke: L, 'stroke-width': 1.2 }],
-      ['circle', { cx: 31, cy: 2.5, r: 2, fill: '#00b312', stroke: L, 'stroke-width': 1.2 }]
-    ]
+    nomes: ['Yieldo', 'Yieldron', 'Yieldorus'], nome: 'Yieldo', tipo: 'Elétrico', corTipo: '#facc15', habilidade: 'Yield Diário',
+    tema: 'Besouro elétrico que entrega um pouquinho por vez, como o yield. Cada quadradinho verde no casco é um dia de estudo.',
+    paleta: BESOURO, formas: constante, sombra: 10
   }
 };
 
-function forma(alvo, [tag, atributos, texto]) {
-  const no = document.createElementNS(SVG, tag);
-  for (const [k, v] of Object.entries(atributos)) no.setAttribute(k, v);
-  if (texto) no.textContent = texto;
-  alvo.appendChild(no);
+function caminhos(svg, cores, opacidade = null) {
+  for (const [cor, pixels] of cores) {
+    const p = document.createElementNS(SVG, 'path');
+    p.setAttribute('d', pixels.map(([x, y]) => `M${x} ${y}h1v1h-1z`).join(''));
+    p.setAttribute('fill', cor);
+    if (opacidade) p.setAttribute('opacity', opacidade);
+    svg.appendChild(p);
+  }
 }
 
-/* Pedaços de casca no chão, com as manchas na cor que o aluno escolheu e o desenho da casca comprada na loja. */
-const ENFEITE_CASCA = {
-  'casca-listras': cor => [['path', { d: 'M2 59 h10.5 M52 58.5 h10.5', stroke: cor, 'stroke-width': 1.6 }]],
-  'casca-binaria': () => [['text', { x: 3, y: 61.5, 'font-size': 4.5, 'font-family': 'monospace', 'font-weight': 700, fill: '#1f6f2b' }, '01'],
-    ['text', { x: 53.5, y: 61.5, 'font-size': 4.5, 'font-family': 'monospace', 'font-weight': 700, fill: '#1f6f2b' }, '10']],
-  'casca-estrelas': () => [['path', { d: 'M7 57 l0.8 1.8 l1.8 0.8 l-1.8 0.8 l-0.8 1.8 l-0.8 -1.8 l-1.8 -0.8 l1.8 -0.8 Z M57.5 57 l0.8 1.8 l1.8 0.8 l-1.8 0.8 l-0.8 1.8 l-0.8 -1.8 l-1.8 -0.8 l1.8 -0.8 Z', fill: '#f2b443' }]]
-};
-function casca(alvo, corMancha, estilo = null) {
-  const cor = estilo === 'casca-dourada' ? '#f6d365' : '#f3f3f3';
-  [['path', { d: 'M1 63 L2 55 L5 57.5 L7 53 L10 56.5 L12 54 L13 63 Z', fill: cor, ...C }],
-    ['path', { d: 'M51 63 L52 54 L54.5 57 L57 52.5 L59.5 56 L62 54.5 L63 63 Z', fill: cor, ...C }]].forEach(f => forma(alvo, f));
-  if (ENFEITE_CASCA[estilo]) ENFEITE_CASCA[estilo](corMancha).forEach(f => forma(alvo, f));
-  else if (estilo !== 'casca-dourada') [['rect', { x: 5.5, y: 59, width: 2.4, height: 2, fill: corMancha }],
-    ['rect', { x: 56, y: 58.5, width: 2.4, height: 2, fill: corMancha }]].forEach(f => forma(alvo, f));
-}
-
-/* Brilho atrás da forma final, na cor do tipo. */
-function aura(alvo, cor) {
-  forma(alvo, ['ellipse', { cx: 32, cy: 30, rx: 33, ry: 33, fill: cor, opacity: 0.16 }]);
-  [[4, 8], [60, 4], [62, 50], [2, 30]].forEach(([x, y]) =>
-    forma(alvo, ['path', { d: `M${x} ${y - 3} L${x + 1} ${y - 1} L${x + 3} ${y} L${x + 1} ${y + 1} L${x} ${y + 3} L${x - 1} ${y + 1} L${x - 3} ${y} L${x - 1} ${y - 1} Z`, fill: cor }]));
+/* Pedaços de casca no chão, ao lado da criatura que acabou de nascer, no estilo da casca comprada. */
+function casca(g, corMancha, estilo) {
+  const cor = estilo === 'casca-dourada' ? 'dourada' : 'casca';
+  g.paleta = { ...g.paleta, casca: ['#f3f3f3', '#b9c0c7', BRANCO], dourada: ['#f6d365', '#c99a2e', '#fff6cc'] };
+  g.elipse(3.5, 31, 3.4, 2.8, cor, true);
+  for (let x = 0; x < 8; x++) for (let y = 27; y <= 29 - (x % 2) * 2 + (x % 3 === 0 ? 0 : 0); y++) { g.por(x, y, null); g.por(LADO - 1 - x, y, null); }
+  const enfeite = { 'casca-listras': [[1, 31], [2, 31], [3, 31], [4, 31]], 'casca-binaria': [[1, 30], [1, 31], [3, 30], [4, 30], [3, 31], [4, 31]],
+    'casca-estrelas': [[3, 30], [2, 31], [3, 31], [4, 31], [3, 32]] }[estilo];
+  if (estilo === 'casca-dourada') return;
+  g.pix(enfeite || [[2, 31], [3, 31]], estilo === 'casca-estrelas' ? '#f2b443' : estilo === 'casca-binaria' ? '#1f6f2b' : corMancha, true);
 }
 
 /* forma: 1 = acabou de nascer, 2 e 3 = evoluções compradas na lojinha (o servidor diz qual). */
@@ -264,24 +304,43 @@ export function nomeDaCriatura(especie, formaAtual = 1) {
   return criatura.nomes[Math.min(Math.max(formaAtual, 1), 3) - 1];
 }
 
+const cache = new Map();
+function sprite(especie, nivel, comCasca, corMancha, estiloCasca) {
+  const chave = [especie, nivel, comCasca, corMancha, estiloCasca].join('|');
+  if (!cache.has(chave)) {
+    const criatura = CRIATURAS[especie] || CRIATURAS.exploradora;
+    const g = new Grade(criatura.paleta);
+    criatura.formas[nivel - 1](g);
+    if (comCasca) casca(g, corMancha, estiloCasca);
+    cache.set(chave, g.pintar());
+  }
+  return cache.get(chave);
+}
+
 export function criarCriatura(especie, { silhueta = false, comCasca = false, corMancha = '#00b312', estiloCasca = null, rotulo, forma: nivelForma = 1 } = {}) {
   const criatura = CRIATURAS[especie] || CRIATURAS.exploradora;
-  const extras = criatura.evolucoes.slice(0, Math.max(0, Math.min(nivelForma, 3) - 1));
+  const nivel = Math.min(Math.max(nivelForma, 1), 3);
   const svg = document.createElementNS(SVG, 'svg');
-  svg.setAttribute('viewBox', '-1 -3 66 67');
-  // as evoluções têm o corpo do mesmo tamanho e os enfeites (asas, coroa, aura) saem um pouco para fora da caixa
-  if (extras.length) svg.setAttribute('overflow', 'visible');
+  svg.setAttribute('viewBox', `-1 -1 ${LADO + 2} ${LADO + 2}`);
+  svg.setAttribute('shape-rendering', 'crispEdges');
   svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', rotulo || (silhueta ? 'Criatura em formação' : nomeDaCriatura(especie, nivelForma)));
-  svg.classList.add('criatura', `criatura-forma-${extras.length + 1}`);
+  svg.setAttribute('aria-label', rotulo || (silhueta ? 'Criatura em formação' : nomeDaCriatura(especie, nivel)));
+  svg.classList.add('criatura', 'criatura-pixel', `criatura-forma-${nivel}`);
   if (silhueta) svg.classList.add('silhueta');
+
+  const chao = document.createElementNS(SVG, 'ellipse');
+  Object.entries({ cx: 17, cy: 32.6, rx: criatura.sombra, ry: 1.4, fill: PRETO, opacity: 0.35 }).forEach(([k, v]) => chao.setAttribute(k, v));
+  svg.appendChild(chao);
+
   const corpo = document.createElementNS(SVG, 'g');
   corpo.setAttribute('class', 'criatura-corpo');
-  if (extras.length === 2 && !silhueta) aura(corpo, criatura.corTipo);
-  extras.forEach(e => e.atras.forEach(f => forma(corpo, f)));
-  criatura.formas.forEach(f => forma(corpo, f));
-  extras.forEach(e => e.frente.forEach(f => forma(corpo, f)));
+  if (nivel === 3 && !silhueta) { // brilho da forma final, na cor do tipo
+    const aura = document.createElementNS(SVG, 'circle');
+    Object.entries({ cx: 17, cy: 17, r: 17, fill: criatura.corTipo, opacity: 0.14 }).forEach(([k, v]) => aura.setAttribute(k, v));
+    corpo.appendChild(aura);
+    caminhos(corpo, new Map([[criatura.corTipo, [[1, 3], [2, 2], [3, 3], [2, 4], [31, 1], [32, 26], [31, 27], [33, 27], [32, 28]]]]), 0.9);
+  }
+  caminhos(corpo, sprite(especie, nivel, comCasca, corMancha, estiloCasca));
   svg.appendChild(corpo);
-  if (comCasca) casca(svg, corMancha, estiloCasca);
   return svg;
 }

@@ -18,16 +18,16 @@ from app.servicos.jogador import dia_local
 from app.servicos.progressao import ESTAGIO_NASCEU, estagio_do_ovo
 
 ESPECIES = {
-    "certeira": {"formas": ["Strixel", "Strixar", "Strixion"], "nome": "Strixel", "traco": "Certeira", "tipo": "Precisão", "habilidade": "Mira Binária",
-                 "frase": "Calcula tudo antes de agir e quase nunca erra o alvo."},
-    "persistente": {"formas": ["Loopadon", "Loopagor", "Infiloop"], "nome": "Loopadon", "traco": "Persistente", "tipo": "Rocha", "habilidade": "Tenta de Novo",
-                    "frase": "Cada erro deixa a armadura mais forte. Não desiste até passar nos testes."},
-    "exploradora": {"formas": ["Pyrrax", "Pyrrazor", "Pyrrathon"], "nome": "Pyrrax", "traco": "Exploradora", "tipo": "Fogo", "habilidade": "Além do Mapa",
+    "certeira": {"formas": ["Assertinho", "Assertor", "Assertrix"], "nome": "Assertinho", "traco": "Certeira", "tipo": "Precisão", "habilidade": "Assert Certeiro",
+                 "frase": "Confere tudo antes de agir, como um assert, e quase nunca erra o alvo."},
+    "persistente": {"formas": ["Whilinho", "Whilodon", "Whilossauro"], "nome": "Whilinho", "traco": "Persistente", "tipo": "Rocha", "habilidade": "While True",
+                    "frase": "Repete até conseguir, como um while. Cada erro deixa a armadura mais forte."},
+    "exploradora": {"formas": ["Pytinho", "Pythorn", "Pythondra"], "nome": "Pytinho", "traco": "Exploradora", "tipo": "Fogo", "habilidade": "import antigravity",
                     "frase": "Não fica só no caminho obrigatório: vai atrás dos desafios extras."},
-    "independente": {"formas": ["Synthra", "Synthrax", "Synthrael"], "nome": "Synthra", "traco": "Independente", "tipo": "Sombra", "habilidade": "Sem Dicas",
-                     "frase": "Resolve tudo sozinho e em silêncio, quase sem pedir dica."},
-    "constante": {"formas": ["Commitix", "Commitor", "Mergeon"], "nome": "Commitix", "traco": "Constante", "tipo": "Elétrico", "habilidade": "Commit Diário",
-                  "frase": "Um pouco por dia, sem pular nenhum."},
+    "independente": {"formas": ["Lambdinha", "Lambdusk", "Lambdark"], "nome": "Lambdinha", "traco": "Independente", "tipo": "Sombra", "habilidade": "Função Anônima",
+                     "frase": "Como uma função lambda, não precisa de nome nem de ajuda: resolve tudo sozinho."},
+    "constante": {"formas": ["Yieldo", "Yieldron", "Yieldorus"], "nome": "Yieldo", "traco": "Constante", "tipo": "Elétrico", "habilidade": "Yield Diário",
+                  "frase": "Entrega um pouquinho por vez, como o yield. Um pouco por dia, sem pular nenhum."},
 }
 ORDEM = list(ESPECIES)  # desempate: a ordem acima
 MINIMO_EXERCICIOS = 3
