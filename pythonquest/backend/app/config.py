@@ -23,6 +23,16 @@ class Configuracao(BaseSettings):
     # Vazio = cadastro de professor desligado (só pelo comando app.criar_professor).
     codigo_professor: str = ""
 
+    # Recuperação de senha. O link do e-mail aponta para URL_SITE e vale MINUTOS_RECUPERACAO minutos.
+    url_site: str = "http://127.0.0.1:8000"
+    minutos_recuperacao: int = 30
+    # E-mail de onde saem os links. Sem SMTP_HOST, em desenvolvimento o link aparece no terminal do servidor.
+    smtp_host: str = ""
+    smtp_porta: int = 587          # 587 = STARTTLS; 465 = SSL direto
+    smtp_usuario: str = ""
+    smtp_senha: str = ""
+    smtp_remetente: str = ""       # vazio = usa o SMTP_USUARIO
+
     # Corretor: "docker" (seguro, padrão) ou "local" (só desenvolvimento e testes; recusado em produção)
     corretor: Literal["docker", "local"] = "docker"
     sandbox_imagem: str = "python:3.12-alpine"

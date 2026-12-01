@@ -40,6 +40,20 @@ class Login(BaseModel):
     senha: str = Field(max_length=128)
 
 
+class EsqueciSenha(BaseModel):
+    email: str = Field(max_length=254)
+
+    @field_validator("email")
+    @classmethod
+    def normalizar(cls, valor: str) -> str:
+        return valor.strip().lower()
+
+
+class NovaSenha(BaseModel):
+    codigo: str = Field(min_length=20, max_length=100)
+    senha: str = Field(min_length=8, max_length=128)
+
+
 class UsuarioPublico(BaseModel):
     id: int
     nome: str

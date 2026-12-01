@@ -14,6 +14,7 @@ Já funciona:
 - **Contas**: cadastro de aluno (com código de turma opcional) e de professor (com o código de professor),
   login, logout, sessão em cookie seguro, senha com hash (scrypt), limite de tentativas.
   O professor cria turmas no site e recebe o código de convite de cada uma.
+  **Esqueci minha senha**: link por e-mail que vale 30 minutos e uma vez só (veja "Recuperação de senha" abaixo).
 - **Trilha 2D**: 6 módulos em sequência, nós clicáveis em zigue-zague com animações, desbloqueio pelas regras
   da proposta (conferidas no servidor), botão "Guia" com o resumo de cada módulo e o ovo que evolui a cada módulo concluído.
 - **Exercícios** dos módulos 1 (Fundamentos) e 2 (Condicionais), 8 em cada: múltipla escolha, completar código,
@@ -80,6 +81,10 @@ Se o servidor disser no terminal que faltam tabelas ou exercícios, ele mostra o
 Depois de entrar, o professor cria as turmas no site e recebe o código de convite de cada uma para passar aos alunos.
 Se `CODIGO_PROFESSOR` estiver vazio, o cadastro de professores pelo site fica desligado. Ainda dá para criar pelo terminal:
 `python -m app.criar_professor --nome "Seu Nome" --email voce@escola.br --turma "Turma A"`.
+
+**Recuperação de senha**: para os links chegarem por e-mail, preencha `SMTP_HOST`, `SMTP_USUARIO` e `SMTP_SENHA`
+no `.env` (o `.env.exemplo` explica como usar o Gmail com uma senha de app). Sem isso, o link aparece no terminal
+do servidor, o que basta para testar e apresentar. Quando o site estiver na internet, troque `URL_SITE` pelo endereço dele.
 
 Sem Docker, dá para testar com `CORRETOR=local` no `.env`. Ele roda o código direto no seu computador,
 então use só para desenvolver, nunca com alunos de verdade.

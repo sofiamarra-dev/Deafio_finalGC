@@ -37,6 +37,9 @@ def fabrica(tmp_path):
 
     app.dependency_overrides[obter_sessao] = sessao_de_teste
     falhas_login._eventos.clear()
+    from app.rotas.contas import pedidos_por_email, pedidos_por_ip
+    pedidos_por_email._eventos.clear()
+    pedidos_por_ip._eventos.clear()
     yield fabrica
     app.dependency_overrides.clear()
 

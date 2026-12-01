@@ -2,7 +2,7 @@
 import { iniciarRoteador, registrarRota } from './roteador.js';
 import { sessao } from './estado.js';
 import { paginaInicio } from './paginas/inicio.js';
-import { paginaEntrar, paginaCadastro } from './paginas/conta.js';
+import { paginaEntrar, paginaCadastro, paginaEsqueciSenha, paginaNovaSenha } from './paginas/conta.js';
 import { paginaTrilha } from './paginas/trilha.js';
 import { paginaExercicio } from './paginas/exercicio.js';
 import { paginaProfessor } from './paginas/professor.js';
@@ -18,6 +18,8 @@ import { ligarSensacoes } from './componentes/sentir.js';
 registrarRota('inicio', paginaInicio, { padrao: true, acesso: 'visitante' });
 registrarRota('entrar', paginaEntrar, { acesso: 'visitante' });
 registrarRota('cadastro', paginaCadastro, { acesso: 'visitante' });
+registrarRota('esqueci-senha', paginaEsqueciSenha, { acesso: 'visitante' });
+registrarRota('nova-senha', paginaNovaSenha); // o link do e-mail funciona mesmo com alguém logado
 registrarRota('trilha', paginaTrilha, { acesso: 'aluno' });
 registrarRota('exercicio', paginaExercicio, { acesso: 'aluno' });
 registrarRota('ranking', paginaRanking, { acesso: 'aluno' });

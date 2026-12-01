@@ -1,19 +1,23 @@
-"""Cadastro, login, logout e "quem sou eu"."""
+"""Cadastro, login, logout, "quem sou eu" e recuperação de senha."""
 import hmac
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import obter_configuracao
 from app.db import obter_sessao
-from app.esquemas.contas import Cadastro, Login, UsuarioPublico
+from app.esquemas.contas import Cadastro, EsqueciSenha, Login, NovaSenha, UsuarioPublico
 from app.modelos import Matricula, Turma, Usuario
-from app.servicos import senhas
-from app.servicos.autenticacao import abrir_sessao, exigir_aluno, falhas_login, fechar_sessao, usuario_atual
+from app.servicos import recuperacao, senhas
+from app.servicos.autenticacao import (LimiteDeTentativas, abrir_sessao, exigir_aluno, falhas_login, fechar_sessao,
+                                      usuario_atual)
 
 rotas = APIRouter(prefix="/api/contas", tags=["contas"])
+# no máximo 3 links por e-mail e 10 por computador a cada 15 minutos (evita encher a caixa de alguém)
+pedidos_por_email = LimiteDeTentativas(maximo=3, janela_s=15 * 60)
+pedidos_por_ip = LimiteDeTentativas(maximo=10, janela_s=15 * 60)
 
 
 def publico(sessao: Session, usuario: Usuario) -> UsuarioPublico:
@@ -102,3 +106,40 @@ def entrar_na_turma(dados: EntrarNaTurma, request: Request, aluno: Usuario = Dep
         sessao.add(Matricula(aluno_id=aluno.id, turma_id=turma.id))
         sessao.commit()
     return publico(sessao, aluno)
+
+
+@rotas.post("/esqueci-senha", status_code=status.HTTP_202_ACCEPTED)
+def esqueci_senha(dados: EsqueciSenha, request: Request, tarefas: BackgroundTasks,
+                  sessao: Session = Depends(obter_sessao)) -> dict:
+    """Manda o link de recuperação. A resposta é igual exista ou não a conta."""
+    ip = request.client.host if request.client else "?"
+    if pedidos_por_ip.bloqueado(ip) or pedidos_por_email.bloqueado(dados.email):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Muitos pedidos. Espere alguns minutos e tente de novo.")
+    pedidos_por_ip.registrar(ip)
+    pedidos_por_email.registrar(dados.email)
+    criado = recuperacao.criar_pedido(sessao, dados.email)
+    if criado:
+        usuario, link = criado
+        tarefas.add_task(recuperacao.mandar_link, usuario.nome, usuario.email, link)
+    return {"mensagem": recuperacao.MENSAGEM_PEDIDO}
+
+
+@rotas.get("/nova-senha/{codigo}")
+def conferir_link(codigo: str, sessao: Session = Depends(obter_sessao)) -> dict:
+    """A tela de senha nova confere o link antes de mostrar o formulário."""
+    try:
+        pedido = recuperacao.pedido_valido(sessao, codigo)
+    except recuperacao.LinkInvalido as erro:
+        raise HTTPException(status.HTTP_410_GONE, str(erro)) from erro
+    return {"nome": sessao.get(Usuario, pedido.usuario_id).nome.split()[0]}
+
+
+@rotas.post("/nova-senha")
+def criar_senha_nova(dados: NovaSenha, resposta: Response, sessao: Session = Depends(obter_sessao)) -> UsuarioPublico:
+    """Troca a senha, encerra as outras sessões da conta e já entra com a senha nova."""
+    try:
+        usuario = recuperacao.redefinir(sessao, dados.codigo, dados.senha)
+    except recuperacao.LinkInvalido as erro:
+        raise HTTPException(status.HTTP_410_GONE, str(erro)) from erro
+    abrir_sessao(sessao, usuario, resposta)
+    return publico(sessao, usuario)

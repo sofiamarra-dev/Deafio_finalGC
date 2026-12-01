@@ -36,6 +36,18 @@ class Sessao(Base):
     expira_em: Mapped[datetime]
 
 
+class RecuperacaoSenha(Base):
+    """Um pedido de "esqueci minha senha". Como nas sessões, só o hash do código do link fica no banco.
+    Vale até expira_em e uma vez só (usada_em)."""
+    __tablename__ = "recuperacoes_senha"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), index=True)
+    criada_em: Mapped[datetime] = mapped_column(default=agora)
+    expira_em: Mapped[datetime]
+    usada_em: Mapped[datetime | None]
+
+
 class Turma(Base):
     __tablename__ = "turmas"
 

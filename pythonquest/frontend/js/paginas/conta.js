@@ -1,4 +1,4 @@
-/* Entrar e criar conta. As regras (senha, e-mail repetido, código de turma) são conferidas no servidor;
+/* Entrar, criar conta e recuperar a senha. As regras (senha, e-mail repetido, código de turma) são conferidas no servidor;
    aqui só mostramos a mensagem que ele devolve. */
 import { el, irPara } from '../util.js';
 import { api } from '../api.js';
@@ -10,7 +10,12 @@ function campo(rotulo, atributos, ajuda) {
   return el('label', { className: 'campo' }, rotulo, el('input', atributos), ajuda ? el('small', {}, ajuda) : null);
 }
 
-function formulario({ titulo, subtitulo, campos, botao, rodape, enviar, antes = null }) {
+function irParaInicioDaConta(usuario) {
+  sessao.definir(usuario);
+  irPara(usuario.papel === 'professor' ? 'professor' : 'trilha');
+}
+
+function formulario({ titulo, subtitulo, campos, botao, rodape, enviar, antes = null, aoConcluir = irParaInicioDaConta }) {
   const erro = el('p', { className: 'aviso erro', role: 'alert', hidden: true });
   const botaoEnviar = el('button', { className: 'botao largo', type: 'submit' }, botao);
   const form = el('form', { className: 'form-conta', noValidate: false }, campos, erro, botaoEnviar);
@@ -19,9 +24,7 @@ function formulario({ titulo, subtitulo, campos, botao, rodape, enviar, antes = 
     erro.hidden = true;
     botaoEnviar.disabled = true;
     try {
-      const usuario = await enviar(Object.fromEntries(new FormData(form)));
-      sessao.definir(usuario);
-      irPara(usuario.papel === 'professor' ? 'professor' : 'trilha');
+      aoConcluir(await enviar(Object.fromEntries(new FormData(form))), form);
     } catch (falha) {
       erro.textContent = falha.message;
       erro.hidden = false;
@@ -41,7 +44,8 @@ export function paginaEntrar() {
     titulo: 'Entrar', subtitulo: 'Continue sua jornada de onde parou.', botao: 'Entrar',
     campos: [
       campo('E-mail', { name: 'email', type: 'email', autocomplete: 'email', required: true }),
-      campo('Senha', { name: 'senha', type: 'password', autocomplete: 'current-password', required: true })
+      campo('Senha', { name: 'senha', type: 'password', autocomplete: 'current-password', required: true }),
+      el('a', { className: 'link-esqueci', href: '#esqueci-senha' }, 'Esqueci minha senha')
     ],
     rodape: ['Ainda não tem conta? ', el('a', { href: '#cadastro' }, 'Criar conta')],
     enviar: dados => api.entrar(dados.email, dados.senha)
@@ -84,5 +88,45 @@ export function paginaCadastro() {
     enviar: dados => api.cadastrar(papel === 'professor'
       ? { nome: dados.nome, email: dados.email, senha: dados.senha, papel, codigo_professor: dados.codigo_professor }
       : { nome: dados.nome, email: dados.email, senha: dados.senha, papel, codigo_turma: dados.codigo_turma || null })
+  });
+}
+
+/* Esqueci minha senha: o servidor manda um link por e-mail. A resposta é a mesma exista ou não a conta. */
+export function paginaEsqueciSenha() {
+  return formulario({
+    titulo: 'Esqueci minha senha', subtitulo: 'Digite o e-mail da sua conta. Vamos mandar um link para você criar uma senha nova.',
+    botao: 'Mandar o link',
+    campos: [campo('E-mail', { name: 'email', type: 'email', autocomplete: 'email', required: true })],
+    rodape: ['Lembrou? ', el('a', { href: '#entrar' }, 'Entrar')],
+    enviar: dados => api.esqueciSenha(dados.email),
+    aoConcluir: (resposta, form) => form.replaceWith(el('div', { className: 'link-enviado', role: 'status' },
+      el('p', { className: 'aviso' }, resposta.mensagem),
+      el('p', { className: 'texto-2' }, 'O link vale 30 minutos e funciona uma vez só. Não chegou? Espere um pouco e peça de novo.')))
+  });
+}
+
+/* Senha nova: o link do e-mail traz o código (#nova-senha/<código>). O servidor confere se ele ainda vale. */
+export async function paginaNovaSenha(codigo = '') {
+  let nome;
+  try { ({ nome } = await api.conferirLinkSenha(codigo)); }
+  catch (erro) {
+    return layoutPublico(el('section', { className: 'conta' },
+      el('div', { className: 'conta-ovo', 'aria-hidden': 'true' }, criarOvo(0)),
+      el('div', { className: 'cartao conta-cartao' },
+        el('h1', {}, 'Link inválido'),
+        el('p', { className: 'aviso erro' }, codigo ? erro.message : 'Abra o link que chegou no seu e-mail.'),
+        el('a', { className: 'botao largo', href: '#esqueci-senha' }, 'Pedir um link novo'))));
+  }
+  const senha = campo('Senha nova', { name: 'senha', type: 'password', autocomplete: 'new-password', required: true, minLength: 8 },
+    'Pelo menos 8 caracteres.');
+  const repetir = campo('Repita a senha nova', { name: 'repetir', type: 'password', autocomplete: 'new-password', required: true, minLength: 8 });
+  return formulario({
+    titulo: 'Criar senha nova', subtitulo: `Oi, ${nome}! Escolha a sua senha nova.`, botao: 'Salvar e entrar',
+    campos: [senha, repetir],
+    rodape: ['Lembrou da senha? ', el('a', { href: '#entrar' }, 'Entrar')],
+    enviar: dados => {
+      if (dados.senha !== dados.repetir) return Promise.reject(new Error('As duas senhas estão diferentes.'));
+      return api.novaSenha(codigo, dados.senha);
+    }
   });
 }
