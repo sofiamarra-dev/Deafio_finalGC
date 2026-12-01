@@ -14,6 +14,16 @@ from app.rotas import arena, batalha, contas, exercicios, loja, perfil, professo
 log = logging.getLogger("uvicorn.error")
 
 
+class FrontendSempreAtual(StaticFiles):
+    """Arquivos do frontend com "no-cache": o navegador pode guardar, mas confere com o servidor (pelo ETag)
+    antes de usar. Sem isso ele reaproveita JS e CSS antigos e a página não mostra as mudanças."""
+
+    async def get_response(self, path, scope):
+        resposta = await super().get_response(path, scope)
+        resposta.headers["Cache-Control"] = "no-cache"
+        return resposta
+
+
 @asynccontextmanager
 async def ciclo_de_vida(_app: FastAPI):
     for aviso in conferir_banco():
@@ -35,7 +45,7 @@ def criar_app() -> FastAPI:
         return JSONResponse(status_code=503, content={"detail": detalhe})
 
     # O frontend vem por último para não esconder as rotas da API.
-    app.mount("/", StaticFiles(directory=obter_configuracao().pasta_frontend, html=True), name="frontend")
+    app.mount("/", FrontendSempreAtual(directory=obter_configuracao().pasta_frontend, html=True), name="frontend")
     return app
 
 
