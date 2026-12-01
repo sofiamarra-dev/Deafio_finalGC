@@ -1,4 +1,4 @@
-/* Lojinha: o aluno gasta bytes com ninhos, cascas e escudos de sequência.
+/* Lojinha: o aluno gasta bytes com elixires de evolução, ninhos, cascas e escudos de sequência.
    Preço, saldo e requisitos são conferidos no servidor; aqui só mostramos o que ele respondeu. */
 import { el, irPara } from '../util.js';
 import { api } from '../api.js';
@@ -7,10 +7,13 @@ import { layoutApp } from '../componentes/layout.js';
 import { criarOvo, criarCriatura } from '../componentes/ovo.js';
 import { icone } from '../componentes/icones.js';
 import { tocar } from '../componentes/som.js';
+import { abrirModal } from '../componentes/modal.js';
+import { soltarConfete } from '../componentes/confete.js';
+import { criarElixir } from '../componentes/elixir.js';
 import { cartaoJogador } from './trilha.js';
 
 const SECOES = [
-  ['evolucao', 'Evolução da criatura', 'Sua criatura nasce no fim da primeira sala. Aqui ela cresce: forma 2 e forma final.'],
+  ['evolucao', 'Elixires de evolução', 'Sua criatura nasce no fim da primeira sala. Dê um elixir para ela e ela evolui na hora: forma 2 e forma final.'],
   ['escudo', 'Escudo de sequência', 'Pulou um dia? O escudo é gasto sozinho e sua sequência continua.'],
   ['ninho', 'Ninhos', 'Onde o seu ovo fica e, depois que ela nasce, a sua criatura. Aparece na trilha, no perfil e no ranking.'],
   ['casca', 'Cascas', 'O desenho da casca. Depois que a criatura nasce, os pedaços da casca ficam do lado dela.']
@@ -23,19 +26,18 @@ function aparencia(dados, extra = {}) {
 
 const FORMA_DO_ITEM = { 'evolucao-2': 2, 'evolucao-3': 3 };
 
-function nomeDoItem(item, dados) {
-  if (item.categoria !== 'evolucao' || !dados.criatura) return item.nome;
-  return `Evoluir para ${dados.criatura.formas[FORMA_DO_ITEM[item.id] - 1]}`;
+const nomeDoItem = item => item.nome;
+
+/* "Evolui para Pythorn": para quem a criatura vira com esse elixir. */
+function efeitoDoElixir(item, dados) {
+  if (!dados.criatura) return null;
+  return el('p', { className: 'efeito-elixir' }, 'Evolui para ', el('strong', {}, dados.criatura.formas[FORMA_DO_ITEM[item.id] - 1]));
 }
 
 function vitrineDoItem(item, dados) {
   if (item.categoria === 'escudo') return el('div', { className: 'loja-icone' }, icone('escudo', { tamanho: 56 }));
-  if (item.categoria === 'evolucao') {
-    const especie = dados.criatura?.especie;
-    return el('div', { className: 'loja-previa loja-previa-criatura' }, especie
-      ? criarCriatura(especie, { forma: FORMA_DO_ITEM[item.id], rotulo: nomeDoItem(item, dados) })
-      : criarCriatura('exploradora', { silhueta: true, rotulo: 'Criatura que ainda não nasceu' }));
-  }
+  if (item.categoria === 'evolucao')
+    return el('div', { className: 'loja-previa loja-previa-elixir' }, criarElixir(FORMA_DO_ITEM[item.id], { rotulo: item.nome }));
   const previa = { ...dados, equipado: { ...dados.equipado, [item.categoria]: item.id } };
   return el('div', { className: 'loja-previa' }, criarOvo(dados.ovo, aparencia(previa)));
 }
@@ -48,13 +50,14 @@ function botaoDoItem(item, dados, agir) {
       : el('button', { type: 'button', className: 'botao contorno-verde pequeno', onclick: () => agir(() => api.equipar(item.categoria, item.id), `Agora seu ovo usa: ${item.nome}.`) }, 'Usar');
   }
   return el('button', { type: 'button', className: 'botao pequeno', disabled: !item.pode_comprar,
-    onclick: () => agir(() => api.comprar(item.id), `Você comprou: ${nomeDoItem(item, dados)}!`) },
+    onclick: () => agir(() => api.comprar(item.id), `Você comprou: ${nomeDoItem(item, dados)}!`,
+      item.categoria === 'evolucao' ? novo => mostrarEvolucao(dados, novo, FORMA_DO_ITEM[item.id]) : null) },
     icone('moeda', { tamanho: 18 }), `${item.preco}`);
 }
 
 function cartaoItem(item, dados, agir) {
   const situacao = item.equipado ? el('span', { className: 'selo-item selo-uso' }, 'Em uso')
-    : item.possui && item.categoria === 'evolucao' ? el('span', { className: 'selo-item selo-uso' }, 'Evoluiu!')
+    : item.possui && item.categoria === 'evolucao' ? el('span', { className: 'selo-item selo-uso' }, 'Bebeu!')
     : item.possui && item.categoria !== 'escudo' ? el('span', { className: 'selo-item' }, 'Seu')
     : item.motivo ? el('span', { className: 'motivo-item' }, item.motivo) : null;
   return el('li', { className: `item-loja${item.equipado ? ' item-equipado' : ''}${!item.pode_comprar && !item.possui ? ' item-travado' : ''}` },
@@ -62,8 +65,37 @@ function cartaoItem(item, dados, agir) {
     el('div', { className: 'item-texto' },
       el('h3', {}, nomeDoItem(item, dados)),
       el('p', { className: 'texto-2' }, item.descricao),
+      item.categoria === 'evolucao' && !item.possui ? efeitoDoElixir(item, dados) : null,
       situacao),
     botaoDoItem(item, dados, agir));
+}
+
+/* A cena do elixir: o frasco vira em cima da criatura, ela pisca em branco cada vez mais rápido
+   (como nas evoluções dos jogos de monstrinho) e aparece na forma nova. */
+function mostrarEvolucao(antes, depois, forma) {
+  const { especie, formas } = depois.criatura;
+  const de = formas[forma - 2], para = formas[forma - 1];
+  const criatura = el('div', { className: 'evolucao-criatura' }, criarCriatura(especie, { forma: forma - 1, rotulo: de }));
+  const frasco = el('div', { className: 'evolucao-frasco' }, criarElixir(forma));
+  const palco = el('div', { className: 'evolucao-palco' }, criatura, frasco);
+  const titulo = el('p', { className: 'ovo-nome' }, `${de} bebeu o elixir...`);
+  const frase = el('p', { className: 'texto-2' }, 'Tem alguma coisa acontecendo!');
+  const modal = abrirModal({
+    titulo: 'Elixir de evolução',
+    conteudo: el('div', { className: 'evolucao evolucao-elixir' }, palco, titulo, frase),
+    acoes: [el('button', { className: 'botao', type: 'button', onclick: () => modal.fechar() }, 'Continuar')]
+  });
+  tocar('elixir');
+  setTimeout(() => criatura.classList.add('evoluindo'), 1100);
+  setTimeout(() => {
+    criatura.classList.remove('evoluindo');
+    criatura.replaceChildren(criarCriatura(especie, { forma, rotulo: para }));
+    palco.classList.add('evoluiu');
+    titulo.textContent = `${de} evoluiu para ${para}!`;
+    frase.textContent = forma === 3 ? 'Essa é a forma final. Ela chegou ao máximo!' : 'Com o Elixir supremo, ela chega à forma final.';
+    tocar('ovo');
+    soltarConfete(80);
+  }, 3300);
 }
 
 function conteudo(dados, agir, aviso) {
@@ -95,10 +127,12 @@ export async function paginaLoja() {
     const aviso = mensagem ? el('p', { className: `aviso${erro ? ' erro' : ''}`, role: 'status' }, mensagem) : null;
     area.replaceChildren(conteudo(dados, agir, aviso));
   };
-  async function agir(pedido, sucesso) {
+  async function agir(pedido, sucesso, depois = null) {
     area.querySelectorAll('button').forEach(b => { b.disabled = true; });
     try {
+      const antes = dados;
       dados = await pedido();
+      if (depois) depois(dados, antes);
       if (sessao.usuario) Object.assign(sessao.usuario, dados.equipado); // o ovo da trilha já aparece com o item
       if (trilha.criatura) trilha.criatura.forma = dados.forma;
       trilha.jogador.sequencia.escudos = dados.escudos;

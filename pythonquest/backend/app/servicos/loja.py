@@ -1,4 +1,4 @@
-"""A lojinha: o aluno gasta "bytes" com itens para o ovo, escudos de sequência e a evolução da criatura.
+"""A lojinha: o aluno gasta "bytes" com itens para o ovo, escudos de sequência e os elixires que evoluem a criatura.
 
 Bytes ganhos = metade do XP + 15 por conquista. Como o XP só vem na primeira vez que o aluno acerta cada
 exercício, não dá para farmar bytes refazendo exercício. O saldo é recalculado sempre (ganhos - compras).
@@ -22,7 +22,7 @@ class Item:
     id: str
     nome: str
     descricao: str
-    categoria: str  # ninho | casca | escudo | evolucao
+    categoria: str  # ninho | casca | escudo | evolucao (os elixires)
     preco: int
     nivel: int = 1
 
@@ -37,8 +37,10 @@ CATALOGO = [
     Item("casca-binaria", "Casca binária", "A casca coberta de 0 e 1.", "casca", 40, 2),
     Item("casca-estrelas", "Casca estrelada", "Estrelas douradas pela casca.", "casca", 60, 3),
     Item("casca-dourada", "Casca de ouro", "A casca inteira dourada. Rara.", "casca", 150, 5),
-    Item("evolucao-2", "Evolução: forma 2", "Sua criatura cresce, ganha enfeites novos e um nome novo. Precisa que ela já tenha nascido.", "evolucao", 100, 4),
-    Item("evolucao-3", "Evolução: forma final", "A forma final, com aura e tudo. Precisa da forma 2.", "evolucao", 250, 6),
+    # Os elixires mantêm os ids "evolucao-2" e "evolucao-3": quem já tinha comprado a evolução continua evoluído
+    # (a forma da criatura sai dessas compras, veja servicos/criatura.py).
+    Item("evolucao-2", "Elixir de evolução", "Um gole e sua criatura evolui para a forma 2, com nome novo. Precisa que ela já tenha nascido.", "evolucao", 100, 4),
+    Item("evolucao-3", "Elixir supremo", "O elixir mais raro: leva sua criatura à forma final, com aura e tudo. Precisa da forma 2.", "evolucao", 250, 6),
 ]
 ITENS = {i.id: i for i in CATALOGO}
 
