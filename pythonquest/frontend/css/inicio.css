@@ -12,34 +12,10 @@
 .cena-inicio .lutador{position:absolute;z-index:3}
 .cena-inicio .lutador-ele{right:9%;top:20%}
 .cena-inicio .lutador-eu{left:9%;bottom:16%}
-/* Ciclo da cena (3,6 s): o Pythorn toma impulso e estica o chicote de vinhas (36-49%),
-   o Whilodon se enrola numa bola rolando (34-44%), a vinha bate na bola e ela brilha e recua (50%),
-   a vinha volta (56-66%) e o tatu se desenrola (76-82%). */
-.cena-inicio{--ciclo:3.6s}
-.cena-inicio .lutador-eu .lutador-corpo{animation:cena-ataca var(--ciclo) ease-in-out infinite}
-@keyframes cena-ataca{0%,28%,100%{translate:0 0;scale:1 1}36%{translate:-10px 3px;scale:1.12 .88}44%{translate:14px -6px;scale:.92 1.08}58%{translate:0 0;scale:1 1}}
-
-.cena-inicio .lutador-ele .lutador-corpo > svg{transform-origin:50% 92%;animation:cena-enrola var(--ciclo) ease-in-out infinite}
-@keyframes cena-enrola{0%,34%,82%,100%{scale:1;opacity:1}40%,76%{scale:.3;opacity:0}}
-.cena-bola-lugar{position:absolute;left:50%;bottom:3%;width:58%;aspect-ratio:1;translate:-50% 0;pointer-events:none}
-.lutador-corpo .cena-bola{opacity:0;transform-origin:50% 50%;animation:cena-bola var(--ciclo) ease-in-out infinite}
-@keyframes cena-bola{
-  0%,34%,82%,100%{opacity:0;scale:.4;rotate:0deg;translate:0 0}
-  40%{opacity:1;scale:1.1 .9;rotate:-200deg}
-  44%,49%{opacity:1;scale:1;rotate:-360deg;translate:0 0;filter:drop-shadow(0 4px 0 rgba(0,0,0,.45))}
-  51%{translate:10px -3px;scale:.9 1.08;filter:brightness(1.7) drop-shadow(0 0 10px #facc15)}
-  58%,76%{opacity:1;scale:1;rotate:-360deg;translate:0 0;filter:drop-shadow(0 4px 0 rgba(0,0,0,.45))}}
-
-.cena-vinha{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;overflow:visible}
-.vinha-contorno,.vinha,.vinha-luz{fill:none;stroke-linecap:round;stroke-dasharray:100 100;stroke-dashoffset:100;opacity:0;
-  animation:cena-vinha var(--ciclo) cubic-bezier(.5,0,.3,1) infinite}
-.vinha-contorno{stroke:#0e1116;stroke-width:10}
-.vinha{stroke:#3fa34d;stroke-width:6}
-.vinha-luz{stroke:#86efac;stroke-width:2;translate:-1px -1.5px}
-@keyframes cena-vinha{0%,40%{stroke-dashoffset:100;opacity:0}41%{stroke-dashoffset:100;opacity:1}49%,56%{stroke-dashoffset:0;opacity:1}
-  66%{stroke-dashoffset:100;opacity:1}67%,100%{stroke-dashoffset:100;opacity:0}}
-.vinha-faisca{fill:#facc15;stroke:#0e1116;stroke-width:1.5;paint-order:stroke;transform-box:fill-box;transform-origin:center;scale:0;animation:cena-faisca var(--ciclo) ease-out infinite}
-@keyframes cena-faisca{0%,48%,58%,100%{scale:0;rotate:0deg}51%{scale:1.6;rotate:45deg}}
+.cena-inicio .lutador-ele .lutador-corpo{animation:cena-ameaca 2.4s ease-in-out infinite}
+.cena-inicio .lutador-eu .lutador-corpo{animation:cena-ataca 2.4s ease-in-out infinite}
+@keyframes cena-ataca{0%,55%,100%{translate:0 0;scale:1 1}62%{translate:-8px 2px;scale:1.1 .9}72%{translate:70px -40px;scale:.9 1.1}82%{translate:0 0}}
+@keyframes cena-ameaca{0%,70%,100%{translate:0 0;filter:none}74%{translate:8px 0;filter:brightness(3) saturate(0)}78%{translate:-6px 0;filter:none}82%{translate:4px 0}}
 .cena-fala{left:auto;right:12px;bottom:12px;left:12px;font-size:15px}
 .cena-fala code{font-family:var(--fonte-codigo);color:var(--verde-claro)}
 
