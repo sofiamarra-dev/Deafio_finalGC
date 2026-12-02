@@ -81,11 +81,44 @@ if ($LASTEXITCODE -ne 0) { Parar 'Falhou a atualização do banco (alembic).' }
 Passo 'Carregando os módulos e exercícios'
 & $vpy -m app.conteudo.importar
 if ($LASTEXITCODE -ne 0) { Parar 'Falhou a importação dos exercícios.' }
+Passo 'Preparando as contas de teste (aluno@teste.com e professor@teste.com, senha teste1234)'
+& $vpy -m app.contas_teste
+if ($LASTEXITCODE -ne 0) { Aviso 'Não criei as contas de teste (só existem com AMBIENTE=desenvolvimento).' }
 
 if ($SoPreparar) { Passo 'Tudo pronto.'; exit 0 }
 
 # 6. Ligar o servidor
 $endereco = "http://127.0.0.1:$Porta"
+# Fechar a janela pelo X às vezes deixa o servidor antigo ligado escondido, segurando a porta.
+# Se for um servidor deste projeto, desligamos; se for outro programa, avisamos.
+# Detalhe do Windows: o processo que o uvicorn --reload cria herda a porta; se o pai morre, o filho fica órfão
+# segurando a porta, e o Windows continua mostrando o pai (que nem existe mais) como dono.
+function Processos-Do-Servidor($pids) {
+  $todos = @(Get-CimInstance Win32_Process -Filter "Name='python.exe'")
+  $achados = @{}
+  foreach ($id in $pids) {
+    foreach ($p in $todos) {
+      if ($p.ProcessId -eq $id -or $p.ParentProcessId -eq $id -or $p.CommandLine -match "parent_pid=$id\b") { $achados[$p.ProcessId] = $p }
+    }
+    $dono = $todos | Where-Object { $_.ProcessId -eq $id }
+    if ($dono) { $pai = $todos | Where-Object { $_.ProcessId -eq $dono.ParentProcessId -and $_.CommandLine -match 'uvicorn' }; if ($pai) { $achados[$pai.ProcessId] = $pai } }
+  }
+  return @($achados.Values)
+}
+$ocupada = @(Get-NetTCPConnection -LocalPort $Porta -State Listen -ErrorAction SilentlyContinue)
+if ($ocupada.Count -gt 0) {
+  $processos = Processos-Do-Servidor @($ocupada.OwningProcess | Select-Object -Unique)
+  $doProjeto = @($processos | Where-Object { $_.CommandLine -match 'uvicorn|multiprocessing' })
+  $outros = @($ocupada.OwningProcess | Where-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -ne 'python' } })
+  if ($doProjeto.Count -gt 0 -and $outros.Count -eq 0) {
+    Aviso "Tinha um servidor antigo ligado na porta $Porta (a janela foi fechada sem Ctrl+C). Desliguei para ligar o novo."
+    $doProjeto | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    for ($i = 0; $i -lt 10 -and (Get-NetTCPConnection -LocalPort $Porta -State Listen -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 500 }
+  }
+  if (Get-NetTCPConnection -LocalPort $Porta -State Listen -ErrorAction SilentlyContinue) {
+    Parar "A porta $Porta está ocupada por outro programa. Feche-o ou use outra porta: rodar\windows.ps1 -Porta 8080"
+  }
+}
 Passo "Ligando o servidor em $endereco  (para desligar: Ctrl+C)"
 if (-not $SemNavegador) {
   Start-Process powershell -WindowStyle Hidden -ArgumentList '-NoProfile', '-Command', "Start-Sleep 4; Start-Process '$endereco'"

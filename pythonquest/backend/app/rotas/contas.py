@@ -1,11 +1,13 @@
 """Cadastro, login, logout, "quem sou eu" e recuperação de senha."""
 import hmac
+import logging
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import contas_teste
 from app.config import obter_configuracao
 from app.db import obter_sessao
 from app.esquemas.contas import Cadastro, EsqueciSenha, Login, NovaSenha, UsuarioPublico
@@ -14,6 +16,7 @@ from app.servicos import recuperacao, senhas
 from app.servicos.autenticacao import (LimiteDeTentativas, abrir_sessao, exigir_aluno, falhas_login, fechar_sessao,
                                       usuario_atual)
 
+log = logging.getLogger("uvicorn.error")
 rotas = APIRouter(prefix="/api/contas", tags=["contas"])
 # no máximo 3 links por e-mail e 10 por computador a cada 15 minutos (evita encher a caixa de alguém)
 pedidos_por_email = LimiteDeTentativas(maximo=3, janela_s=15 * 60)
@@ -67,14 +70,34 @@ def entrar(dados: Login, request: Request, resposta: Response, sessao: Session =
     email = dados.email.strip().lower()
     chave = f"{request.client.host if request.client else '?'}|{email}"
     if falhas_login.bloqueado(chave):
-        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Muitas tentativas. Espere alguns minutos e tente de novo.")
+        mensagem = "Muitas tentativas. Espere alguns minutos e tente de novo."
+        if obter_configuracao().ambiente == "desenvolvimento":
+            mensagem = "Muitas senhas erradas: este e-mail ficou bloqueado por 15 minutos. Para liberar já, reinicie o servidor."
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, mensagem)
     usuario = sessao.scalar(select(Usuario).where(Usuario.email == email))
     if usuario is None or not senhas.conferir(dados.senha, usuario.senha_hash):
         falhas_login.registrar(chave)
+        motivo = "não existe conta com esse e-mail" if usuario is None else "senha errada"
+        log.info("Login recusado (%s): %s", motivo, email)
+        if obter_configuracao().ambiente == "desenvolvimento":
+            # Em desenvolvimento dizemos o motivo, para facilitar os testes. Em produção a mensagem é a mesma
+            # nos dois casos, para ninguém descobrir pelo site quais e-mails têm conta.
+            if usuario is None:
+                raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Não existe conta com esse e-mail neste servidor. "
+                                    "Cada computador tem o seu banco: crie a conta aqui ou use uma conta de teste.")
+            raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Senha errada. Use \"Esqueci minha senha\" (o link aparece "
+                                "no terminal do servidor) ou: python -m app.trocar_senha " + email)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "E-mail ou senha incorretos.")
     falhas_login.zerar(chave)
     abrir_sessao(sessao, usuario, resposta)
     return publico(sessao, usuario)
+
+
+@rotas.get("/teste")
+def contas_de_teste(sessao: Session = Depends(obter_sessao)) -> list[dict]:
+    """Contas de teste (python -m app.contas_teste) para a tela de Entrar mostrar os botões. Só em desenvolvimento:
+    em produção a lista é sempre vazia."""
+    return contas_teste.contas_disponiveis(sessao)
 
 
 @rotas.post("/sair", status_code=status.HTTP_204_NO_CONTENT)

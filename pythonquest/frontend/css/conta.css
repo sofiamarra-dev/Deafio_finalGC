@@ -38,5 +38,23 @@
 
 /* Esqueci minha senha */
 .link-esqueci{align-self:flex-end;margin-top:-8px;font-size:14px}
+
+/* Campo de senha: botão "Mostrar" dentro da caixa e aviso de Caps Lock */
+.senha-caixa{position:relative;display:flex}
+.senha-caixa input{flex:1;min-width:0;padding-right:96px}
+.senha-mostrar{position:absolute;right:6px;top:50%;transform:translateY(-50%);font:700 13px var(--fonte-texto);color:var(--verde-claro);
+  background:transparent;border:0;border-radius:8px;padding:8px 10px;cursor:pointer}
+.senha-mostrar:hover{background:var(--verde-fundo)}
+.senha-mostrar:focus-visible{outline:2px solid var(--verde);outline-offset:1px}
+.campo .aviso-caps{color:var(--aviso);font-weight:600}
+
+/* Contas de teste (só em desenvolvimento) */
+.contas-teste{margin-bottom:20px;padding:12px 14px;border:2px dashed var(--borda);border-radius:12px;display:flex;flex-direction:column;gap:10px}
+.contas-teste p{margin:0}
+.contas-teste-titulo{font-weight:700;font-size:14px}
+.contas-teste-titulo small{font-weight:400;color:var(--texto-2)}
+.contas-teste-botoes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.contas-teste-dados{font-size:13px;color:var(--texto-2);overflow-wrap:anywhere}
+@media (max-width:420px){.contas-teste-botoes{grid-template-columns:1fr}}
 .link-enviado{display:flex;flex-direction:column;gap:10px}
 .link-enviado p{margin:0}
