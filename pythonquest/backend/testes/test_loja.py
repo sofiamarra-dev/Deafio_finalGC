@@ -93,11 +93,3 @@ def test_compras_simultaneas_nao_deixam_saldo_negativo(aluno):
         [f.join() for f in fios]
         assert sorted(resultados) == [200, 409, 409, 409, 409]
         assert aluno.get("/api/loja").json()["saldo"] == 10
-
-
-def test_batalha_recusa_algarismo_estranho_sem_quebrar():
-    from app.servicos.batalha import BatalhaRecusada, conferir
-    from types import SimpleNamespace
-    import pytest
-    with pytest.raises(BatalhaRecusada):
-        conferir(None, SimpleNamespace(tipo="multipla_escolha", id="x"), "²")

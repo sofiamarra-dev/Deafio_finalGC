@@ -54,3 +54,13 @@ def aluno(cliente):
     resposta = cliente.post("/api/contas/cadastro", json={"nome": "Bia", "email": "bia@x.com", "senha": "12345678"})
     assert resposta.status_code == 201, resposta.text
     return cliente
+
+
+@pytest.fixture(autouse=True)
+def relogio_da_batalha(monkeypatch):
+    """A batalha do treinador usa um relógio que os testes podem adiantar (testes.relogio.atual.andar)."""
+    from app.servicos import batalha
+    from testes import relogio
+    relogio.atual = relogio.Relogio()
+    monkeypatch.setattr(batalha, "agora", lambda: relogio.atual())
+    return relogio.atual

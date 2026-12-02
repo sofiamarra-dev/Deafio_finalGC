@@ -32,11 +32,11 @@
 .porta-trancada + .balao-no{background:var(--superficie-2);color:var(--texto);box-shadow:0 5px 0 var(--cinza-botao-lado)}
 
 /* O ovo personagem */
-.avatar-ovo{position:absolute;left:0;top:0;width:88px;z-index:5;pointer-events:none;will-change:transform}
+.avatar-ovo{position:absolute;left:0;top:0;width:64px;z-index:5;pointer-events:none;will-change:transform}
 .avatar-corpo{animation:avatar-pula 1.4s ease-in-out infinite}
-.avatar-ovo svg{display:block;width:88px;height:auto;filter:drop-shadow(0 3px 0 rgba(0,0,0,.45))}
+.avatar-ovo svg{display:block;width:64px;height:auto;filter:drop-shadow(0 3px 0 rgba(0,0,0,.45))}
 .avatar-andando .avatar-corpo{animation:avatar-ginga .19s ease-in-out infinite alternate}
-@media (max-width:640px){.avatar-ovo,.avatar-ovo svg{width:76px}}
+@media (max-width:640px){.avatar-ovo,.avatar-ovo svg{width:56px}}
 .avatar-ovo:has(svg.criatura),.avatar-ovo svg.criatura{width:112px}
 @media (max-width:640px){.avatar-ovo:has(svg.criatura),.avatar-ovo svg.criatura{width:96px}}
 /* As formas 1 e 2 ocupam só o meio do quadro do desenho: zoom a partir dos pés, para encher o espaço */
@@ -48,7 +48,7 @@ svg.criatura .criatura-casca{transform-box:view-box;transform-origin:0 0;
   transform:translate(48px,92px) scale(var(--desfaz,1)) translate(-48px,-92px) translate(0,-1px) scale(1.5)}
 @keyframes avatar-pula{0%,60%,100%{transform:translateY(0)}75%{transform:translateY(-6px)}}
 @keyframes avatar-ginga{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
-.passo-com-ovo{padding-top:54px}
+.passo-com-ovo{padding-top:40px}
 :has(> .avatar-ovo svg.criatura) .passo-com-ovo{padding-top:84px} /* a criatura é mais alta que o ovo */
 
 .faixa-modulo{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 20px;border-radius:16px;
@@ -174,6 +174,8 @@ svg.criatura .criatura-casca{transform-box:view-box;transform-origin:0 0;
 /* Cenário pintado de cada sala (js/componentes/cenario.js): a pintura fica atrás, as partículas por cima */
 .sala-cenario{background:#0b0d0f;border-color:#0b0d0f;overflow:hidden;box-shadow:0 6px 0 #0b0d0f}
 .sala.sala-cenario > *:not(.sala-pintura):not(.sala-ar){position:relative;z-index:2}
+/* A lista com um balão aberto passa por cima do rótulo de nível e das listas que vêm depois */
+.sala.sala-cenario > .caminho:has(.passo-aberto),.caminho:has(.passo-aberto){position:relative;z-index:20}
 .sala-pintura,.sala-ar{position:absolute;inset:0;pointer-events:none}
 .sala-pintura{z-index:0}
 .sala-ar{z-index:1;overflow:hidden}

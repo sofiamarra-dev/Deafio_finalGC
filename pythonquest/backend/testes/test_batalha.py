@@ -1,12 +1,7 @@
-from app.servicos.batalha import BYTES_PRIMEIRA_VITORIA, VANTAGEM
-from testes.test_trilha_e_permissoes import OBRIGATORIOS_MODULO_1, _resolver, _resposta_certa_da_batalha, _vencer_batalha
+from app.servicos.batalha import BYTES_PRIMEIRA_VITORIA, PAUSA_SEGUNDOS, VANTAGEM, tempo_do_treinador_ms
+from testes.test_trilha_e_permissoes import OBRIGATORIOS_MODULO_1, _linha_da_batalha, _resolver, _vencer_batalha
 
 ANTES_DO_FINAL = OBRIGATORIOS_MODULO_1[:-1]
-
-
-def _opcao_errada(pergunta):
-    certa = _resposta_certa_da_batalha(pergunta)
-    return next(o["id"] for o in pergunta["opcoes"] if o["id"] != certa)
 
 
 def test_ciclo_de_tipos_fecha():
@@ -47,9 +42,33 @@ def test_errar_tira_vida_e_pode_perder(aluno):
     assert aluno.post("/api/batalha/fundamentos/iniciar").json()["batalha"]["id"] == dados["batalha"]["id"]
     vida = dados["batalha"]["vida_aluno"]
     while dados["batalha"]["estado"] == "andamento":
-        dados = aluno.post("/api/batalha/fundamentos/responder",
-                           json={"resposta": _opcao_errada(dados["batalha"]["pergunta"])}).json()
-        assert dados["evento"]["acertou"] is False and dados["evento"]["explicacao"]
+        linha = _linha_da_batalha(aluno, "fundamentos")
+        dados = aluno.post("/api/batalha/fundamentos/responder", json={"resposta": linha + "x"}).json()
+        assert dados["evento"]["acertou"] is False and dados["evento"]["linha"] == linha
     assert dados["batalha"]["estado"] == "perdida" and dados["batalha"]["vida_aluno"] == 0 < vida
     assert aluno.post("/api/batalha/fundamentos/responder", json={"resposta": "1"}).status_code == 409
     assert aluno.get("/api/exercicios/fundamentos-a2").status_code == 403
+
+
+def test_contagem_colar_e_ser_mais_lento_que_o_treinador(aluno, relogio_da_batalha):
+    for exercicio_id in ANTES_DO_FINAL:
+        _resolver(aluno, exercicio_id)
+    dados = aluno.post("/api/batalha/fundamentos/iniciar").json()
+    pergunta = dados["batalha"]["pergunta"]
+    assert pergunta["codigo"] is None and pergunta["comeca_em_ms"] > 0  # contagem 3, 2, 1: a linha ainda não aparece
+    assert aluno.post("/api/batalha/fundamentos/responder", json={"resposta": "x"}).status_code == 422
+    relogio_da_batalha.andar(PAUSA_SEGUNDOS)
+    pergunta = aluno.get("/api/batalha/fundamentos").json()["batalha"]["pergunta"]
+    linha = pergunta["codigo"]
+    assert pergunta["tempo_treinador_ms"] == tempo_do_treinador_ms(linha, 1)
+    colou = aluno.post("/api/batalha/fundamentos/responder", json={"resposta": linha})
+    assert colou.status_code == 422 and "colar" in colou.json()["detail"]
+    # digitou certinho, mas depois do treinador: quem ataca é o treinador
+    relogio_da_batalha.andar(pergunta["tempo_treinador_ms"] / 1000 + 1)
+    ev = aluno.post("/api/batalha/fundamentos/responder", json={"resposta": linha}).json()["evento"]
+    assert ev["digitou_certo"] and not ev["acertou"] and ev["ms"] > ev["tempo_treinador_ms"]
+
+
+def test_treinador_digita_mais_rapido_nas_salas_avancadas():
+    linha = 'print("Olá, mundo!")'
+    assert tempo_do_treinador_ms(linha, 1) > tempo_do_treinador_ms(linha, 3) > tempo_do_treinador_ms(linha, 6)

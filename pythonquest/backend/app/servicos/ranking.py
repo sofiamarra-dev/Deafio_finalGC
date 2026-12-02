@@ -49,7 +49,7 @@ def ranking(sessao: Session, aluno_id: int, escopo: str) -> dict:
     # quem ainda não ganhou XP (no período) não enche o ranking; só a própria pessoa se vê mesmo com 0
     linhas = [l for l in linhas if l.xp > 0 or l.Usuario.id == aluno_id]
     linhas.sort(key=lambda l: (-l.xp, l.Usuario.id))
-    from app.servicos.criatura import forma_da_criatura  # aqui dentro: criatura.py importa jogador.py
+    from app.servicos.criatura import forma_da_criatura, raridade_da_criatura  # aqui dentro: criatura.py importa jogador.py
     from app.servicos.progressao import estagio_do_ovo
 
     def linha(posicao, l):
@@ -59,6 +59,7 @@ def ranking(sessao: Session, aluno_id: int, escopo: str) -> dict:
                 "xp": int(l.xp), "nivel": nivel_de(int(total)), "ovo": estagio_do_ovo(sessao, l.Usuario.id),
                 "especie": l.Usuario.criatura,
                 "forma": forma_da_criatura(sessao, l.Usuario.id) if l.Usuario.criatura else 1,
+                "raridade": raridade_da_criatura(sessao, l.Usuario.id)["id"] if l.Usuario.criatura else None,
                 "eu": l.Usuario.id == aluno_id}
 
     todas = [linha(i, l) for i, l in enumerate(linhas, start=1)]

@@ -94,7 +94,7 @@ function tira(pai, arquivo, classe, animada) {
 }
 
 /* virado: true espelha o bicho para olhar para a direita (o do aluno, na batalha). */
-export function criarCriatura(especie, { silhueta = false, comCasca = false, corMancha = '#00b312', estiloCasca = null, rotulo, forma: nivelForma = 1, virado = false } = {}) {
+export function criarCriatura(especie, { silhueta = false, comCasca = false, corMancha = '#00b312', estiloCasca = null, rotulo, forma: nivelForma = 1, virado = false, raridade = null } = {}) {
   const criatura = CRIATURAS[especie] || CRIATURAS.exploradora;
   const nivel = Math.min(Math.max(nivelForma, 1), 3);
   const [arquivo, pe, de, ate] = criatura.arte[Math.min(nivel, criatura.arte.length) - 1];
@@ -106,6 +106,7 @@ export function criarCriatura(especie, { silhueta = false, comCasca = false, cor
   svg.style.imageRendering = 'pixelated';
   svg.classList.add('criatura', 'criatura-pixel', `criatura-forma-${nivel}`);
   if (silhueta) svg.classList.add('silhueta');
+  else if (raridade === 'raro' || raridade === 'epico') svg.classList.add(`raridade-${raridade}`); // brilho de rara/épica
 
   no('ellipse', { cx: LADO / 2, cy: PE, rx: Math.min(((ate - de) / 2) * escala * 0.8, 44), ry: 3.5, fill: PRETO, opacity: 0.3 }, svg);
 

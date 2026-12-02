@@ -50,7 +50,7 @@ function criarNo(exercicio, indice, { atual, posicao, total, modulo }) {
   } else if (exercicio.estado === 'batalha') {
     balao.append(
       el('p', { className: 'balao-titulo' }, 'Batalha contra o treinador'),
-      el('p', { className: 'balao-texto' }, `Desafio final da ${modulo.arena}: vença o treinador respondendo perguntas da sala. Vencer abre a porta.`),
+      el('p', { className: 'balao-texto' }, `Desafio final da ${modulo.arena}: vença o treinador numa corrida de digitação. Vencer abre a porta.`),
       el('a', { className: 'botao largo', href: '#batalha/' + encodeURIComponent(modulo.id) }, 'Batalhar'));
   } else if (exercicio.desafio_final) {
     balao.append(
@@ -267,7 +267,7 @@ function colunaDireita(dados) {
     cartaoJogador(dados.jogador),
     el('section', { className: 'cartao cartao-ovo' },
       el('h2', {}, 'Seu ovo'),
-      el('div', { className: 'ovo-palco' }, criarOvo(ovo.estagio, { cor: sessao.usuario?.avatar, ninho: sessao.usuario?.ninho, casca: sessao.usuario?.casca, especie: dados.criatura.especie, forma: dados.criatura.forma })),
+      el('div', { className: 'ovo-palco' }, criarOvo(ovo.estagio, { cor: sessao.usuario?.avatar, ninho: sessao.usuario?.ninho, casca: sessao.usuario?.casca, especie: dados.criatura.especie, forma: dados.criatura.forma, raridade: dados.criatura.raridade?.id })),
       el('p', { className: 'ovo-nome' }, ESTAGIOS[Math.min(ovo.estagio, ESTAGIOS.length - 1)].nome),
       el('p', { className: 'ovo-frase' }, ESTAGIOS[Math.min(ovo.estagio, ESTAGIOS.length - 1)].frase),
       el('a', { className: 'ovo-criatura', href: '#perfil' }, fraseDaCriatura(dados.criatura)),

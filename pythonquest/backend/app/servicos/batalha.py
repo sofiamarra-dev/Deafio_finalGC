@@ -1,13 +1,15 @@
 """Batalha contra o treinador no fim de cada sala.
 
-Cada turno é uma pergunta rápida tirada da própria sala (múltipla escolha, quiz de conceitos e completar a lacuna).
-Acertou: a sua criatura ataca. Errou: o treinador ataca. A batalha É o desafio final da sala:
+Corrida de digitação: cada turno mostra uma linha de Python tirada das soluções da própria sala, depois de uma
+contagem (3, 2, 1, Já!). O treinador também "digita" a linha, num tempo que aparece numa barra (tempo_do_treinador_ms,
+mais curto nas salas mais avançadas). Digitou a linha igualzinho ANTES do treinador: a sua criatura ataca.
+Errou a linha ou foi mais devagar: o treinador ataca. A batalha É o desafio final da sala:
 zerou a vida do treinador, o desafio final fica concluído (com XP) e a porta para a próxima sala abre.
-Tudo é conferido aqui no servidor.
+Tudo é conferido aqui no servidor, com o relógio do servidor.
 
 Bônus de dano:
 - tipo: cada tipo leva vantagem sobre outro (VANTAGEM), +25%;
-- rapidez: respondeu em até RAPIDO_SEGUNDOS, golpe crítico +50%;
+- relâmpago: terminou em até FRACAO_RELAMPAGO do tempo do treinador, golpe crítico +50%;
 - habilidade da criatura (uma por espécie, veja HABILIDADES)."""
 import random
 from datetime import timedelta
@@ -15,15 +17,24 @@ from datetime import timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.modelos import Alternativa, Batalha, Envio, Exercicio, Modulo, ProgressoExercicio, Usuario
+from app.modelos import Batalha, Envio, Exercicio, Modulo, ProgressoExercicio, Usuario
 from app.modelos.tempo import agora
-from app.servicos.criatura import ESPECIES, forma_da_criatura
+from app.servicos.criatura import ESPECIES, forma_da_criatura, raridade_da_criatura
 from app.servicos.jogador import calcular_xp, sequencia
 from app.servicos.progressao import exercicios_concluidos, registrar_conclusao_do_modulo
 
-RAPIDO_SEGUNDOS = 12
 BYTES_PRIMEIRA_VITORIA = 20
-TIPOS_DE_PERGUNTA = ("multipla_escolha", "conceito", "completar")
+PAUSA_SEGUNDOS = 4                       # entre um turno e outro: a tela mostra o golpe e conta 3, 2, 1
+FRACAO_RELAMPAGO = 0.6                   # terminou em até 60% do tempo do treinador: golpe crítico
+MS_MINIMO_POR_CARACTERE = 40             # mais rápido que isso ninguém digita: foi colado, não vale
+LINHA_MINIMA, LINHA_MAXIMA = 10, 48      # tamanho das linhas tiradas das soluções
+LINHA_LONGA = 25                         # a partir daqui a linha conta como "longa" (habilidade da exploradora)
+LINHAS_BASICAS = [
+    'print("Olá, mundo!")', 'nome = input("Seu nome: ")', 'idade = int(input())', 'print(nome, "tem", idade, "anos")',
+    'total = preco * quantidade', 'media = (nota1 + nota2) / 2', 'if idade >= 18:', 'elif nota >= 5:',
+    'print("Aprovado")', 'if n % 2 == 0:', 'resto = valor % 50', 'print(f"Total: {total}")',
+    'if x > 0 and x < 10:', 'pontos = pontos + 10', 'print(a + b)', 'altura = float(input())',
+]
 
 # Cada tipo vence o próximo da lista, e o último vence o primeiro:
 # a eletricidade conduz na água, a água apaga o fogo, o fogo queima a planta,
@@ -34,7 +45,7 @@ VANTAGEM = {t: CICLO[(i + 1) % len(CICLO)] for i, t in enumerate(CICLO)}
 HABILIDADES = {
     "certeira": "Assert Certeiro: a partir do 2º acerto seguido, todo golpe é crítico.",
     "persistente": "While True: o primeiro erro da batalha não tira vida.",
-    "exploradora": "import antigravity: +30% de dano nas perguntas de completar código.",
+    "exploradora": "import antigravity: +30% de dano nas linhas longas.",
     "independente": "Função Anônima: +20% de dano em todos os golpes.",
     "constante": "Yield Diário: +5% de dano por dia seguido de estudo (até +30%).",
 }
@@ -94,24 +105,60 @@ def bytes_das_batalhas(sessao: Session, aluno_id: int) -> int:
 
 
 def batalha_em_andamento(sessao: Session, aluno_id: int, modulo_id: str) -> Batalha | None:
-    return sessao.scalar(select(Batalha).where(Batalha.aluno_id == aluno_id, Batalha.modulo_id == modulo_id,
-                                               Batalha.estado == "andamento").order_by(Batalha.id.desc()).limit(1))
+    batalha = sessao.scalar(select(Batalha).where(Batalha.aluno_id == aluno_id, Batalha.modulo_id == modulo_id,
+                                                  Batalha.estado == "andamento").order_by(Batalha.id.desc()).limit(1))
+    if batalha and (not batalha.perguntas or sessao.get(Exercicio, batalha.perguntas[0]) is not None):
+        # batalha do tempo das perguntas de múltipla escolha (guardava ids de exercícios): começa de novo
+        batalha.estado = "cancelada"
+        sessao.flush()
+        return None
+    return batalha
 
 
-def _sortear_perguntas(sessao: Session, modulo_id: str) -> list[str]:
-    ids = [e.id for e in _exercicios_da_sala(sessao, modulo_id) if e.tipo in TIPOS_DE_PERGUNTA]
-    if not ids:
-        raise BatalhaRecusada("Esta sala ainda não tem perguntas para a batalha.")
-    random.shuffle(ids)
-    return ids
+def digitou_igual(resposta: str, linha: str) -> bool:
+    """Igual à linha, sem contar espaços repetidos ou nas pontas (maiúsculas, aspas e símbolos contam)."""
+    return " ".join(resposta.split()) == " ".join(linha.split())
+
+
+def linhas_das_solucoes(sessao: Session, exercicio_ids) -> list[str]:
+    """Linhas de código das soluções destes exercícios, sem repetir, sem comentários e de tamanho bom para digitar."""
+    linhas = []
+    for solucao in sessao.scalars(select(Exercicio.solucao).where(Exercicio.id.in_(list(exercicio_ids)))):
+        for linha in (solucao or "").splitlines():
+            linha = linha.strip()
+            if LINHA_MINIMA <= len(linha) <= LINHA_MAXIMA and not linha.startswith("#") and linha not in linhas:
+                linhas.append(linha)
+    return linhas
+
+
+def completar_com_basicas(linhas: list[str], quantidade: int) -> list[str]:
+    linhas = list(linhas)
+    random.shuffle(linhas)
+    basicas = [l for l in LINHAS_BASICAS if l not in linhas]
+    random.shuffle(basicas)
+    return (linhas + basicas)[:quantidade]
+
+
+def _sortear_linhas(sessao: Session, modulo_id: str) -> list[str]:
+    linhas = linhas_das_solucoes(sessao, [e.id for e in _exercicios_da_sala(sessao, modulo_id)])
+    return completar_com_basicas(linhas, max(len(linhas), 12))
+
+
+def tempo_do_treinador_ms(linha: str, ordem_da_sala: int) -> int:
+    """Quanto o treinador leva para digitar a linha: 1,5 s para começar e mais um tanto por letra,
+    de 480 ms por letra na Sala 1 até 280 ms na Sala 6 (nunca menos que 250 ms)."""
+    por_letra = max(250, 480 - 40 * (ordem_da_sala - 1))
+    return 1500 + len(linha) * por_letra
 
 
 def ficha_da_criatura(sessao: Session, aluno: Usuario) -> dict:
     forma = forma_da_criatura(sessao, aluno.id)
     especie = ESPECIES[aluno.criatura]
+    raridade = raridade_da_criatura(sessao, aluno.id)
     return {"especie": aluno.criatura, "forma": forma, "nome": especie["formas"][forma - 1], "tipo": especie["tipo"],
-            "habilidade": especie["habilidade"], "efeito": HABILIDADES[aluno.criatura],
-            "vida": 100 + 15 * (forma - 1), "dano": 26 + 6 * (forma - 1)}
+            "habilidade": especie["habilidade"], "efeito": HABILIDADES[aluno.criatura], "raridade": raridade["id"],
+            "nome_raridade": raridade["nome"],
+            "vida": round((100 + 15 * (forma - 1)) * (1 + raridade["bonus_vida"])), "dano": 26 + 6 * (forma - 1)}
 
 
 def iniciar(sessao: Session, aluno: Usuario, modulo: Modulo) -> Batalha:
@@ -121,58 +168,50 @@ def iniciar(sessao: Session, aluno: Usuario, modulo: Modulo) -> Batalha:
     if andamento:
         return andamento
     meu, treinador = ficha_da_criatura(sessao, aluno), treinador_da_sala(modulo)
-    batalha = Batalha(aluno_id=aluno.id, modulo_id=modulo.id, perguntas=_sortear_perguntas(sessao, modulo.id),
+    batalha = Batalha(aluno_id=aluno.id, modulo_id=modulo.id, perguntas=_sortear_linhas(sessao, modulo.id),
                       vida_aluno=meu["vida"], vida_maxima_aluno=meu["vida"],
-                      vida_treinador=treinador["vida"], vida_maxima_treinador=treinador["vida"], pergunta_desde=agora())
+                      vida_treinador=treinador["vida"], vida_maxima_treinador=treinador["vida"],
+                      pergunta_desde=agora() + timedelta(seconds=PAUSA_SEGUNDOS))  # contagem antes da 1ª linha
     sessao.add(batalha)
     sessao.flush()
     return batalha
 
 
-def _exercicio_atual(sessao: Session, batalha: Batalha) -> Exercicio:
-    ids = batalha.perguntas
-    return sessao.get(Exercicio, ids[batalha.indice % len(ids)])
+def _linha_atual(batalha: Batalha) -> str:
+    return batalha.perguntas[batalha.indice % len(batalha.perguntas)]
 
 
-def montar_pergunta(sessao: Session, ex: Exercicio, semente: str) -> dict:
-    """Monta a pergunta como múltipla escolha. No completar, as opções são os blocos da lacuna.
-    Também usada nos duelos da Arena."""
-    if ex.tipo == "completar":
-        opcoes = list(ex.blocos)
-        random.Random(semente).shuffle(opcoes)
-        return {"tipo": "completar", "titulo": ex.titulo, "enunciado": "Qual opção completa a lacuna ___?",
-                "codigo": ex.codigo_inicial, "opcoes": [{"id": o, "texto": o} for o in opcoes]}
-    alternativas = sessao.scalars(select(Alternativa).where(Alternativa.exercicio_id == ex.id).order_by(Alternativa.ordem))
-    return {"tipo": "escolha", "titulo": ex.titulo, "enunciado": ex.enunciado, "codigo": "",
-            "opcoes": [{"id": str(a.id), "texto": a.texto} for a in alternativas]}
+def _ms(delta: timedelta) -> int:
+    return int(delta / timedelta(milliseconds=1))
 
 
 def pergunta_atual(sessao: Session, batalha: Batalha) -> dict | None:
+    """A linha só aparece depois da contagem; antes disso a tela recebe só quanto falta para começar."""
     if batalha.estado != "andamento":
         return None
-    return montar_pergunta(sessao, _exercicio_atual(sessao, batalha), f"{batalha.id}-{batalha.indice}")
-
-
-def conferir(sessao: Session, ex: Exercicio, resposta: str) -> tuple[bool, str]:
-    if ex.tipo == "completar":
-        certo = resposta.strip() == ex.solucao.strip()
-        return certo, ex.explicacao
-    alternativa = sessao.scalar(select(Alternativa).where(Alternativa.exercicio_id == ex.id, Alternativa.id == int(resposta))) \
-        if resposta.isascii() and resposta.isdigit() else None
-    if alternativa is None:
-        raise BatalhaRecusada("Escolha uma das opções.")
-    return alternativa.correta, alternativa.explicacao
+    modulo = sessao.get(Modulo, batalha.modulo_id)
+    linha = _linha_atual(batalha)
+    falta = _ms(batalha.pergunta_desde - agora())
+    return {"tipo": "digitar", "comeca_em_ms": max(0, falta), "codigo": None if falta > 0 else linha,
+            "tempo_treinador_ms": tempo_do_treinador_ms(linha, modulo.ordem),
+            "passou_ms": max(0, -falta)}
 
 
 def responder(sessao: Session, aluno: Usuario, batalha: Batalha, resposta: str) -> dict:
     if batalha.estado != "andamento":
         raise BatalhaRecusada("Esta batalha já terminou.")
+    if agora() < batalha.pergunta_desde:
+        raise BatalhaRecusada("A linha ainda não apareceu.")
     modulo = sessao.get(Modulo, batalha.modulo_id)
     meu, treinador = ficha_da_criatura(sessao, aluno), treinador_da_sala(modulo)
-    ex = _exercicio_atual(sessao, batalha)
-    acertou, explicacao = conferir(sessao, ex, resposta)
-    rapido = agora() - batalha.pergunta_desde <= timedelta(seconds=RAPIDO_SEGUNDOS)
-    evento = {"acertou": acertou, "explicacao": explicacao, "dano_causado": 0, "dano_recebido": 0,
+    linha = _linha_atual(batalha)
+    ms, tempo_treinador = _ms(agora() - batalha.pergunta_desde), tempo_do_treinador_ms(linha, modulo.ordem)
+    digitou_certo = digitou_igual(resposta, linha)
+    if digitou_certo and ms < len(linha) * MS_MINIMO_POR_CARACTERE:
+        raise BatalhaRecusada("Rápido demais! Digite a linha, sem colar.")
+    acertou = digitou_certo and ms <= tempo_treinador  # quem digita mais rápido ataca
+    evento = {"acertou": acertou, "digitou_certo": digitou_certo, "linha": linha, "ms": ms,
+              "tempo_treinador_ms": tempo_treinador, "explicacao": "", "dano_causado": 0, "dano_recebido": 0,
               "critico": False, "vantagem": False, "habilidade": None}
     if acertou:
         batalha.acertos_seguidos += 1
@@ -180,13 +219,14 @@ def responder(sessao: Session, aluno: Usuario, batalha: Batalha, resposta: str) 
         if VANTAGEM.get(meu["tipo"]) == treinador["tipo"]:
             fator *= 1.25
             evento["vantagem"] = True
-        critico = rapido or (especie == "certeira" and batalha.acertos_seguidos >= 2)
+        relampago = ms <= tempo_treinador * FRACAO_RELAMPAGO
+        critico = relampago or (especie == "certeira" and batalha.acertos_seguidos >= 2)
         if critico:
             fator *= 1.5
             evento["critico"] = True
         if especie == "certeira" and batalha.acertos_seguidos >= 2:
             evento["habilidade"] = meu["habilidade"]
-        if especie == "exploradora" and ex.tipo == "completar":
+        if especie == "exploradora" and len(linha) >= LINHA_LONGA:
             fator *= 1.3
             evento["habilidade"] = meu["habilidade"]
         if especie == "independente":
@@ -212,7 +252,7 @@ def responder(sessao: Session, aluno: Usuario, batalha: Batalha, resposta: str) 
             batalha.vida_aluno = max(0, batalha.vida_aluno - dano)
             evento["dano_recebido"] = dano
     batalha.indice += 1
-    batalha.pergunta_desde = agora()
+    batalha.pergunta_desde = agora() + timedelta(seconds=PAUSA_SEGUNDOS)
     evento["vitoria"] = None
     if batalha.vida_treinador == 0:
         batalha.estado = "vencida"
@@ -269,7 +309,7 @@ def situacao(sessao: Session, aluno: Usuario, modulo: Modulo, batalha: Batalha |
             "id": batalha.id, "estado": batalha.estado, "turno": batalha.indice + 1,
             "vida_aluno": batalha.vida_aluno, "vida_maxima_aluno": batalha.vida_maxima_aluno,
             "vida_treinador": batalha.vida_treinador, "vida_maxima_treinador": batalha.vida_maxima_treinador,
-            "pergunta": pergunta_atual(sessao, batalha), "rapido_segundos": RAPIDO_SEGUNDOS,
+            "pergunta": pergunta_atual(sessao, batalha), "fracao_relampago": FRACAO_RELAMPAGO,
         }
     return dados
 

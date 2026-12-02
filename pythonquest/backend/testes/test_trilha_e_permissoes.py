@@ -69,25 +69,23 @@ def _resolver(cliente, exercicio_id, dados=None):
     return r.json()
 
 
-def _resposta_certa_da_batalha(pergunta):
-    """Acha a opção certa da pergunta da batalha pelo conteúdo (YAML)."""
-    from app.conteudo.leitor import ler_modulos
-    for m in ler_modulos():
-        for e in m["exercicios"]:
-            if e["titulo"] != pergunta["titulo"]:
-                continue
-            if pergunta["tipo"] == "completar":
-                return e["solucao"].strip()
-            certa = next(a["texto"] for a in e["alternativas"] if a.get("correta"))
-            return next(o["id"] for o in pergunta["opcoes"] if o["texto"] == certa)
-    raise AssertionError(pergunta)
+DIGITANDO = 2.0  # segundos que o teste "leva" para digitar a linha: mais que colar, menos que o treinador
+
+
+def _linha_da_batalha(cliente, modulo_id):
+    """Passa a contagem 3, 2, 1 e devolve a linha que apareceu para digitar."""
+    from app.servicos.batalha import PAUSA_SEGUNDOS
+    from testes import relogio
+    relogio.atual.andar(PAUSA_SEGUNDOS + DIGITANDO)
+    pergunta = cliente.get(f"/api/batalha/{modulo_id}").json()["batalha"]["pergunta"]
+    assert pergunta["tipo"] == "digitar" and pergunta["codigo"]
+    return pergunta["codigo"]
 
 
 def _vencer_batalha(cliente, modulo_id):
     dados = cliente.post(f"/api/batalha/{modulo_id}/iniciar").json()
     while dados["batalha"]["estado"] == "andamento":
-        resposta = _resposta_certa_da_batalha(dados["batalha"]["pergunta"])
-        r = cliente.post(f"/api/batalha/{modulo_id}/responder", json={"resposta": resposta})
+        r = cliente.post(f"/api/batalha/{modulo_id}/responder", json={"resposta": _linha_da_batalha(cliente, modulo_id)})
         assert r.status_code == 200, r.text
         dados = r.json()
         assert dados["evento"]["acertou"]

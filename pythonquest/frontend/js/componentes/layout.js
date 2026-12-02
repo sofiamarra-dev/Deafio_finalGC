@@ -45,6 +45,8 @@ export function layoutApp(conteudo, { ativo = 'trilha', lateral = null } = {}) {
     sessao.usuario?.papel === 'aluno' ? [
       el('a', { className: 'menu-item', href: '#arena', 'aria-current': ativo === 'arena' ? 'page' : null },
         icone('espadas'), el('span', {}, 'Arena')),
+      el('a', { className: 'menu-item', href: '#extras', 'aria-current': ativo === 'extras' ? 'page' : null },
+        icone('livro'), el('span', {}, 'Extras')),
       el('a', { className: 'menu-item', href: '#ranking', 'aria-current': ativo === 'ranking' ? 'page' : null },
         icone('trofeu'), el('span', {}, 'Ranking')),
       el('a', { className: 'menu-item', href: '#evolucao', 'aria-current': ativo === 'evolucao' ? 'page' : null },

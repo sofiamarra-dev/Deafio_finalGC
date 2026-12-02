@@ -78,11 +78,14 @@ Seis tipos de exercício:
 |---|---|---|---|
 | Assertinho | Acerta de primeira | Água | Assert Certeiro: golpes críticos a partir do 2º acerto seguido |
 | Whilinho | Persiste depois de errar | Fogo | While True: o primeiro erro não tira vida |
-| Pytinho | Faz os desafios extras | Planta | import antigravity: +30% de dano em "completar código" |
+| Pytinho | Faz os desafios extras | Planta | import antigravity: +30% de dano nas linhas longas |
 | Lambdinha | Resolve sem dica | Sombra | Função Anônima: +20% de dano |
 | Yieldo | Estuda todo dia | Elétrico | Yield Diário: +5% de dano por dia seguido (até +30%) |
 
 - Cada criatura tem 3 formas, com nomes do Python (por exemplo, Pytinho → Pythorn → Pythondra).
+- **Raridade**: a criatura nasce **comum**, fica **rara** com 7 dias de estudo e **épica** com 21 (dias diferentes
+  com pelo menos um acerto; recarregar a página não conta). Rara brilha azul e tem +5% de vida; épica brilha
+  dourado e roxo e tem +10% de vida. O perfil mostra quantos dias faltam.
 - A arte é do pacote **MyPixelWorld #01**, de Scarloxy, que permite uso comercial. As criaturas têm animação
   de parado e de ataque.
 
@@ -93,10 +96,12 @@ Seis tipos de exercício:
 - A loja **não vende XP, dica nem resposta**, então o ranking continua medindo estudo.
 
 ### Batalha contra o treinador
-- É o desafio final de cada sala. Cada turno é uma pergunta rápida da própria sala.
-- Se o aluno acerta, a criatura dele ataca; se erra, o treinador ataca.
-- Bônus de dano: vantagem de tipo (+25%), resposta rápida em até 12 s (crítico, +50%) e a habilidade
-  da criatura. Os tipos formam um ciclo: Elétrico → Água → Fogo → Planta → Sombra → Elétrico.
+- É o desafio final de cada sala, numa **corrida de digitação**: depois de 3, 2, 1, Já!, aparece uma linha de
+  código tirada das soluções da própria sala.
+- O treinador também "digita" (uma barra mostra o tempo dele, mais curto nas salas avançadas). Terminou a linha
+  igualzinho antes dele: a criatura do aluno ataca. Errou ou foi mais devagar: o treinador ataca. Colar não vale.
+- Bônus de dano: vantagem de tipo (+25%), golpe relâmpago ao terminar em até 60% do tempo do treinador
+  (+50%) e a habilidade da criatura. Os tipos formam um ciclo: Elétrico → Água → Fogo → Planta → Sombra → Elétrico.
 - Vencer conclui a sala, dá XP e abre a porta para a próxima. A primeira vitória ainda dá bytes.
 - Arenas com cenário pintado. O bicho do aluno aparece de frente, virado para o inimigo e animado.
 
@@ -104,7 +109,8 @@ Seis tipos de exercício:
 - Duelos ao vivo entre alunos da mesma turma que estão online.
 - Um desafia e o outro aceita ou recusa.
 - É uma corrida de digitação: depois de uma contagem (3, 2, 1, Já!), os dois recebem a mesma linha de código Python,
-  tirada das soluções de exercícios que ambos já fizeram. Quem digita a linha igualzinho ataca.
+  tirada das soluções de exercícios que ambos já fizeram. Só quem digita a linha igualzinho **primeiro** ataca,
+  e a rodada fecha na hora.
 - Quanto mais rápido, mais dano: de ×1,5 logo no começo até ×0,75 no fim do tempo. Muito rápido vira golpe relâmpago.
   Colar não funciona. São até 15 rodadas de 20 s cada.
 
@@ -121,6 +127,13 @@ Seis tipos de exercício:
 - **Painel da turma**: erros mais comuns, assuntos com mais dificuldade, atividade e alunos sem estudar
   há 7 dias ou mais.
 - **Ovo coletivo da turma**, que evolui com o estudo de todos.
+- **Atividades extras**: no painel, o professor importa um **PDF** ou um **JSON** para uma das turmas dele. Só os
+  alunos daquela turma veem, na aba "Extras".
+  - O PDF vira um material para leitura (o aluno também abre o PDF original). Questões de múltipla escolha no
+    formato "1) pergunta / a) ... / Resposta: b" viram questões corrigidas automaticamente.
+  - O JSON aceita material, múltipla escolha e programa (código corrigido pelos casos de teste). O painel
+    mostra um exemplo pronto.
+  - As extras não mudam a trilha. O professor vê quantos alunos fizeram cada uma e pode apagar.
 
 ---
 

@@ -1,6 +1,6 @@
 /* Batalha contra o treinador da sala (#batalha/<sala>).
    A batalha é o desafio final de cada sala. Vida, dano e respostas vêm do servidor; aqui só desenhamos e animamos. */
-import { el, irPara, textoRico } from '../util.js';
+import { el, irPara } from '../util.js';
 import { api } from '../api.js';
 import { layoutApp } from '../componentes/layout.js';
 import { criarCriatura, animarAtaque } from '../componentes/criaturas.js';
@@ -33,9 +33,9 @@ export function barraDeVida(rotulo) {
   };
 }
 
-export function lutador(lado, { nome, sub, especie, forma }) {
+export function lutador(lado, { nome, sub, especie, forma, raridade = null }) {
   const vida = barraDeVida(`Vida de ${nome}`);
-  const corpo = el('div', { className: 'lutador-corpo' }, criarCriatura(especie, { forma, rotulo: nome, virado: lado === 'eu' }));
+  const corpo = el('div', { className: 'lutador-corpo' }, criarCriatura(especie, { forma, rotulo: nome, virado: lado === 'eu', raridade }));
   const caixa = el('div', { className: `lutador lutador-${lado}` },
     el('div', { className: 'lutador-placa' }, el('p', { className: 'lutador-nome' }, nome), el('p', { className: 'lutador-sub' }, sub), vida.caixa),
     el('div', { className: 'lutador-palco' }, corpo, el('div', { className: 'lutador-sombra' })));
@@ -60,10 +60,11 @@ async function paginaDaBatalha(moduloId) {
       [el('a', { className: 'botao', href: '#trilha' }, 'Voltar para a trilha')]);
   }
 
-  const eu = lutador('eu', { nome: s.criatura.nome, sub: `Você · ${s.criatura.tipo}`, especie: s.criatura.especie, forma: s.criatura.forma });
+  const eu = lutador('eu', { nome: s.criatura.nome, sub: `Você · ${s.criatura.tipo}${s.criatura.raridade !== 'comum' ? ' · ' + s.criatura.nome_raridade : ''}`, especie: s.criatura.especie, forma: s.criatura.forma, raridade: s.criatura.raridade });
   const ele = lutador('ele', { nome: t.criatura, sub: `${t.nome} · ${t.tipo}`, especie: t.especie, forma: t.forma });
   const fala = el('p', { className: 'batalha-fala', 'aria-live': 'polite' });
-  const arena = el('section', { className: 'batalha-arena' }, ele.caixa, eu.caixa, fala);
+  const contagem = el('div', { className: 'contagem', 'aria-live': 'assertive', hidden: true });
+  const arena = el('section', { className: 'batalha-arena' }, ele.caixa, eu.caixa, fala, contagem);
   vestirBatalha(arena, s.modulo.ordem);
   const painel = el('section', { className: 'batalha-painel', 'aria-live': 'polite' });
   const tela = el('div', { className: 'tela-batalha' },
@@ -74,7 +75,7 @@ async function paginaDaBatalha(moduloId) {
         el('span', { className: 'etiqueta' }, t.arena))),
     el('main', { className: 'batalha-corpo' }, arena, painel));
 
-  let ocupado = false, cronometro = null;
+  let ocupado = false, cronometro = null, turnoMostrado = -1;
 
   function mostrarVidas(b) {
     eu.vida.mudar(b.vida_aluno, b.vida_maxima_aluno);
@@ -94,8 +95,9 @@ async function paginaDaBatalha(moduloId) {
     painel.replaceChildren(el('div', { className: 'cartao batalha-regras' },
       el('h2', {}, `${t.arena}: desafio final`),
       el('ul', {},
-        el('li', {}, 'Cada turno é uma pergunta desta sala. Acertou: sua criatura ataca. Errou: o treinador ataca.'),
-        el('li', {}, `Respondeu em até ${s.rapido_segundos || 12} segundos: golpe crítico (+50%).`),
+        el('li', {}, 'Corrida de digitação! Depois de 3, 2, 1 aparece uma linha de código desta sala.'),
+        el('li', {}, `Digite a linha igualzinho antes de ${t.nome} terminar (a barra mostra o tempo dele): sua criatura ataca. Errou ou foi mais devagar: o treinador ataca.`),
+        el('li', {}, 'Terminou bem antes dele: golpe relâmpago (+50%). Colar não vale.'),
         el('li', {}, `Seu tipo é ${s.criatura.tipo}; o de ${t.criatura} é ${t.tipo}. Quem tem vantagem de tipo bate 25% mais forte.`),
         el('li', {}, `Habilidade de ${s.criatura.nome}: ${s.criatura.efeito}`),
         el('li', {}, s.ja_venceu ? 'Você já venceu aqui. A revanche é para treinar.' : 'Vencer conclui a sala, dá XP e abre a porta.')),
@@ -115,29 +117,88 @@ async function paginaDaBatalha(moduloId) {
     turno();
   }
 
-  function turno() {
+  /* Contagem 3, 2, 1, Já! antes de cada linha. A linha só vem do servidor quando a contagem acaba. */
+  async function turno() {
     const b = s.batalha;
+    if (!b || b.estado !== 'andamento') return;
     mostrarVidas(b);
-    const p = b.pergunta;
-    falar(`Turno ${b.turno}. Vai, ${s.criatura.nome}!`);
-    const limite = (b.rapido_segundos || 12) * 1000;
-    const relogio = el('i');
-    const opcoes = el('div', { className: 'opcoes-batalha' }, p.opcoes.map((o, i) =>
-      el('button', { type: 'button', className: 'opcao-batalha', onclick: e => responder(o.id, e.currentTarget) },
-        el('span', { className: 'alternativa-tecla' }, String(i + 1)),
-        p.tipo === 'completar' ? el('code', {}, o.texto) : el('span', {}, o.texto))));
-    painel.replaceChildren(el('div', { className: 'cartao batalha-pergunta' },
-      el('div', { className: 'relogio-rapido', title: 'Responda antes da barra acabar para um golpe crítico' }, relogio),
-      el('p', { className: 'faixa-rotulo' }, p.titulo),
-      textoRico(p.enunciado),
-      p.codigo ? el('pre', { className: 'codigo-bloco' }, el('code', {}, p.codigo.replace(/\n$/, ''))) : null,
-      opcoes));
+    const id = b.turno;
+    turnoMostrado = id;
+    painel.replaceChildren(el('div', { className: 'cartao batalha-pergunta digitar' },
+      el('p', { className: 'faixa-rotulo' }, `Turno ${b.turno}`),
+      el('p', { className: 'texto-2' }, 'Prepare os dedos… a linha aparece já já.')));
+    falar(`Turno ${b.turno}. Prepare-se, ${s.criatura.nome}!`);
+    let falta = b.pergunta.comeca_em_ms;
+    const fimDaContagem = Date.now() + falta;
+    while (falta > 0 && tela.isConnected && turnoMostrado === id) {
+      const n = String(Math.ceil(falta / 1000));
+      if (contagem.hidden || contagem.textContent !== n) {
+        contagem.hidden = false;
+        contagem.textContent = n;
+        animar(contagem, 'contagem-pula', 500);
+        tocar('tique');
+      }
+      await new Promise(ok => setTimeout(ok, Math.min(falta, 100)));
+      falta = fimDaContagem - Date.now();
+    }
+    if (!tela.isConnected || turnoMostrado !== id) return;
+    let pergunta = b.pergunta.codigo ? b.pergunta : null;
+    for (let i = 0; !pergunta && i < 20; i++) {
+      try { s = await api.batalha(moduloId); } catch { /* sem conexão por um instante */ }
+      if (s.batalha?.pergunta?.codigo) pergunta = s.batalha.pergunta;
+      else await new Promise(ok => setTimeout(ok, 150));
+    }
+    if (!contagem.hidden) {
+      contagem.textContent = 'Já!';
+      animar(contagem, 'contagem-pula', 500);
+      tocar('ja');
+      setTimeout(() => { contagem.hidden = true; }, 500);
+    }
+    if (pergunta) mostrarLinha(pergunta);
+  }
+
+  /* A linha aparece pintada letra por letra (verde = certa, vermelha = errada); a barra é o treinador digitando. */
+  function mostrarLinha(p) {
+    const linha = p.codigo;
+    const letras = [...linha].map(c => el('span', { className: 'letra-falta' }, c));
+    const campo = el('input', { type: 'text', className: 'digitar-campo', autocomplete: 'off', autocapitalize: 'off',
+      spellcheck: false, 'aria-label': 'Digite a linha aqui', enterkeyhint: 'send' });
+    const barra = el('i');
+    const aviso = el('p', { className: 'duelo-status' });
+    let enviado = false;
+    const enviar = () => {
+      if (enviado) return;
+      enviado = true; campo.disabled = true;
+      responder(campo.value, campo, () => { enviado = false; });
+    };
+    campo.addEventListener('paste', e => e.preventDefault());
+    campo.addEventListener('drop', e => e.preventDefault());
+    campo.addEventListener('keydown', e => { if (e.key === 'Enter' && campo.value.trim()) { e.preventDefault(); enviar(); } });
+    campo.addEventListener('input', () => {
+      const v = campo.value;
+      letras.forEach((l, i) => { l.className = i >= v.length ? 'letra-falta' : v[i] === linha[i] ? 'letra-ok' : 'letra-erro'; });
+      campo.classList.toggle('digitar-com-erro', [...v].some((c, i) => c !== linha[i]));
+      if (v === linha) enviar(); // terminou certinho: manda na hora
+    });
+    painel.replaceChildren(el('div', { className: 'cartao batalha-pergunta digitar' },
+      el('p', { className: 'faixa-rotulo' }, 'Digite a linha igualzinho'),
+      el('pre', { className: 'digitar-alvo', 'aria-label': 'Linha para digitar: ' + linha }, el('code', {}, letras)),
+      campo,
+      el('div', { className: 'treinador-digitando' },
+        el('span', {}, `${t.nome} digitando…`),
+        el('div', { className: 'barra-treinador', title: `Termine antes de ${t.nome}` }, barra)),
+      el('p', { className: 'jogador-legenda' }, 'Maiúsculas, aspas e símbolos contam. Enter envia.'),
+      aviso));
     animar(painel.firstChild, 'pergunta-entra', 450);
-    relogio.style.transitionDuration = limite + 'ms';
-    requestAnimationFrame(() => requestAnimationFrame(() => { relogio.style.width = '0%'; }));
+    falar('Já! Digite rápido!');
+    const resta = Math.max(0, p.tempo_treinador_ms - (p.passou_ms || 0));
+    barra.style.width = `${100 * (p.passou_ms || 0) / p.tempo_treinador_ms}%`;
+    barra.style.transitionDuration = resta + 'ms';
+    requestAnimationFrame(() => requestAnimationFrame(() => { barra.style.width = '100%'; }));
     clearTimeout(cronometro);
-    cronometro = setTimeout(() => relogio.parentElement?.classList.add('acabou'), limite);
-    opcoes.querySelector('button')?.focus({ preventScroll: true });
+    // o treinador terminou: manda o que tiver digitado (o servidor decide quem ataca)
+    cronometro = setTimeout(() => { if (!enviado && campo.isConnected) enviar(); }, resta + 250);
+    campo.focus({ preventScroll: true });
   }
 
   async function golpe(atacante, alvo, dano, { critico, recebido }) {
@@ -153,43 +214,50 @@ async function paginaDaBatalha(moduloId) {
     tremerTela(critico || recebido);
   }
 
-  async function responder(resposta, botao) {
+  async function responder(resposta, campo, liberar) {
     if (ocupado) return;
     ocupado = true;
-    clearTimeout(cronometro);
-    painel.querySelectorAll('.opcao-batalha').forEach(b => { b.disabled = true; });
     let r;
     try { r = await api.responderBatalha(moduloId, resposta); } catch (erro) {
       ocupado = false;
-      painel.querySelectorAll('.opcao-batalha').forEach(b => { b.disabled = false; });
-      painel.append(el('p', { className: 'aviso erro' }, erro.message));
+      const aviso = painel.querySelector('.duelo-status');
+      if (aviso) aviso.textContent = erro.message;
+      if (/colar|Rápido demais/.test(erro.message)) { campo.value = ''; campo.dispatchEvent(new Event('input')); }
+      campo.disabled = false; liberar(); campo.focus();
       return;
     }
+    clearTimeout(cronometro);
+    const barra = painel.querySelector('.barra-treinador i');
+    if (barra) barra.style.width = getComputedStyle(barra).width; // congela a barra onde o treinador estava
     const ev = r.evento;
-    botao.classList.add(ev.acertou ? 'opcao-certa' : 'opcao-errada');
+    const seg = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
     if (ev.acertou) {
-      const extras = [ev.critico && 'CRÍTICO!', ev.vantagem && 'Vantagem de tipo!', ev.habilidade && ev.habilidade].filter(Boolean);
-      falar(`${s.criatura.nome} acertou! ${extras.join(' ')}`, ev.critico ? 'fala-critico' : '');
+      const extras = [ev.critico && 'RELÂMPAGO!', ev.vantagem && 'Vantagem de tipo!', ev.habilidade && ev.habilidade].filter(Boolean);
+      falar(`Você digitou em ${seg(ev.ms)}, antes de ${t.nome}! ${extras.join(' ')}`, ev.critico ? 'fala-critico' : '');
       await golpe(eu, ele, ev.dano_causado, { critico: ev.critico });
-    } else if (ev.dano_recebido) {
-      falar(`Errou! ${t.criatura} contra-ataca.`, 'fala-erro');
-      await golpe(ele, eu, ev.dano_recebido, { recebido: true });
     } else {
-      falar(`Errou, mas ${s.criatura.habilidade} segurou o golpe!`, 'fala-critico');
-      animar(eu.corpo, 'defendeu', 600);
-      numeroFlutuante(eu.caixa.querySelector('.lutador-palco'), 'Defendeu!', 'critico texto-pequeno');
+      const motivo = !ev.digitou_certo ? (resposta.trim() ? 'A linha saiu diferente' : 'O tempo acabou')
+        : `${t.nome} foi mais rápido (${seg(ev.tempo_treinador_ms)})`;
+      if (ev.dano_recebido) {
+        falar(`${motivo}! ${t.criatura} ataca.`, 'fala-erro');
+        await golpe(ele, eu, ev.dano_recebido, { recebido: true });
+      } else {
+        falar(`${motivo}, mas ${s.criatura.habilidade} segurou o golpe!`, 'fala-critico');
+        animar(eu.corpo, 'defendeu', 600);
+        numeroFlutuante(eu.caixa.querySelector('.lutador-palco'), 'Defendeu!', 'critico texto-pequeno');
+      }
     }
+    painel.append(el('div', { className: `batalha-retorno ${ev.acertou ? 'retorno-certo' : 'retorno-errado'}` },
+      el('p', {}, 'A linha era: ', el('code', {}, ev.linha)),
+      el('p', { className: 'jogador-legenda' },
+        `Você: ${ev.digitou_certo ? seg(ev.ms) : 'linha diferente'} · ${t.nome}: ${seg(ev.tempo_treinador_ms)}`)));
     s = { ...s, ...r };
     mostrarVidas(r.batalha);
     await esperar(650);
     ocupado = false;
     if (r.batalha.estado === 'vencida') return vitoria(ev);
     if (r.batalha.estado === 'perdida') return derrota(ev);
-    if (ev.acertou && !ev.explicacao) return turno();
-    painel.append(el('div', { className: `batalha-retorno ${ev.acertou ? 'retorno-certo' : 'retorno-errado'}` },
-      ev.explicacao ? el('p', {}, ev.explicacao) : null,
-      el('button', { type: 'button', className: `botao ${ev.acertou ? '' : 'perigo'}`, onclick: turno }, 'Próximo turno')));
-    painel.querySelector('.batalha-retorno .botao').focus({ preventScroll: true });
+    turno();
   }
 
   async function vitoria(ev) {
@@ -218,8 +286,7 @@ async function paginaDaBatalha(moduloId) {
     falar(`${s.criatura.nome} precisa descansar. ${t.nome} venceu desta vez.`, 'fala-erro');
     painel.replaceChildren(el('div', { className: 'cartao batalha-fim' },
       el('h2', {}, 'Não foi dessa vez'),
-      ev.explicacao ? el('p', {}, ev.explicacao) : null,
-      el('p', { className: 'texto-2' }, 'Revise os exercícios da sala (as dicas e os conceitos ajudam) e tente de novo. Pode lutar quantas vezes quiser.'),
+      el('p', { className: 'texto-2' }, 'Treine digitando os códigos da sala e tente de novo. Pode lutar quantas vezes quiser.'),
       el('div', { className: 'licao-acoes' },
         el('a', { className: 'botao secundario', href: '#trilha' }, 'Revisar na trilha'),
         el('button', { type: 'button', className: 'botao', onclick: e => {
@@ -230,12 +297,6 @@ async function paginaDaBatalha(moduloId) {
 
   if (s.batalha && s.batalha.estado === 'andamento') turno();
   else telaInicial();
-  document.addEventListener('keydown', function teclas(e) {
-    if (!tela.isConnected) { document.removeEventListener('keydown', teclas); return; }
-    const n = Number(e.key);
-    const botoes = painel.querySelectorAll('.opcao-batalha:not(:disabled)');
-    if (n >= 1 && n <= botoes.length) botoes[n - 1].click();
-  });
   return tela;
 }
 

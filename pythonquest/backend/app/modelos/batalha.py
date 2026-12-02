@@ -14,7 +14,7 @@ class Batalha(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     aluno_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), index=True)
     modulo_id: Mapped[str] = mapped_column(ForeignKey("modulos.id"))
-    perguntas: Mapped[list] = mapped_column(JSON, default=list)  # ids dos exercícios sorteados, na ordem
+    perguntas: Mapped[list] = mapped_column(JSON, default=list)  # linhas de código para digitar, na ordem
     indice: Mapped[int] = mapped_column(default=0)              # pergunta atual
     vida_aluno: Mapped[int]
     vida_maxima_aluno: Mapped[int]
@@ -22,6 +22,6 @@ class Batalha(Base):
     vida_maxima_treinador: Mapped[int]
     acertos_seguidos: Mapped[int] = mapped_column(default=0)
     erros: Mapped[int] = mapped_column(default=0)
-    estado: Mapped[str] = mapped_column(String(12), default="andamento")  # andamento | vencida | perdida
-    pergunta_desde: Mapped[datetime] = mapped_column(default=agora)        # para saber se respondeu rápido
+    estado: Mapped[str] = mapped_column(String(12), default="andamento")  # andamento | vencida | perdida | cancelada
+    pergunta_desde: Mapped[datetime] = mapped_column(default=agora)        # quando a linha aparece (depois da contagem)
     criado_em: Mapped[datetime] = mapped_column(default=agora)

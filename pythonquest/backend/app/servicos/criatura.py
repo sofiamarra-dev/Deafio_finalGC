@@ -9,7 +9,11 @@ Cinco traços, cada um de 0 a 100, calculados a partir do que está gravado (env
 
 Enquanto o ovo não eclode, a criatura "em formação" é a do traço mais forte e pode mudar.
 Quando o ovo eclode (primeira sala concluída), a espécie fica gravada para sempre.
-Depois ela evolui na lojinha: forma 1 (nasceu), forma 2 e forma final, cada uma com um nome."""
+Depois ela evolui na lojinha: forma 1 (nasceu), forma 2 e forma final, cada uma com um nome.
+
+Raridade: a criatura nasce comum e fica rara e depois épica conforme os DIAS diferentes em que o aluno estudou
+(dias com pelo menos um acerto; recarregar a página não conta). Veja RARIDADES. Rara e épica ganham brilho e um
+pouco mais de vida na batalha."""
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -30,6 +34,8 @@ ESPECIES = {
                   "frase": "Entrega um pouquinho por vez, como o yield. Um pouco por dia, sem pular nenhum."},
 }
 ORDEM = list(ESPECIES)  # desempate: a ordem acima
+# (id, nome, dias de estudo para chegar, bônus de vida)
+RARIDADES = [("comum", "Comum", 0, 0.0), ("raro", "Rara", 7, 0.05), ("epico", "Épica", 21, 0.10)]
 MINIMO_EXERCICIOS = 3
 ESTAGIO_ECLOSAO = 6  # ovo da turma: estágio em que ele eclode
 SALAS_PARA_CHOCAR = 1  # ovo do aluno: choca ao concluir a primeira sala
@@ -73,6 +79,21 @@ def forma_da_criatura(sessao: Session, aluno_id: int) -> int:
     return 3 if "evolucao-3" in feitas else 2 if "evolucao-2" in feitas else 1
 
 
+def dias_de_estudo(sessao: Session, aluno_id: int) -> int:
+    return len({dia_local(m) for m in sessao.scalars(select(Envio.criado_em).where(Envio.aluno_id == aluno_id, Envio.correto))})
+
+
+def raridade_por_dias(dias: int) -> dict:
+    atual = max((r for r in RARIDADES if dias >= r[2]), key=lambda r: r[2])
+    proxima = next((r for r in RARIDADES if r[2] > dias), None)
+    return {"id": atual[0], "nome": atual[1], "bonus_vida": atual[3], "dias": dias,
+            "proxima": proxima[1] if proxima else None, "faltam_dias": proxima[2] - dias if proxima else 0}
+
+
+def raridade_da_criatura(sessao: Session, aluno_id: int) -> dict:
+    return raridade_por_dias(dias_de_estudo(sessao, aluno_id))
+
+
 def criatura_do_aluno(sessao: Session, aluno: Usuario) -> dict:
     dados = tracos(sessao, aluno.id)
     estagio = sessao.scalar(select(func.count()).select_from(ProgressoModulo).where(ProgressoModulo.aluno_id == aluno.id)) or 0
@@ -89,6 +110,7 @@ def criatura_do_aluno(sessao: Session, aluno: Usuario) -> dict:
     if info:
         info["nome"] = info["formas"][forma - 1]
     return {"situacao": situacao, "especie": especie, "forma": forma, **info,
+            "raridade": raridade_da_criatura(sessao, aluno.id) if situacao == "nasceu" else None,
             "tracos": [{"id": t, "nome": ESPECIES[t]["traco"], "valor": dados["valores"][t]} for t in ORDEM],
             "estagio": estagio, "minimo": MINIMO_EXERCICIOS, "feitos": dados["feitos"]}
 

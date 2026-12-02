@@ -93,12 +93,12 @@ export { CRIATURAS, criarCriatura, nomeDaCriatura } from './criaturas.js';
 import { criarCriatura } from './criaturas.js';
 
 /* ninho e casca: ids dos itens equipados na lojinha (ou null). */
-export function criarOvo(estagio = 0, { animar = true, cor = 'verde', especie = null, ninho = null, casca = null, forma = 1 } = {}) {
+export function criarOvo(estagio = 0, { animar = true, cor = 'verde', especie = null, ninho = null, casca = null, forma = 1, raridade = null } = {}) {
   estagio = Math.max(0, Math.min(estagio, ESTAGIOS.length - 1));
   if (estagio >= 6) {
     // eclodiu: a criatura de corpo inteiro, em pé entre os pedaços da casca
     const criatura = criarCriatura(especie || 'exploradora', { comCasca: forma === 1 || Boolean(casca), estiloCasca: casca,
-      corMancha: CORES_OVO[cor] || COR.mancha, forma });
+      corMancha: CORES_OVO[cor] || COR.mancha, forma, raridade });
     if (NINHOS[ninho]) {
       // a criatura fica em pé no ninho: o ninho em pixel art, embaixo dos pés
       const base = document.createElementNS(SVG, 'svg');

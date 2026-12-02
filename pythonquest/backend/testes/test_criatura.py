@@ -39,3 +39,11 @@ def test_ovo_da_turma_racha_com_a_media_de_salas(cliente, fabrica):
         _resolver(caio, exercicio_id)
     ovo = caio.get("/api/ranking?escopo=turma").json()["ovos_turma"][0]
     assert ovo["estagio"] == 1 and ovo["especie"] == "certeira"
+
+
+def test_raridade_sobe_com_os_dias_de_estudo():
+    from app.servicos.criatura import raridade_por_dias
+    assert raridade_por_dias(0)["id"] == "comum" and raridade_por_dias(6)["faltam_dias"] == 1
+    assert raridade_por_dias(7)["id"] == "raro" and raridade_por_dias(7)["proxima"] == "Épica"
+    assert raridade_por_dias(21)["id"] == "epico" and raridade_por_dias(40)["proxima"] is None
+    assert raridade_por_dias(21)["bonus_vida"] > raridade_por_dias(7)["bonus_vida"] > raridade_por_dias(0)["bonus_vida"] == 0

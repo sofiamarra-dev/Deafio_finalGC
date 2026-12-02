@@ -54,7 +54,7 @@ function cartaoColega(c, dados, agir) {
   const podeDesafiar = !motivo && dados.criatura && !dados.enviado && !dados.duelo_em_andamento;
   return el('li', { className: `colega${c.online ? ' colega-online' : ''}` },
     el('div', { className: 'colega-retrato' }, c.criatura
-      ? criarCriatura(c.criatura.especie, { forma: c.criatura.forma, rotulo: c.criatura.nome })
+      ? criarCriatura(c.criatura.especie, { forma: c.criatura.forma, rotulo: c.criatura.nome, raridade: c.criatura.raridade })
       : criarCriatura('exploradora', { silhueta: true, rotulo: 'Criatura que ainda não nasceu' })),
     el('div', { className: 'colega-info' },
       el('p', { className: 'colega-nome' }, el('span', { className: 'ponto-online', 'aria-hidden': 'true' }), c.nome),
@@ -94,9 +94,9 @@ function paginaSaguao() {
     corpo.replaceChildren(...[
       el('h1', {}, 'Arena'),
       el('p', { className: 'texto-2' }, 'Corrida de digitação ao vivo com os colegas da turma: depois de 3, 2, 1, aparece a mesma linha de código ',
-        'para os dois. Quem digita certinho ataca, e quanto mais rápido, mais forte o golpe. A batalha contra os treinadores fica na trilha.'),
+        'para os dois. Quem digitar certinho primeiro ataca, e quanto mais rápido, mais forte o golpe. A batalha contra os treinadores fica na trilha.'),
       el('div', { className: 'arena-placar' },
-        d.criatura ? el('div', { className: 'arena-eu' }, criarCriatura(d.criatura.especie, { forma: d.criatura.forma, rotulo: d.criatura.nome }),
+        d.criatura ? el('div', { className: 'arena-eu' }, criarCriatura(d.criatura.especie, { forma: d.criatura.forma, rotulo: d.criatura.nome, raridade: d.criatura.raridade }),
           el('div', {}, el('p', { className: 'colega-nome' }, d.criatura.nome), el('p', { className: 'jogador-legenda' }, `Tipo ${d.criatura.tipo}`))) : null,
         el('p', {}, el('b', {}, `${p.vitorias}`), ' vitórias · ', el('b', {}, `${p.derrotas}`), ' derrotas · ', el('b', {}, `${p.empates}`), ' empates')),
       erro,
@@ -143,8 +143,8 @@ function paginaDuelo(id) {
   }
 
   function montar(d) {
-    eu = lutador('eu', { nome: d.eu.criatura.nome, sub: `${d.eu.nome} (você) · ${d.eu.criatura.tipo}`, especie: d.eu.criatura.especie, forma: d.eu.criatura.forma });
-    rival = lutador('ele', { nome: d.rival.criatura.nome, sub: `${d.rival.nome} · ${d.rival.criatura.tipo}`, especie: d.rival.criatura.especie, forma: d.rival.criatura.forma });
+    eu = lutador('eu', { nome: d.eu.criatura.nome, sub: `${d.eu.nome} (você) · ${d.eu.criatura.tipo}`, especie: d.eu.criatura.especie, forma: d.eu.criatura.forma, raridade: d.eu.criatura.raridade });
+    rival = lutador('ele', { nome: d.rival.criatura.nome, sub: `${d.rival.nome} · ${d.rival.criatura.tipo}`, especie: d.rival.criatura.especie, forma: d.rival.criatura.forma, raridade: d.rival.criatura.raridade });
     fala = el('p', { className: 'batalha-fala', 'aria-live': 'polite' });
     contagem = el('div', { className: 'contagem', 'aria-live': 'assertive', hidden: true });
     arena = el('section', { className: 'batalha-arena' }, rival.caixa, eu.caixa, fala, contagem);
@@ -202,8 +202,8 @@ function paginaDuelo(id) {
     animando = true;
     const meu = r.eu, dele = r.rival;
     const frase = meu.correta && meu.critico ? `Relâmpago! Você digitou em ${(meu.ms / 1000).toFixed(1)} s!`
-      : meu.correta && dele.correta && dele.ms < meu.ms ? `Os dois digitaram certo, mas ${d.rival.nome} foi mais rápido.`
-      : meu.correta ? 'Você digitou certo!'
+      : meu.correta && !meu.venceu ? `${d.rival.nome} terminou primeiro e atacou.`
+      : meu.correta ? 'Você terminou primeiro e atacou!'
       : dele.correta ? `${d.rival.nome} digitou certo${meu.respondeu ? ' e a sua linha saiu diferente' : ' e o seu tempo acabou'}.`
       : meu.respondeu ? 'Ninguém digitou a linha certinha.' : 'O tempo acabou e ninguém digitou a linha.';
     falar(frase, meu.correta && meu.critico ? 'fala-critico' : !meu.correta && dele.correta ? 'fala-erro' : '');
@@ -214,8 +214,7 @@ function paginaDuelo(id) {
       el('p', { className: 'jogador-legenda' }, tempoDe('Você', meu), ' · ', tempoDe(d.rival.nome, dele))));
     animar(painel.firstChild, 'pergunta-entra', 450);
     // quem acertou primeiro bate primeiro
-    const golpes = [[meu, eu, rival, false], [dele, rival, eu, true]].filter(g => g[0].correta)
-      .sort((a, b) => a[0].ms - b[0].ms);
+    const golpes = [[meu, eu, rival, false], [dele, rival, eu, true]].filter(g => g[0].dano > 0); // só o mais rápido bate
     for (const [j, atacante, alvo, recebido] of golpes) await golpe(atacante, alvo, j, recebido);
     vidas(d);
     animando = false;
@@ -223,6 +222,7 @@ function paginaDuelo(id) {
 
   function tempoDe(quem, j) {
     if (!j.respondeu) return `${quem}: não terminou`;
+    if (j.correta && !j.venceu) return `${quem}: ${(j.ms / 1000).toFixed(1)} s, chegou depois`;
     return j.correta ? `${quem}: ${(j.ms / 1000).toFixed(1)} s, golpe ×${String(j.velocidade).replace('.', ',')}`
       : `${quem}: linha diferente`;
   }
@@ -256,7 +256,7 @@ function paginaDuelo(id) {
       el('div', { className: 'relogio-rapido relogio-duelo' }, relogio),
       el('p', { className: 'faixa-rotulo' }, 'Digite a linha igualzinho'),
       alvo, campo,
-      el('p', { className: 'jogador-legenda' }, 'Quanto mais rápido, mais forte o golpe. Maiúsculas, aspas e símbolos contam. Enter envia.'),
+      el('p', { className: 'jogador-legenda' }, 'Quem terminar certo primeiro ataca. Maiúsculas, aspas e símbolos contam. Enter envia.'),
       status));
     animar(painel.firstChild, 'pergunta-entra', 450);
     falar(`Rodada ${d.rodada + 1}! Digite rápido!`);
