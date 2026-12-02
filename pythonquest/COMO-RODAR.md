@@ -12,15 +12,36 @@ Passo a passo para Windows (por exemplo, no PC da faculdade). Leva uns 10 minuto
 2. **Docker Desktop** é opcional (https://www.docker.com/products/docker-desktop/). Sem ele, o projeto usa o corretor local.
 3. **Baixe o projeto** igual ao passo 2 abaixo (no Mac, o Git já vem com as "ferramentas de linha de comando":
    se o Terminal pedir para instalá-las, aceite).
-4. **Rode:** abra a pasta `pythonquest` no Finder e dê **dois cliques em `rodar.command`**. Ele faz tudo o que o
-   `rodar.bat` faz no Windows (ambiente virtual, dependências, `.env` com código de professor, banco, exercícios)
-   e abre **http://127.0.0.1:8000** no navegador. Para desligar: **Ctrl+C** na janela do Terminal, ou feche a janela.
+4. **Rode** com o clique duplo no `rodar.command` (passo a passo logo abaixo). Ele faz tudo o que o `rodar.bat`
+   faz no Windows (ambiente virtual, dependências, `.env` com código de professor, banco, exercícios)
+   e abre **http://127.0.0.1:8000** no navegador.
 
-   Se o Mac disser que **não pode abrir o arquivo porque é de um desenvolvedor não identificado**: clique com o botão
-   direito em `rodar.command` → **Abrir** → **Abrir** (só na primeira vez). Se disser que **não tem permissão**,
-   rode pelo Terminal (jeito abaixo).
+### Como dar o clique duplo (pelo Finder)
 
-**Pelo Terminal** (ou pelo terminal do VS Code):
+> **Atenção:** o clique duplo tem que ser no **Finder** (o programa de pastas do Mac), não na lista de arquivos do
+> VS Code. No VS Code o clique duplo só abre o arquivo para editar, e o servidor não liga.
+
+1. Clique no **ícone do Finder** no Dock (a barra de ícones no pé da tela): é a carinha azul e branca, geralmente
+   a primeira à esquerda.
+2. Vá até a pasta **Deafio_finalGC → pythonquest**. Se não achar, aperte **Cmd+Shift+G**, cole
+   `~/Deafio_finalGC/pythonquest` e aperte Enter.
+   *Atalho pelo VS Code:* clique com o botão direito em `rodar.command` na lista de arquivos → **Revelar no Finder**.
+3. Dê **dois cliques rápidos** em **rodar.command**.
+4. Abre uma janela preta do Terminal. Espere uns segundos: o site abre sozinho no navegador
+   (se não abrir, digite **http://127.0.0.1:8000**).
+5. **Deixe a janela do Terminal aberta** enquanto usa o site: se fechar, o site cai.
+6. **Para desligar:** feche a janela do Terminal (ou aperte **Ctrl+C** nela).
+
+**Se o Mac mostrar um aviso** de que não pode abrir o arquivo (desenvolvedor não identificado): clique com o
+**botão direito** em `rodar.command` → **Abrir** → **Abrir** de novo. Só na primeira vez.
+Se disser que **não tem permissão**, rode pelo Terminal (jeito abaixo).
+
+**Se aparecer "a porta 8000 já está em uso":** o servidor já está ligado em outra janela do Terminal. Use essa
+janela (o site já está no ar), ou feche-a e dê os dois cliques de novo.
+
+### Sem o Finder: pelo Terminal (ou pelo terminal do VS Code)
+
+No VS Code: menu **Terminal → Novo Terminal**, e digite:
 
 ```bash
 cd pythonquest
@@ -29,7 +50,7 @@ bash rodar.sh
 
 Opções: `--porta 8080` (outra porta), `--sem-navegador` (não abre o navegador), `--so-preparar` (prepara sem ligar o servidor).
 
-**Jeito manual, comando por comando:**
+### Jeito manual, comando por comando
 
 ```bash
 cd pythonquest/backend
