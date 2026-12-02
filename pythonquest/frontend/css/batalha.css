@@ -61,6 +61,48 @@
 .comemora{animation:comemora .55s cubic-bezier(.3,1.6,.5,1) 3}
 @keyframes comemora{0%,100%{translate:0 0;scale:1 1}30%{translate:0 0;scale:1.15 .85}60%{translate:0 -34px;scale:.9 1.12}}
 
+/* Golpe (componentes/golpe.js): bola de energia com rastro, corte em X com onda de choque, clarão e "CRÍTICO!" */
+.golpe-projetil,.golpe-rastro{position:absolute;z-index:6;pointer-events:none;width:22px;height:22px;margin:-11px 0 0 -11px;
+  background:var(--luz);border-radius:5px;box-shadow:0 0 0 4px var(--cor),0 0 22px 8px var(--cor);rotate:45deg}
+.golpe-projetil-critico{width:30px;height:30px;margin:-15px 0 0 -15px}
+.golpe-rastro{background:var(--cor);box-shadow:0 0 12px 4px var(--cor);width:14px;height:14px;margin:-7px 0 0 -7px}
+.golpe-impacto{position:absolute;z-index:6;width:0;height:0;pointer-events:none}
+.golpe-impacto::before,.golpe-impacto::after{content:"";position:absolute;left:-70px;top:-6px;width:140px;height:12px;border-radius:3px;
+  background:var(--luz);box-shadow:0 0 0 3px var(--cor),0 0 18px 4px var(--cor);rotate:45deg;animation:golpe-corte .42s ease-out forwards}
+.golpe-impacto::after{rotate:-45deg;animation-delay:.06s;scale:0 1}
+@keyframes golpe-corte{0%{scale:0 1;opacity:1}35%{scale:1 1;opacity:1}100%{scale:1.15 .15;opacity:0}}
+.golpe-onda{position:absolute;z-index:6;pointer-events:none;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;
+  border:6px solid var(--luz);box-shadow:0 0 14px 2px var(--cor),inset 0 0 10px var(--cor);animation:golpe-onda .45s ease-out forwards}
+@keyframes golpe-onda{0%{scale:.3;opacity:1}100%{scale:3.6;opacity:0;border-width:2px}}
+.golpe-clarao{position:absolute;inset:0;z-index:5;pointer-events:none;background:var(--luz);left:0!important;top:0!important;
+  mix-blend-mode:screen;animation:golpe-clarao .22s ease-out forwards}
+@keyframes golpe-clarao{0%{opacity:.4}100%{opacity:0}}
+.golpe-critico{position:absolute;z-index:7;pointer-events:none;translate:-50% 0;white-space:nowrap;
+  font:400 34px var(--fonte-titulo);color:var(--luz);text-shadow:3px 3px 0 #0b0d0f,0 0 14px var(--cor);
+  animation:golpe-critico 1.05s cubic-bezier(.3,1.6,.5,1) forwards}
+@keyframes golpe-critico{0%{scale:.3;opacity:0}20%{scale:1.25;opacity:1}35%{scale:1}80%{opacity:1;translate:-50% -16px}100%{opacity:0;translate:-50% -30px}}
+.pisca-golpe{animation:pisca-branco .5s steps(2)}
+
+/* Arena e criaturas maiores no computador */
+@media (min-width:900px){
+  .tela-batalha .batalha-corpo,.tela-batalha .exercicio-topo{max-width:1100px}
+  /* As placas de nome e vida vão para os cantos (rival em cima à esquerda, você embaixo à direita),
+     e as criaturas ficam com o espaço todo. O tamanho acompanha a altura da janela: a caixa de digitar
+     continua aparecendo embaixo da arena. */
+  .tela-batalha .batalha-arena{padding:18px 24px 76px;gap:0 12px}
+  .tela-batalha .batalha-arena > .lutador{position:static!important}  /* vale também no cenário das salas */
+  .tela-batalha .lutador-placa{position:absolute;z-index:4}
+  .tela-batalha .lutador-ele .lutador-placa{left:20px;top:18px}
+  .tela-batalha .lutador-eu .lutador-placa{right:20px;bottom:76px}
+  .tela-batalha .lutador-palco{z-index:3;width:clamp(150px,21vh,215px);height:clamp(140px,19vh,185px)}
+  .tela-batalha .lutador-ele .lutador-palco{margin:10px 14% 0 0}
+  .tela-batalha .lutador-eu .lutador-palco{margin:0 0 4px 14%}
+  .tela-batalha .lutador-corpo{width:clamp(160px,22vh,225px)}
+  .tela-batalha .lutador-sombra{width:150px}
+  .tela-batalha .lutador-placa{width:min(300px,100%)}
+  .tela-batalha .batalha-fala{font-size:17px}
+}
+
 /* Pergunta */
 .batalha-pergunta,.batalha-regras,.batalha-fim{position:relative;overflow:hidden}
 .batalha-pergunta .texto-rico p{margin:0 0 8px;font-size:17px}
@@ -91,8 +133,8 @@
 
 @media (max-width:560px){
   .batalha-arena{padding:10px 8px 70px;gap:2px 6px}
-  .lutador-palco{width:110px;height:100px}
-  .lutador-corpo{width:88px}
+  .lutador-palco{width:135px;height:115px}
+  .lutador-corpo{width:122px}
   .lutador-sombra{width:70px}
   .lutador-ele .lutador-palco,.lutador-eu .lutador-palco{margin:0}
   @keyframes ataca-direita{0%{translate:0 0}25%{translate:-12px 4px;scale:1.12 .88}50%{translate:60px -50px;scale:.88 1.14}100%{translate:0 0;scale:1 1}}

@@ -3,10 +3,18 @@
 import { el, irPara } from '../util.js';
 import { api } from '../api.js';
 import { sessao } from '../estado.js';
-import { criarOvo } from '../componentes/ovo.js';
+import { criarCenaLogin } from '../componentes/cena-login.js';
 import { layoutPublico } from '../componentes/layout.js';
 
 const CHAVE_EMAIL = 'pq_ultimo_email';
+
+/* As telas de conta: o cartão no meio, por cima da cena em pixel art que ocupa a tela toda. */
+function paginaDeConta(cartao) {
+  const pagina = layoutPublico(el('section', { className: 'conta' }, cartao));
+  pagina.classList.add('com-cena');
+  pagina.prepend(criarCenaLogin());
+  return pagina;
+}
 
 function campo(rotulo, atributos, ajuda) {
   return el('label', { className: 'campo' }, rotulo, el('input', atributos), ajuda ? el('small', {}, ajuda) : null);
@@ -89,10 +97,8 @@ function formulario({ titulo, subtitulo, campos, botao, rodape, enviar, antes = 
       botaoEnviar.disabled = false;
     }
   });
-  return layoutPublico(el('section', { className: 'conta' },
-    el('div', { className: 'conta-ovo', 'aria-hidden': 'true' }, criarOvo(0)),
-    el('div', { className: 'cartao conta-cartao' },
-      el('h1', {}, titulo), el('p', { className: 'conta-sub' }, subtitulo), antes, form, el('p', { className: 'conta-rodape' }, rodape))));
+  return paginaDeConta(el('div', { className: 'cartao conta-cartao' },
+    el('h1', {}, titulo), el('p', { className: 'conta-sub' }, subtitulo), antes, form, el('p', { className: 'conta-rodape' }, rodape)));
 }
 
 export function paginaEntrar() {
@@ -167,12 +173,11 @@ export async function paginaNovaSenha(codigo = '') {
   let nome;
   try { ({ nome } = await api.conferirLinkSenha(codigo)); }
   catch (erro) {
-    return layoutPublico(el('section', { className: 'conta' },
-      el('div', { className: 'conta-ovo', 'aria-hidden': 'true' }, criarOvo(0)),
+    return paginaDeConta(
       el('div', { className: 'cartao conta-cartao' },
         el('h1', {}, 'Link inválido'),
         el('p', { className: 'aviso erro' }, codigo ? erro.message : 'Abra o link que chegou no seu e-mail.'),
-        el('a', { className: 'botao largo', href: '#esqueci-senha' }, 'Pedir um link novo'))));
+        el('a', { className: 'botao largo', href: '#esqueci-senha' }, 'Pedir um link novo')));
   }
   const senha = campoSenha('Senha nova', { name: 'senha', autocomplete: 'new-password', required: true, minLength: 8 },
     'Pelo menos 8 caracteres.');

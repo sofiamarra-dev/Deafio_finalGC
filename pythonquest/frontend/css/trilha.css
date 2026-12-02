@@ -90,6 +90,9 @@ svg.criatura .criatura-casca{transform-box:view-box;transform-origin:0 0;
 .balao-no::before{content:"";position:absolute;top:-8px;left:50%;width:16px;height:16px;background:inherit;transform:translateX(-50%) rotate(45deg)}
 .balao-no .botao{--cor:#fff;--lado:#c9cfd4;--tinta:var(--verde-escuro);margin-top:12px}
 .no-bloqueado + .balao-no{background:var(--superficie-2);color:var(--texto);box-shadow:0 5px 0 var(--cinza-botao-lado)}
+/* sem espaço embaixo (último nó da sala): o balão abre para cima, com a setinha embaixo */
+.balao-no.balao-acima{top:auto;bottom:calc(100% + 14px)}
+.balao-no.balao-acima::before{top:auto;bottom:-8px}
 .balao-titulo{margin:0;font-weight:700;font-size:17px}
 .balao-texto{margin:4px 0 0;font-size:14px;opacity:.92}
 
@@ -105,9 +108,8 @@ svg.criatura .criatura-casca{transform-box:view-box;transform-origin:0 0;
 .guia .texto-rico p{margin:0 0 10px}
 .texto-rico code{background:var(--superficie-2);padding:1px 6px;border-radius:4px;font-size:.92em}
 .texto-rico pre code{background:none;padding:0;font-size:inherit}
-/* **destaque** nos enunciados: o que o aluno precisa fazer, como marca-texto */
-.texto-rico .destaque{font-weight:700;color:#fff;background:linear-gradient(transparent 58%,rgba(242,180,67,.38) 58%);
-  padding:0 2px;border-radius:2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+/* **destaque** nos enunciados: o que o aluno precisa fazer, em negrito na cor da marca (sem faixa de marca-texto) */
+.texto-rico .destaque{font-weight:700;color:var(--verde-claro)}
 .codigo-bloco{background:#0e1013;border:2px solid var(--borda);border-radius:12px;padding:14px 16px;overflow-x:auto;font-size:15px;line-height:1.6;margin:12px 0}
 
 @media (max-width:760px){

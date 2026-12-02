@@ -7,58 +7,89 @@ import { layoutPublico } from '../componentes/layout.js';
 import { criarOvo, ESTAGIOS } from '../componentes/ovo.js';
 import { graficoAtividade, barrasPorcentagem } from '../componentes/graficos.js';
 
-function itemTurma(turma) {
-  const copiar = el('button', { className: 'botao secundario pequeno', type: 'button', onclick: async () => {
-    try { await navigator.clipboard.writeText(turma.codigo_convite); copiar.textContent = 'Copiado!'; }
-    catch { copiar.textContent = 'Selecione e copie'; }
-    setTimeout(() => { copiar.textContent = 'Copiar código'; }, 1800);
-  } }, 'Copiar código');
-  return el('li', {},
-    el('div', { className: 'turma-ovo', title: 'Ovo da turma' }, criarOvo(turma.ovo?.estagio || 0, { animar: false, cor: 'amarelo', especie: turma.ovo?.especie })),
-    el('div', { className: 'turma-dados' }, el('strong', {}, turma.nome),
-      el('div', { className: 'turma-info' }, `${plural(turma.alunos, 'aluno')} · ${plural(turma.ovo?.salas || 0, 'sala concluída', 'salas concluídas')} somando todos`),
-      el('div', { className: 'turma-info' }, `Ovo da turma: ${ESTAGIOS[Math.min(turma.ovo?.estagio || 0, 6)].nome}` +
-        (turma.ovo?.nome_especie ? ` · tendência: ${turma.ovo.nome_especie}` : ''))),
-    el('div', { className: 'turma-codigo' }, el('code', {}, turma.codigo_convite), copiar,
-      el('a', { className: 'botao pequeno', href: '#professor/turma/' + turma.id }, 'Ver painel')));
+function botaoCopiar(texto, rotulo = 'Copiar') {
+  const botao = el('button', { className: 'botao secundario pequeno', type: 'button', onclick: async () => {
+    try { await navigator.clipboard.writeText(texto); botao.textContent = 'Copiado!'; }
+    catch { botao.textContent = 'Selecione e copie'; }
+    setTimeout(() => { botao.textContent = rotulo; }, 1800);
+  } }, rotulo);
+  return botao;
+}
+
+/* Cartão de uma turma: ovo e números em cima, o código de convite bem visível no meio e o painel embaixo. */
+function cartaoTurma(turma) {
+  const estagio = Math.min(turma.ovo?.estagio || 0, 6);
+  return el('li', { className: 'cartao turma-cartao' },
+    el('div', { className: 'turma-cabeca' },
+      el('div', { className: 'turma-ovo', title: 'Ovo da turma' }, criarOvo(estagio, { animar: false, cor: 'amarelo', especie: turma.ovo?.especie })),
+      el('div', { className: 'turma-dados' },
+        el('strong', {}, turma.nome),
+        el('div', { className: 'turma-info' }, `${plural(turma.alunos, 'aluno')} · ${plural(turma.ovo?.salas || 0, 'sala concluída', 'salas concluídas')}`),
+        el('div', { className: 'turma-info' }, `Ovo: ${ESTAGIOS[estagio].nome}` + (turma.ovo?.nome_especie ? ` · ${turma.ovo.nome_especie}` : '')))),
+    el('div', { className: 'turma-convite' },
+      el('div', {}, el('small', {}, 'Código de convite'), el('code', {}, turma.codigo_convite)),
+      botaoCopiar(turma.codigo_convite)),
+    el('a', { className: 'botao largo', href: '#professor/turma/' + turma.id }, 'Ver painel da turma'));
+}
+
+function cartaoNovaTurma(aoCriar) {
+  const erro = el('p', { className: 'aviso erro', role: 'alert', hidden: true });
+  const nome = el('input', { name: 'nome', required: true, minLength: 2, maxLength: 60, placeholder: 'Ex.: 3º ano B, manhã' });
+  const criar = el('button', { className: 'botao largo', type: 'submit' }, 'Criar turma');
+  const form = el('form', { className: 'form-turma' }, el('label', { className: 'campo' }, 'Nome da turma', nome), criar, erro);
+  form.addEventListener('submit', async evento => {
+    evento.preventDefault();
+    erro.hidden = true; criar.disabled = true;
+    try { aoCriar(await api.criarTurma(nome.value)); nome.value = ''; }
+    catch (falha) { erro.textContent = falha.message; erro.hidden = false; }
+    criar.disabled = false;
+  });
+  return el('li', { className: 'cartao turma-cartao turma-nova-cartao' }, el('h3', {}, '+ Nova turma'),
+    el('p', { className: 'turma-info' }, 'Cada turma ganha um código para os alunos entrarem.'), form);
+}
+
+function numero(valor, texto) {
+  return el('div', { className: 'numero-perfil' }, el('strong', {}, String(valor)), el('span', {}, texto));
 }
 
 export async function paginaProfessor(secao, id) {
   if (secao === 'turma' && id) return paginaPainelTurma(id);
   const turmas = await api.turmasDoProfessor().catch(() => []);
-  const lista = el('ul', { className: 'turmas' }, turmas.map(itemTurma));
-  const vazio = el('p', { className: 'turma-vazio', hidden: turmas.length > 0 }, 'Você ainda não tem turmas. Crie a primeira abaixo.');
+  const alunos = turmas.reduce((s, t) => s + (t.alunos || 0), 0);
+  const salas = turmas.reduce((s, t) => s + (t.ovo?.salas || 0), 0);
 
-  const erro = el('p', { className: 'aviso erro', role: 'alert', hidden: true });
-  const nome = el('input', { name: 'nome', required: true, minLength: 2, maxLength: 60, placeholder: 'Ex.: 3º ano B, manhã' });
-  const criar = el('button', { className: 'botao', type: 'submit' }, 'Criar turma');
-  const form = el('form', { className: 'form-turma' },
-    el('label', { className: 'campo' }, 'Nome da nova turma', nome), criar);
-  form.addEventListener('submit', async evento => {
-    evento.preventDefault();
-    erro.hidden = true; criar.disabled = true;
-    try {
-      const turma = await api.criarTurma(nome.value);
-      const item = itemTurma(turma);
-      item.classList.add('turma-nova');
-      lista.prepend(item);
-      vazio.hidden = true;
-      nome.value = '';
-    } catch (falha) { erro.textContent = falha.message; erro.hidden = false; }
-    criar.disabled = false;
-  });
+  const grade = el('ul', { className: 'turmas-grade' });
+  const numeroTurmas = numero(turmas.length, 'turmas');
+  grade.append(...turmas.map(cartaoTurma), cartaoNovaTurma(turma => {
+    const cartao = cartaoTurma(turma);
+    cartao.classList.add('turma-nova');
+    grade.prepend(cartao);
+    turmas.push(turma);
+    numeroTurmas.querySelector('strong').textContent = String(turmas.length);
+  }));
 
   const sair = el('button', { className: 'botao secundario', type: 'button', onclick: async () => {
     await sessao.sair(); irPara('entrar');
   } }, 'Sair');
 
-  return layoutPublico(el('div', {},
-    el('section', { className: 'cartao professor-aviso' },
-      el('h1', {}, `Olá, ${sessao.usuario.nome}`),
-      el('p', {}, 'Passe o código da turma para os alunos. Eles colocam o código no campo "Código da turma" ao criar a conta.'),
-      el('h2', {}, 'Suas turmas'), vazio, lista, form, erro,
-      el('div', { className: 'espaco-acima' }, sair)),
-    await secaoExtras(turmas)));
+  const passos = alunos ? null : el('ol', { className: 'prof-passos' },
+    [['Crie uma turma', 'Dê um nome, como "3º ano B".'],
+     ['Passe o código', 'Os alunos colocam o código em "Código da turma" ao criar a conta.'],
+     ['Acompanhe', 'No painel da turma você vê quem estudou, os acertos e onde a turma trava.']]
+      .map(([titulo, texto], i) => el('li', {}, el('span', { className: 'prof-passo-num' }, String(i + 1)),
+        el('div', {}, el('strong', {}, titulo), el('p', {}, texto)))));
+
+  return layoutPublico(el('div', { className: 'prof' },
+    el('header', { className: 'prof-topo' },
+      el('div', {}, el('h1', { className: 'titulo-pagina' }, `Olá, ${sessao.usuario.nome}`),
+        el('p', { className: 'texto-2' }, 'Acompanhe suas turmas e importe atividades extras para elas.')),
+      sair),
+    el('div', { className: 'numeros-perfil prof-numeros' },
+      numeroTurmas, numero(alunos, alunos === 1 ? 'aluno' : 'alunos'), numero(salas, salas === 1 ? 'sala concluída' : 'salas concluídas')),
+    passos,
+    el('div', { className: 'prof-colunas' },
+      el('section', {}, el('h2', { className: 'prof-titulo-secao' }, 'Suas turmas'), grade),
+      await secaoExtras(turmas))));
 }
 
 /* Atividades extras: o professor importa um PDF ou um JSON para uma das turmas. */
@@ -74,7 +105,7 @@ function lerComoBase64(arquivo) {
 }
 
 async function secaoExtras(turmas) {
-  const secao = el('section', { className: 'cartao professor-aviso extras-professor' });
+  const secao = el('section', { className: 'cartao extras-professor' });
   if (!turmas.length) {
     secao.append(el('h2', {}, 'Atividades extras'), el('p', { className: 'texto-2' }, 'Crie uma turma para poder importar atividades extras para ela.'));
     return secao;
@@ -184,10 +215,14 @@ async function paginaPainelTurma(id) {
       el('a', { className: 'botao secundario', href: '#professor' }, 'Voltar')));
   }
   const atencao = p.alunos.filter(a => a.atencao.length);
+  const secao = (titulo, ...conteudo) => el('section', { className: 'cartao secao-painel' }, el('h2', {}, titulo), ...conteudo);
   const blocos = [
     el('a', { className: 'voltar', href: '#professor' }, '← Suas turmas'),
-    el('h1', { className: 'titulo-pagina' }, p.turma.nome),
-    el('p', { className: 'texto-2' }, `Código de convite: ${p.turma.codigo_convite}`),
+    el('header', { className: 'prof-topo' },
+      el('h1', { className: 'titulo-pagina' }, p.turma.nome),
+      el('div', { className: 'turma-convite' },
+        el('div', {}, el('small', {}, 'Código de convite'), el('code', {}, p.turma.codigo_convite)),
+        botaoCopiar(p.turma.codigo_convite))),
     el('div', { className: 'numeros-perfil' },
       el('div', { className: 'numero-perfil' }, el('strong', {}, String(p.alunos.length)), el('span', {}, 'alunos')),
       el('div', { className: 'numero-perfil' }, el('strong', {}, String(p.ativos_7_dias)), el('span', {}, 'estudaram nos últimos 7 dias')),
@@ -195,29 +230,31 @@ async function paginaPainelTurma(id) {
       el('div', { className: 'numero-perfil numero-ovo' }, criarOvo(p.ovo.estagio, { animar: false, cor: 'amarelo', especie: p.ovo.especie }),
         el('span', {}, `Ovo da turma: ${ESTAGIOS[Math.min(p.ovo.estagio, 6)].nome}`)))
   ];
+  if (atencao.length) {   // o mais importante primeiro: quem precisa de ajuda
+    blocos.push(el('section', { className: 'cartao secao-painel painel-atencao' }, el('h2', {}, `Precisam de atenção (${atencao.length})`),
+      el('ul', { className: 'lista-simples' }, atencao.map(a => el('li', {}, el('strong', {}, a.nome), el('span', { className: 'etiqueta-atencao' }, a.atencao.join(', ')))))));
+  }
   if (!p.total_envios) {
-    blocos.push(el('div', { className: 'cartao vazio espaco-acima' }, el('p', {}, 'A turma ainda não enviou nenhuma resposta. Os gráficos aparecem assim que os alunos começarem.')));
+    blocos.push(el('div', { className: 'cartao vazio secao-painel' }, el('p', {}, 'A turma ainda não enviou nenhuma resposta. Os gráficos aparecem assim que os alunos começarem.')));
   } else {
+    const assuntos = p.assuntos.filter(a => a.envios >= 3).slice(0, 6);
     blocos.push(
-      el('section', { className: 'secao-perfil' }, el('h2', {}, 'Atividade da turma (14 dias)'), graficoAtividade(p.atividade)),
+      secao('Atividade da turma (14 dias)', graficoAtividade(p.atividade)),
       el('div', { className: 'painel-duas-colunas' },
-        el('section', { className: 'secao-perfil' }, el('h2', {}, 'Assuntos com menos acertos'),
-          barrasPorcentagem(p.assuntos.filter(a => a.envios >= 3).slice(0, 6), { rotulo: a => a.nome, valor: a => a.taxa,
-            detalhe: a => `${plural(a.acertos, 'certo')} em ${plural(a.envios, 'envio')}` }),
+        secao('Assuntos com menos acertos',
+          assuntos.length ? barrasPorcentagem(assuntos, { rotulo: a => a.nome, valor: a => a.taxa,
+            detalhe: a => `${plural(a.acertos, 'certo')} em ${plural(a.envios, 'envio')}` })
+            : el('p', { className: 'texto-2' }, 'Ainda não há assuntos com envios suficientes.'),
           el('p', { className: 'campo-ajuda' }, 'Só aparecem assuntos com pelo menos 3 envios.')),
-        el('section', { className: 'secao-perfil' }, el('h2', {}, 'Erros mais comuns'),
+        secao('Erros mais comuns',
           p.erros_comuns.length ? el('ul', { className: 'lista-simples' }, p.erros_comuns.map(e =>
             el('li', {}, el('span', {}, e.nome), el('strong', {}, `${e.vezes}x`)))) : el('p', { className: 'texto-2' }, 'Nenhum erro registrado.'))),
-      el('section', { className: 'secao-perfil' }, el('h2', {}, 'Exercícios em que a turma mais trava'),
+      secao('Exercícios em que a turma mais trava',
         p.exercicios_dificeis.length ? el('ul', { className: 'lista-simples' }, p.exercicios_dificeis.map(x => el('li', {},
           el('span', {}, el('strong', {}, x.titulo), el('small', {}, ` · ${x.concluiram} de ${x.tentaram} concluíram · ${plural(x.erros, 'erro')}` +
             (x.media_tentativas ? ` · ${x.media_tentativas} tentativas em média` : ''))),
           x.travados ? el('span', { className: 'etiqueta-atencao' }, plural(x.travados, 'travado')) : null))) : el('p', { className: 'texto-2' }, 'Ninguém errou ainda.')));
   }
-  if (atencao.length) {
-    blocos.push(el('section', { className: 'secao-perfil' }, el('h2', {}, `Precisam de atenção (${atencao.length})`),
-      el('ul', { className: 'lista-simples' }, atencao.map(a => el('li', {}, el('strong', {}, a.nome), el('span', { className: 'etiqueta-atencao' }, a.atencao.join(', ')))))));
-  }
-  blocos.push(el('section', { className: 'secao-perfil' }, el('h2', {}, 'Alunos'), tabelaAlunos(p.alunos)));
+  blocos.push(secao(`Alunos (${p.alunos.length})`, tabelaAlunos(p.alunos)));
   return layoutPublico(el('div', { className: 'painel-turma' }, blocos));
 }

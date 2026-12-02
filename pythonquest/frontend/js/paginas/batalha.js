@@ -3,12 +3,13 @@
 import { el, irPara } from '../util.js';
 import { api } from '../api.js';
 import { layoutApp } from '../componentes/layout.js';
-import { criarCriatura, animarAtaque } from '../componentes/criaturas.js';
+import { criarCriatura } from '../componentes/criaturas.js';
+import { golpear } from '../componentes/golpe.js';
 import { icone } from '../componentes/icones.js';
 import { soltarConfete } from '../componentes/confete.js';
 import { vestirBatalha } from '../componentes/cenario.js';
 import { tocar } from '../componentes/som.js';
-import { animar, explosao, numeroFlutuante, pausaDeImpacto, poucoMovimento, tremerTela } from '../componentes/sentir.js';
+import { animar, numeroFlutuante, poucoMovimento } from '../componentes/sentir.js';
 
 const esperar = ms => new Promise(ok => setTimeout(ok, poucoMovimento() ? 0 : ms));
 
@@ -33,13 +34,13 @@ export function barraDeVida(rotulo) {
   };
 }
 
-export function lutador(lado, { nome, sub, especie, forma, raridade = null }) {
+export function lutador(lado, { nome, sub, especie, forma, raridade = null, tipo = null }) {
   const vida = barraDeVida(`Vida de ${nome}`);
   const corpo = el('div', { className: 'lutador-corpo' }, criarCriatura(especie, { forma, rotulo: nome, virado: lado === 'eu', raridade }));
   const caixa = el('div', { className: `lutador lutador-${lado}` },
     el('div', { className: 'lutador-placa' }, el('p', { className: 'lutador-nome' }, nome), el('p', { className: 'lutador-sub' }, sub), vida.caixa),
     el('div', { className: 'lutador-palco' }, corpo, el('div', { className: 'lutador-sombra' })));
-  return { caixa, corpo, vida };
+  return { caixa, corpo, vida, tipo };
 }
 
 function telaDeAviso(titulo, texto, acoes) {
@@ -60,8 +61,8 @@ async function paginaDaBatalha(moduloId) {
       [el('a', { className: 'botao', href: '#trilha' }, 'Voltar para a trilha')]);
   }
 
-  const eu = lutador('eu', { nome: s.criatura.nome, sub: `Você · ${s.criatura.tipo}${s.criatura.raridade !== 'comum' ? ' · ' + s.criatura.nome_raridade : ''}`, especie: s.criatura.especie, forma: s.criatura.forma, raridade: s.criatura.raridade });
-  const ele = lutador('ele', { nome: t.criatura, sub: `${t.nome} · ${t.tipo}`, especie: t.especie, forma: t.forma });
+  const eu = lutador('eu', { nome: s.criatura.nome, sub: `Você · ${s.criatura.tipo}${s.criatura.raridade !== 'comum' ? ' · ' + s.criatura.nome_raridade : ''}`, tipo: s.criatura.tipo, especie: s.criatura.especie, forma: s.criatura.forma, raridade: s.criatura.raridade });
+  const ele = lutador('ele', { nome: t.criatura, sub: `${t.nome} · ${t.tipo}`, tipo: t.tipo, especie: t.especie, forma: t.forma });
   const fala = el('p', { className: 'batalha-fala', 'aria-live': 'polite' });
   const contagem = el('div', { className: 'contagem', 'aria-live': 'assertive', hidden: true });
   const arena = el('section', { className: 'batalha-arena' }, ele.caixa, eu.caixa, fala, contagem);
@@ -201,17 +202,8 @@ async function paginaDaBatalha(moduloId) {
     campo.focus({ preventScroll: true });
   }
 
-  async function golpe(atacante, alvo, dano, { critico, recebido }) {
-    animar(atacante.corpo, recebido ? 'ataca-esquerda' : 'ataca-direita', 520);
-    animarAtaque(atacante.corpo.querySelector('svg'));
-    await esperar(220);
-    await pausaDeImpacto(arena, critico ? 130 : 70);
-    tocar(recebido ? 'dano' : critico ? 'critico' : 'golpe');
-    animar(alvo.corpo, 'levou-golpe', 500);
-    explosao(alvo.corpo, { cores: recebido ? ['#ff7a59', '#f3f3f3'] : critico ? ['#f2b443', '#fde047', '#f3f3f3'] : ['#3ddc4f', '#f3f3f3'],
-      quantidade: critico ? 26 : 16 });
-    numeroFlutuante(alvo.caixa.querySelector('.lutador-palco'), `-${dano}`, recebido ? 'dano-recebido' : critico ? 'critico' : '');
-    tremerTela(critico || recebido);
+  function golpe(atacante, alvo, dano, { critico, recebido }) {
+    return golpear({ arena, atacante, alvo, dano, critico, recebido });
   }
 
   async function responder(resposta, campo, liberar) {

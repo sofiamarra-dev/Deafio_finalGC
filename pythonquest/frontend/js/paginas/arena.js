@@ -5,11 +5,12 @@ import { el, irPara } from '../util.js';
 import { api } from '../api.js';
 import { sessao } from '../estado.js';
 import { layoutApp } from '../componentes/layout.js';
-import { criarCriatura, animarAtaque } from '../componentes/criaturas.js';
+import { criarCriatura } from '../componentes/criaturas.js';
+import { golpear } from '../componentes/golpe.js';
 import { icone } from '../componentes/icones.js';
 import { soltarConfete } from '../componentes/confete.js';
 import { tocar } from '../componentes/som.js';
-import { animar, explosao, numeroFlutuante, pausaDeImpacto, poucoMovimento, tremerTela } from '../componentes/sentir.js';
+import { animar, poucoMovimento } from '../componentes/sentir.js';
 import { lutador } from './batalha.js';
 import { vestirBatalha } from '../componentes/cenario.js';
 
@@ -143,8 +144,8 @@ function paginaDuelo(id) {
   }
 
   function montar(d) {
-    eu = lutador('eu', { nome: d.eu.criatura.nome, sub: `${d.eu.nome} (você) · ${d.eu.criatura.tipo}`, especie: d.eu.criatura.especie, forma: d.eu.criatura.forma, raridade: d.eu.criatura.raridade });
-    rival = lutador('ele', { nome: d.rival.criatura.nome, sub: `${d.rival.nome} · ${d.rival.criatura.tipo}`, especie: d.rival.criatura.especie, forma: d.rival.criatura.forma, raridade: d.rival.criatura.raridade });
+    eu = lutador('eu', { nome: d.eu.criatura.nome, sub: `${d.eu.nome} (você) · ${d.eu.criatura.tipo}`, tipo: d.eu.criatura.tipo, especie: d.eu.criatura.especie, forma: d.eu.criatura.forma, raridade: d.eu.criatura.raridade });
+    rival = lutador('ele', { nome: d.rival.criatura.nome, sub: `${d.rival.nome} · ${d.rival.criatura.tipo}`, tipo: d.rival.criatura.tipo, especie: d.rival.criatura.especie, forma: d.rival.criatura.forma, raridade: d.rival.criatura.raridade });
     fala = el('p', { className: 'batalha-fala', 'aria-live': 'polite' });
     contagem = el('div', { className: 'contagem', 'aria-live': 'assertive', hidden: true });
     arena = el('section', { className: 'batalha-arena' }, rival.caixa, eu.caixa, fala, contagem);
@@ -184,17 +185,8 @@ function paginaDuelo(id) {
   }
 
   async function golpe(atacante, alvo, j, recebido) {
-    animar(atacante.corpo, recebido ? 'ataca-esquerda' : 'ataca-direita', 520);
-    animarAtaque(atacante.corpo.querySelector('svg'));
-    await esperar(220);
-    await pausaDeImpacto(arena, j.critico ? 130 : 70);
-    tocar(recebido ? 'dano' : j.critico ? 'critico' : 'golpe');
-    animar(alvo.corpo, 'levou-golpe', 500);
-    explosao(alvo.corpo, { cores: recebido ? ['#ff7a59', '#f3f3f3'] : j.critico ? ['#f2b443', '#fde047', '#f3f3f3'] : ['#3ddc4f', '#f3f3f3'],
-      quantidade: j.critico ? 26 : 16 });
-    numeroFlutuante(alvo.caixa.querySelector('.lutador-palco'), `-${j.dano}`, recebido ? 'dano-recebido' : j.critico ? 'critico' : '');
-    tremerTela(j.critico);
-    await esperar(450);
+    await golpear({ arena, atacante, alvo, dano: j.dano, critico: j.critico, recebido });
+    await esperar(300);
   }
 
   async function animarResultado(d) {
