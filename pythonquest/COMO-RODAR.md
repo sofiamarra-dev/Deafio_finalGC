@@ -1,0 +1,154 @@
+# Como rodar o PythonQuest em outro computador
+
+Passo a passo para Windows (por exemplo, no PC da faculdade). Leva uns 10 minutos na primeira vez.
+
+---
+
+## 1. Instale o que precisa
+
+| Programa | Precisa? | Onde baixar |
+|---|---|---|
+| **Python 3.12 ou mais novo** | Sim | https://www.python.org/downloads/ (na instalação, marque **"Add python.exe to PATH"**) |
+| **Git** | Para baixar pelo terminal | https://git-scm.com/download/win (ou baixe o ZIP, veja o passo 2) |
+| **VS Code** | Recomendado | https://code.visualstudio.com/ |
+| **Docker Desktop** | Opcional | https://www.docker.com/products/docker-desktop/ (sem ele, o projeto usa o corretor local, veja o passo 5) |
+
+Se o computador já tem o Python instalado, confira a versão no terminal: `python --version`.
+
+---
+
+## 2. Baixe o projeto
+
+O código mais novo está na branch **`claude/project-thread-nzmv3s`** (ainda não foi para a `main`).
+
+**Com Git** (no terminal):
+
+```powershell
+git clone -b claude/project-thread-nzmv3s https://github.com/sofiamarra-dev/Deafio_finalGC.git
+cd Deafio_finalGC
+```
+
+**Sem Git:** abra https://github.com/sofiamarra-dev/Deafio_finalGC, troque a branch para `claude/project-thread-nzmv3s`
+no botão de branches (canto superior esquerdo da lista de arquivos), clique em **Code → Download ZIP** e extraia o ZIP.
+
+---
+
+## 3. Rode (jeito fácil)
+
+Abra a pasta `pythonquest` e dê **dois cliques em `rodar.bat`**.
+
+Na primeira vez ele faz tudo sozinho:
+
+1. procura o Python;
+2. cria o ambiente virtual (`backend\.venv`) e instala as dependências;
+3. cria o arquivo de configuração `backend\.env`, com um **código de professor** novo, que aparece na tela (anote);
+4. cria o banco de dados e carrega os exercícios;
+5. liga o servidor e abre o site no navegador: **http://127.0.0.1:8000**.
+
+Nas outras vezes ele só confere e liga o servidor. Para **desligar**, feche a janela ou aperte **Ctrl+C** nela.
+
+Pelo terminal do VS Code, o mesmo script é:
+
+```powershell
+cd pythonquest
+powershell -ExecutionPolicy Bypass -File rodar.ps1
+```
+
+Opções: `-Porta 8080` (outra porta), `-SemNavegador` (não abre o navegador), `-SoPreparar` (prepara sem ligar o servidor).
+
+---
+
+## 4. Rode (jeito manual, comando por comando)
+
+Se preferir fazer na mão, no terminal do VS Code (**Terminal → Novo Terminal**):
+
+```powershell
+cd pythonquest\backend
+python -m venv .venv                     # só na primeira vez
+.venv\Scripts\Activate.ps1               # toda vez que abrir um terminal novo
+pip install -r requirements.txt          # só na primeira vez (e quando mudar o requirements.txt)
+copy .env.exemplo .env                   # só na primeira vez; depois edite o .env (passo 5)
+python -m alembic upgrade head           # cria/atualiza o banco
+python -m app.conteudo.importar          # carrega os módulos e exercícios
+python -m uvicorn app.main:app --reload  # liga o servidor
+```
+
+Abra **http://127.0.0.1:8000**. Para desligar: **Ctrl+C** no terminal.
+
+Se o PowerShell disser que **a execução de scripts está desabilitada**, rode uma vez:
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` e responda `S`.
+
+---
+
+## 5. Configurações (arquivo `backend\.env`)
+
+O `.env` não vai para o GitHub: cada computador tem o seu. O `rodar.bat` cria um pronto; para mudar algo, abra no VS Code.
+
+| Configuração | O que é |
+|---|---|
+| `CODIGO_PROFESSOR` | Código que o professor digita em **Criar conta → Sou professor**. Vazio = cadastro de professor desligado. |
+| `CORRETOR` | `docker` (seguro, precisa do Docker Desktop aberto) ou `local` (roda o código dos alunos no próprio computador; serve para desenvolver e apresentar, não para alunos de verdade). O `rodar.bat` escolhe `local` se o Docker não estiver aberto. |
+| `SMTP_HOST`, `SMTP_USUARIO`, `SMTP_SENHA` | E-mail que manda os links de **"Esqueci minha senha"**. Sem isso, o link aparece no terminal do servidor. O `.env.exemplo` explica como usar o Gmail. |
+| `URL_SITE` | Endereço que vai no link do e-mail. Troque quando o site estiver na internet. |
+
+Depois de mudar o `.env`, desligue e ligue o servidor de novo.
+
+Com `CORRETOR=docker`, baixe uma vez a imagem do corretor: `docker pull python:3.12-alpine` (o `rodar.bat` faz isso sozinho).
+
+---
+
+## 6. Primeiro uso
+
+O banco começa **vazio** em cada computador: as contas de um PC não aparecem no outro.
+
+- **Aluno:** clique em **Começar agora** e crie uma conta.
+- **Professor:** em **Criar conta**, escolha **Sou professor** e use o `CODIGO_PROFESSOR` do `.env`. Depois crie uma turma e passe o código dela para os alunos.
+
+Para levar as contas de um computador para outro, copie o arquivo `backend\pythonquest.db` (com o servidor desligado).
+
+---
+
+## 7. Abrir o site dentro do VS Code
+
+1. **Ctrl+Shift+P** (ou menu **Exibir → Paleta de Comandos**).
+2. Digite **Simple Browser** e escolha **Simple Browser: Show**.
+3. Digite `http://127.0.0.1:8000`.
+
+Depois de salvar uma mudança no código, clique na setinha de recarregar da aba.
+
+---
+
+## 8. Atualizar com as mudanças novas do GitHub
+
+```powershell
+git pull
+```
+
+e rode o `rodar.bat` de novo (ele atualiza as dependências e o banco). Pelo jeito manual: `pip install -r requirements.txt`,
+`python -m alembic upgrade head` e `python -m app.conteudo.importar`.
+
+---
+
+## 9. Testes
+
+```powershell
+cd pythonquest\backend
+.venv\Scripts\Activate.ps1
+pytest
+```
+
+Testes do frontend (precisa do Node.js, https://nodejs.org/): na pasta do projeto, `node --test pythonquest/frontend/testes/`.
+
+---
+
+## 10. Problemas comuns
+
+| Problema | Solução |
+|---|---|
+| "Não achei o Python 3.12" | Instale o Python (passo 1) marcando **Add python.exe to PATH**, feche e abra o terminal. |
+| "Address already in use" / porta em uso | Já tem um servidor ligado. Feche o outro terminal (ou Ctrl+C nele), ou use outra porta: `rodar.ps1 -Porta 8080`. |
+| O terminal avisa que o banco está desatualizado | Rode `python -m alembic upgrade head` (ou o `rodar.bat` de novo). |
+| "Não há exercícios no banco" | Rode `python -m app.conteudo.importar`. |
+| "Verificar" diz que o corretor está fora do ar | Abra o Docker Desktop, ou use `CORRETOR=local` no `.env`. |
+| A página não mostra uma mudança | Recarregue a página (⟳). O servidor já força o navegador a pegar a versão nova. |
+| "Sem conexão com o servidor" no site | O servidor está desligado: rode o `rodar.bat` de novo. |

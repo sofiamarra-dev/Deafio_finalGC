@@ -39,6 +39,9 @@ criam colunas ou tabelas novas no banco. Se esquecer, a página de saúde (`/api
 
 ## Como rodar no seu computador
 
+> **Em outro computador (ex.: PC da faculdade):** veja o passo a passo em [COMO-RODAR.md](COMO-RODAR.md),
+> ou dê dois cliques em `rodar.bat`, que prepara e liga tudo sozinho.
+
 Precisa de Python 3.12 ou mais novo e do **Docker Desktop aberto** (é ele que roda o código dos alunos com segurança).
 
 **Windows (PowerShell, o terminal padrão do VS Code):**
