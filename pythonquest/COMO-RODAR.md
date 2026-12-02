@@ -12,7 +12,7 @@ Passo a passo para Windows (por exemplo, no PC da faculdade). Leva uns 10 minuto
 2. **Docker Desktop** é opcional (https://www.docker.com/products/docker-desktop/). Sem ele, o projeto usa o corretor local.
 3. **Baixe o projeto** igual ao passo 2 abaixo (no Mac, o Git já vem com as "ferramentas de linha de comando":
    se o Terminal pedir para instalá-las, aceite).
-4. **Rode** com o clique duplo no `rodar.command` (passo a passo logo abaixo). Ele faz tudo o que o `rodar.bat`
+4. **Rode** com o clique duplo no `rodar/mac.command` (passo a passo logo abaixo). Ele faz tudo o que o `rodar/windows.bat`
    faz no Windows (ambiente virtual, dependências, `.env` com código de professor, banco, exercícios)
    e abre **http://127.0.0.1:8000** no navegador.
 
@@ -23,21 +23,40 @@ Passo a passo para Windows (por exemplo, no PC da faculdade). Leva uns 10 minuto
 
 1. Clique no **ícone do Finder** no Dock (a barra de ícones no pé da tela): é a carinha azul e branca, geralmente
    a primeira à esquerda.
-2. Vá até a pasta **Deafio_finalGC → pythonquest**. Se não achar, aperte **Cmd+Shift+G**, cole
-   `~/Deafio_finalGC/pythonquest` e aperte Enter.
-   *Atalho pelo VS Code:* clique com o botão direito em `rodar.command` na lista de arquivos → **Revelar no Finder**.
-3. Dê **dois cliques rápidos** em **rodar.command**.
+2. Vá até a pasta **Deafio_finalGC → pythonquest → rodar**. Se não achar, aperte **Cmd+Shift+G**, cole
+   `~/Deafio_finalGC/pythonquest/rodar` e aperte Enter.
+   *Atalho pelo VS Code:* clique com o botão direito em `rodar/mac.command` na lista de arquivos → **Revelar no Finder**.
+3. Dê **dois cliques rápidos** em **mac.command**.
 4. Abre uma janela preta do Terminal. Espere uns segundos: o site abre sozinho no navegador
    (se não abrir, digite **http://127.0.0.1:8000**).
 5. **Deixe a janela do Terminal aberta** enquanto usa o site: se fechar, o site cai.
 6. **Para desligar:** feche a janela do Terminal (ou aperte **Ctrl+C** nela).
 
 **Se o Mac mostrar um aviso** de que não pode abrir o arquivo (desenvolvedor não identificado): clique com o
-**botão direito** em `rodar.command` → **Abrir** → **Abrir** de novo. Só na primeira vez.
+**botão direito** em `rodar/mac.command` → **Abrir** → **Abrir** de novo. Só na primeira vez.
 Se disser que **não tem permissão**, rode pelo Terminal (jeito abaixo).
 
 **Se aparecer "a porta 8000 já está em uso":** o servidor já está ligado em outra janela do Terminal. Use essa
 janela (o site já está no ar), ou feche-a e dê os dois cliques de novo.
+
+### Testar com amigos (Arena) na mesma rede Wi-Fi
+
+A Arena só junta alunos **da mesma turma, no mesmo servidor**. Não adianta cada um rodar no próprio computador
+(cada computador tem o seu banco). **Um** computador é o servidor e os outros entram pelo navegador:
+
+1. No computador que vai ser o servidor, dê **dois cliques em `rodar/mac-rede.command`** (ou `bash rodar/mac.sh --rede`).
+2. A janela do Terminal mostra o endereço para os amigos, algo como **`http://10.41.59.233:8000`**.
+   Se o Mac perguntar se o Python pode **aceitar conexões**, clique em **Permitir**.
+3. Os amigos precisam estar **no mesmo Wi-Fi** e abrir esse endereço no navegador (não precisam instalar nada).
+4. Você cria a conta de **professor** (com o `CODIGO_PROFESSOR` do seu `.env`), cria uma turma e passa o
+   **código da turma**. Cada amigo cria uma conta de **aluno** com esse código.
+5. Para duelar, os dois precisam ter feito pelo menos um exercício em comum (a pergunta do duelo sai deles)
+   e estar com a página da Arena aberta.
+
+**Cuidados:** com `CORRETOR=local`, o código que os amigos enviam roda no **seu** computador: use só com gente de
+confiança (com o Docker Desktop aberto e `CORRETOR=docker` é seguro). Redes de faculdade às vezes bloqueiam um
+computador de falar com outro: se os amigos não conseguirem abrir o endereço, use o roteador do celular de alguém
+como Wi-Fi para todos.
 
 ### Sem o Finder: pelo Terminal (ou pelo terminal do VS Code)
 
@@ -45,7 +64,7 @@ No VS Code: menu **Terminal → Novo Terminal**, e digite:
 
 ```bash
 cd pythonquest
-bash rodar.sh
+bash rodar/mac.sh
 ```
 
 Opções: `--porta 8080` (outra porta), `--sem-navegador` (não abre o navegador), `--so-preparar` (prepara sem ligar o servidor).
@@ -98,7 +117,7 @@ no botão de branches (canto superior esquerdo da lista de arquivos), clique em 
 
 ## 3. Rode (jeito fácil)
 
-Abra a pasta `pythonquest` e dê **dois cliques em `rodar.bat`**.
+Abra a pasta `pythonquest\rodar` e dê **dois cliques em `windows.bat`**.
 
 Na primeira vez ele faz tudo sozinho:
 
@@ -114,7 +133,7 @@ Pelo terminal do VS Code, o mesmo script é:
 
 ```powershell
 cd pythonquest
-powershell -ExecutionPolicy Bypass -File rodar.ps1
+powershell -ExecutionPolicy Bypass -File rodar\windows.ps1
 ```
 
 Opções: `-Porta 8080` (outra porta), `-SemNavegador` (não abre o navegador), `-SoPreparar` (prepara sem ligar o servidor).
@@ -145,18 +164,18 @@ Se o PowerShell disser que **a execução de scripts está desabilitada**, rode 
 
 ## 5. Configurações (arquivo `backend\.env`)
 
-O `.env` não vai para o GitHub: cada computador tem o seu. O `rodar.bat` cria um pronto; para mudar algo, abra no VS Code.
+O `.env` não vai para o GitHub: cada computador tem o seu. O `rodar/windows.bat` cria um pronto; para mudar algo, abra no VS Code.
 
 | Configuração | O que é |
 |---|---|
 | `CODIGO_PROFESSOR` | Código que o professor digita em **Criar conta → Sou professor**. Vazio = cadastro de professor desligado. |
-| `CORRETOR` | `docker` (seguro, precisa do Docker Desktop aberto) ou `local` (roda o código dos alunos no próprio computador; serve para desenvolver e apresentar, não para alunos de verdade). O `rodar.bat` escolhe `local` se o Docker não estiver aberto. |
+| `CORRETOR` | `docker` (seguro, precisa do Docker Desktop aberto) ou `local` (roda o código dos alunos no próprio computador; serve para desenvolver e apresentar, não para alunos de verdade). O `rodar/windows.bat` escolhe `local` se o Docker não estiver aberto. |
 | `SMTP_HOST`, `SMTP_USUARIO`, `SMTP_SENHA` | E-mail que manda os links de **"Esqueci minha senha"**. Sem isso, o link aparece no terminal do servidor. O `.env.exemplo` explica como usar o Gmail. |
 | `URL_SITE` | Endereço que vai no link do e-mail. Troque quando o site estiver na internet. |
 
 Depois de mudar o `.env`, desligue e ligue o servidor de novo.
 
-Com `CORRETOR=docker`, baixe uma vez a imagem do corretor: `docker pull python:3.12-alpine` (o `rodar.bat` faz isso sozinho).
+Com `CORRETOR=docker`, baixe uma vez a imagem do corretor: `docker pull python:3.12-alpine` (o `rodar/windows.bat` faz isso sozinho).
 
 ---
 
@@ -187,7 +206,7 @@ Depois de salvar uma mudança no código, clique na setinha de recarregar da aba
 git pull
 ```
 
-e rode o `rodar.bat` de novo (ele atualiza as dependências e o banco). Pelo jeito manual: `pip install -r requirements.txt`,
+e rode o `rodar/windows.bat` de novo (ele atualiza as dependências e o banco). Pelo jeito manual: `pip install -r requirements.txt`,
 `python -m alembic upgrade head` e `python -m app.conteudo.importar`.
 
 ---
@@ -209,10 +228,10 @@ Testes do frontend (precisa do Node.js, https://nodejs.org/): na pasta do projet
 | Problema | Solução |
 |---|---|
 | "Não achei o Python 3.12" | Instale o Python (passo 1) marcando **Add python.exe to PATH**, feche e abra o terminal. |
-| "Address already in use" / porta em uso | Já tem um servidor ligado. Feche o outro terminal (ou Ctrl+C nele), ou use outra porta: `rodar.ps1 -Porta 8080`. |
-| O terminal avisa que o banco está desatualizado | Rode `python -m alembic upgrade head` (ou o `rodar.bat` de novo). |
+| "Address already in use" / porta em uso | Já tem um servidor ligado. Feche o outro terminal (ou Ctrl+C nele), ou use outra porta: `rodar\windows.ps1 -Porta 8080`. |
+| O terminal avisa que o banco está desatualizado | Rode `python -m alembic upgrade head` (ou o `rodar/windows.bat` de novo). |
 | "Não há exercícios no banco" | Rode `python -m app.conteudo.importar`. |
 | "Verificar" diz que o corretor está fora do ar | Abra o Docker Desktop, ou use `CORRETOR=local` no `.env`. |
 | A página não mostra uma mudança | Recarregue a página (⟳). O servidor já força o navegador a pegar a versão nova. |
-| "Sem conexão com o servidor" no site | O servidor está desligado: rode o `rodar.bat` (Windows) ou `rodar.command` (Mac) de novo. |
+| "Sem conexão com o servidor" no site | O servidor está desligado: rode o `rodar/windows.bat` (Windows) ou `rodar/mac.command` (Mac) de novo. |
 | Mac: "Não achei o Python 3.12" | Instale pelo python.org (seção **No Mac**), feche e abra o Terminal. |

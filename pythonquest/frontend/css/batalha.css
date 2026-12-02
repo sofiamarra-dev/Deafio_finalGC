@@ -5,7 +5,7 @@
 .tela-batalha{min-height:100vh;display:flex;flex-direction:column}
 .batalha-corpo{flex:1;max-width:860px;width:100%;margin:0 auto;padding:12px 16px 40px;display:flex;flex-direction:column;gap:16px}
 .batalha-aviso{max-width:560px;margin:40px auto;text-align:center}
-.batalha-aviso h1{font-family:var(--fonte-titulo)}
+.batalha-aviso h1{font-family:var(--fonte-titulo);font-weight:500}
 
 .batalha-arena{--h:calc(var(--sala) * 55 + 125);position:relative;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto;
   gap:4px 12px;padding:16px 16px 64px;border-radius:18px;border:3px solid hsl(var(--h) 20% 24%);overflow:hidden;
@@ -18,7 +18,7 @@
 .lutador-eu{grid-column:1;grid-row:2;flex-direction:column-reverse}
 .lutador-placa{width:min(260px,100%);background:var(--superficie);border:2px solid var(--borda);border-radius:12px;padding:8px 10px;
   box-shadow:0 4px 0 #0b0d0f}
-.lutador-nome{margin:0;font:700 16px var(--fonte-titulo)}
+.lutador-nome{margin:0;font:500 16px var(--fonte-titulo)}
 .lutador-sub{margin:0 0 6px;font-size:12px;color:var(--texto-2)}
 .vida-caixa{display:flex;align-items:center;gap:8px}
 .vida{position:relative;flex:1;height:12px;background:#0b0d0f;border-radius:999px;overflow:hidden;border:2px solid var(--borda)}
@@ -85,7 +85,7 @@
 .batalha-retorno p{margin:0;flex:1 1 240px}
 .retorno-certo{background:var(--verde-fundo)}
 .retorno-errado{background:var(--erro-fundo)}
-.batalha-fim h2{font-family:var(--fonte-titulo);font-size:24px}
+.batalha-fim h2{font-family:var(--fonte-titulo);font-weight:500;font-size:24px}
 .batalha-venceu{border-color:var(--dourado)}
 .bytes-ganhos{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--dourado)}
 
@@ -101,7 +101,7 @@
 .batalha-regras .licao-acoes{margin-top:18px}
 
 /* Arena: saguão */
-.pagina-arena h1{font-family:var(--fonte-titulo);font-size:30px;margin:4px 0 8px}
+.pagina-arena h1{font-family:var(--fonte-titulo);font-weight:500;font-size:30px;margin:4px 0 8px}
 .arena-placar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:14px 0;padding:12px 16px;
   background:var(--superficie);border:2px solid var(--borda);border-radius:14px;box-shadow:var(--sombra-2d)}
 .arena-placar p{margin:0}
@@ -165,7 +165,7 @@
 .arena-pintada .lutador-placa{background:rgba(30,34,38,.94)}
 
 /* Arena: saguão */
-.pagina-arena h1{font-family:var(--fonte-titulo);font-size:30px;margin:4px 0 8px}
+.pagina-arena h1{font-family:var(--fonte-titulo);font-weight:500;font-size:30px;margin:4px 0 8px}
 .arena-placar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:14px 0;padding:12px 16px;
   background:var(--superficie);border:2px solid var(--borda);border-radius:14px;box-shadow:var(--sombra-2d)}
 .arena-placar p{margin:0}
@@ -236,3 +236,14 @@
   box-shadow:0 5px 0 rgba(0,0,0,.35), inset 0 -4px 0 rgba(0,0,0,.18)}
 .batalha-arena .lutador-corpo{margin-bottom:6px}
 @media (max-width:560px){.batalha-arena .lutador-sombra{width:104px;height:26px;bottom:-10px}}
+
+/* Arena: corrida de digitação */
+.digitar .digitar-alvo{margin:8px 0 12px;padding:14px 16px;font-size:20px;line-height:1.5;background:var(--fundo);border:2px solid var(--borda);
+  border-radius:12px;white-space:pre-wrap;word-break:break-all;user-select:none;-webkit-user-select:none}
+.digitar-alvo .letra-falta{color:var(--texto-2)}
+.digitar-alvo .letra-ok{color:var(--verde-claro)}
+.digitar-alvo .letra-erro{color:#fff;background:var(--erro);border-radius:3px}
+.digitar-campo{width:100%;font:18px var(--fonte-codigo);color:var(--texto);background:var(--superficie-2);border:2px solid var(--verde);
+  border-radius:10px;padding:12px 14px;outline:none}
+.digitar-campo.digitar-com-erro{border-color:var(--erro)}
+.digitar-campo:disabled{opacity:.6}

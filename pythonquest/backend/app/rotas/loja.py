@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.db import obter_sessao
 from app.modelos import Usuario
-from app.servicos.autenticacao import exigir_aluno
+from app.servicos.autenticacao import exigir_aluno, trava_do_aluno
 from app.servicos.loja import CompraRecusada, comprar, equipar, vitrine
 
 rotas = APIRouter(prefix="/api/loja", tags=["loja"])
@@ -29,19 +29,21 @@ def ver_loja(aluno: Usuario = Depends(exigir_aluno), sessao: Session = Depends(o
 
 @rotas.post("/comprar")
 def fazer_compra(dados: PedidoCompra, aluno: Usuario = Depends(exigir_aluno), sessao: Session = Depends(obter_sessao)) -> dict:
-    try:
-        comprar(sessao, aluno, dados.item_id)
-    except CompraRecusada as erro:
-        raise HTTPException(status.HTTP_409_CONFLICT, str(erro)) from erro
-    sessao.commit()
+    with trava_do_aluno(aluno.id):
+        try:
+            comprar(sessao, aluno, dados.item_id)
+        except CompraRecusada as erro:
+            raise HTTPException(status.HTTP_409_CONFLICT, str(erro)) from erro
+        sessao.commit()
     return vitrine(sessao, aluno)
 
 
 @rotas.post("/equipar")
 def trocar_item(dados: PedidoEquipar, aluno: Usuario = Depends(exigir_aluno), sessao: Session = Depends(obter_sessao)) -> dict:
-    try:
-        equipar(sessao, aluno, dados.categoria, dados.item_id)
-    except CompraRecusada as erro:
-        raise HTTPException(status.HTTP_409_CONFLICT, str(erro)) from erro
-    sessao.commit()
+    with trava_do_aluno(aluno.id):
+        try:
+            equipar(sessao, aluno, dados.categoria, dados.item_id)
+        except CompraRecusada as erro:
+            raise HTTPException(status.HTTP_409_CONFLICT, str(erro)) from erro
+        sessao.commit()
     return vitrine(sessao, aluno)

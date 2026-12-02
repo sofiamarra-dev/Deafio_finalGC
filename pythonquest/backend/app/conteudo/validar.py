@@ -21,6 +21,9 @@ def validar_tudo() -> list[str]:
     problemas = []
     for modulo in ler_modulos():
         for ex in modulo["exercicios"]:
+            for campo in ("enunciado",):
+                if (ex.get(campo) or "").count("**") % 2:
+                    problemas.append(f"{ex['id']}: o {campo} tem um ** de destaque sem fechar")
             if ex["tipo"] in ("multipla_escolha", "conceito"):
                 continue
             exercicio, casos = _como_objetos(ex)

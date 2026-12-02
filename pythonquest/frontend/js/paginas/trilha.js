@@ -245,7 +245,7 @@ export function cartaoOvoTurma(ovo) {
       el('div', {},
         el('p', { className: 'jogador-titulo' }, `${plural(ovo.salas, 'sala somada', 'salas somadas')}`),
         el('p', { className: 'jogador-legenda' }, ovo.estagio >= 6 ? 'O ovo da turma eclodiu!'
-          : `${falta === 1 ? 'Falta' : 'Faltam'} ${plural(falta, 'sala')} da turma para a próxima rachadura. Ajudar um colega também conta.`),
+          : `${falta === 1 ? 'Falta' : 'Faltam'} ${plural(falta, 'sala')} da turma para a próxima rachadura.`),
         ovo.nome_especie ? el('p', { className: 'jogador-legenda' }, `Lá dentro: algo com cara de ${ovo.nome_especie}.`) : null)));
 }
 

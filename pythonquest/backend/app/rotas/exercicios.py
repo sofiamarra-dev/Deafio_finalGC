@@ -14,7 +14,7 @@ from app.db import obter_sessao
 from app.modelos import (Abertura, Alternativa, CasoTeste, DicaVista, Envio, Exercicio, ProgressoExercicio,
                          ResultadoTeste, Usuario)
 from app.modelos.tempo import agora
-from app.servicos.autenticacao import LimiteDeTentativas, exigir_aluno
+from app.servicos.autenticacao import LimiteDeTentativas, exigir_aluno, trava_do_aluno
 from app.servicos.criatura import criatura_do_aluno, fixar_se_eclodiu
 from app.servicos.jogador import calcular_xp, nivel_de, resumo_jogador, xp_total
 from app.servicos.progressao import (estado_do_exercicio, estagio_do_ovo, proxima_batalha, proximo_exercicio,
@@ -117,46 +117,47 @@ def enviar(exercicio_id: str, dados: NovoEnvio, aluno: Usuario = Depends(exigir_
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE,
                             "O corretor está fora do ar agora (o Docker está aberto?). Seu envio não foi contado.") from erro
 
-    abertura = sessao.get(Abertura, dados.abertura_id) if dados.abertura_id else None
-    if abertura and (abertura.aluno_id != aluno.id or abertura.exercicio_id != exercicio.id):
-        abertura = None
-    duracao = None
-    if abertura:
-        duracao = min(int((agora() - abertura.aberto_em) / timedelta(milliseconds=1)), TEMPO_MAXIMO_MS)
+    with trava_do_aluno(aluno.id):  # dois acertos juntos não podem dar XP duas vezes
+        abertura = sessao.get(Abertura, dados.abertura_id) if dados.abertura_id else None
+        if abertura and (abertura.aluno_id != aluno.id or abertura.exercicio_id != exercicio.id):
+            abertura = None
+        duracao = None
+        if abertura:
+            duracao = min(int((agora() - abertura.aberto_em) / timedelta(milliseconds=1)), TEMPO_MAXIMO_MS)
 
-    envio = Envio(aluno_id=aluno.id, exercicio_id=exercicio.id, abertura_id=abertura.id if abertura else None,
-                  resposta=dados.resposta, correto=resultado.correto, testes_passados=resultado.passados,
-                  testes_total=resultado.total, tipo_erro=resultado.tipo_erro, duracao_ms=duracao,
-                  dicas_vistas=_dicas_vistas(sessao, aluno.id, exercicio.id))
-    sessao.add(envio)
-    sessao.flush()
-    for caso in resultado.casos:
-        sessao.add(ResultadoTeste(envio_id=envio.id, caso_ordem=caso.ordem, passou=caso.passou,
-                                  saida_obtida=caso.obtido[:2048]))
-
-    progresso = sessao.scalar(select(ProgressoExercicio).where(
-        ProgressoExercicio.aluno_id == aluno.id, ProgressoExercicio.exercicio_id == exercicio.id))
-    if progresso is None:
-        progresso = ProgressoExercicio(aluno_id=aluno.id, exercicio_id=exercicio.id, tentativas=0)
-        sessao.add(progresso)
-    ovo_antes = estagio_do_ovo(sessao, aluno.id)
-    progresso.tentativas += 1
-    primeira_conclusao = resultado.correto and progresso.concluido_em is None
-    if primeira_conclusao:
-        progresso.concluido_em = agora()
-        progresso.tentativas_ate_acertar = progresso.tentativas
-    sessao.flush()
-
-    nivel_antes = nivel_de(xp_total(sessao, aluno.id))
-    modulo_concluido = primeira_conclusao and registrar_conclusao_do_modulo(sessao, aluno.id, exercicio.modulo_id)
-    if primeira_conclusao:
+        envio = Envio(aluno_id=aluno.id, exercicio_id=exercicio.id, abertura_id=abertura.id if abertura else None,
+                      resposta=dados.resposta, correto=resultado.correto, testes_passados=resultado.passados,
+                      testes_total=resultado.total, tipo_erro=resultado.tipo_erro, duracao_ms=duracao,
+                      dicas_vistas=_dicas_vistas(sessao, aluno.id, exercicio.id))
+        sessao.add(envio)
         sessao.flush()
-        fixar_se_eclodiu(sessao, aluno)  # o ovo choca quando termina os Fácil e Intermediário da sala 1
-    ganho = None
-    if primeira_conclusao:
-        ganho = calcular_xp(exercicio.xp_base, progresso.tentativas, envio.dicas_vistas, modulo_concluido)
-        envio.xp_ganho = ganho.total
-    sessao.commit()
+        for caso in resultado.casos:
+            sessao.add(ResultadoTeste(envio_id=envio.id, caso_ordem=caso.ordem, passou=caso.passou,
+                                      saida_obtida=caso.obtido[:2048]))
+
+        progresso = sessao.scalar(select(ProgressoExercicio).where(
+            ProgressoExercicio.aluno_id == aluno.id, ProgressoExercicio.exercicio_id == exercicio.id))
+        if progresso is None:
+            progresso = ProgressoExercicio(aluno_id=aluno.id, exercicio_id=exercicio.id, tentativas=0)
+            sessao.add(progresso)
+        ovo_antes = estagio_do_ovo(sessao, aluno.id)
+        progresso.tentativas += 1
+        primeira_conclusao = resultado.correto and progresso.concluido_em is None
+        if primeira_conclusao:
+            progresso.concluido_em = agora()
+            progresso.tentativas_ate_acertar = progresso.tentativas
+        sessao.flush()
+
+        nivel_antes = nivel_de(xp_total(sessao, aluno.id))
+        modulo_concluido = primeira_conclusao and registrar_conclusao_do_modulo(sessao, aluno.id, exercicio.modulo_id)
+        if primeira_conclusao:
+            sessao.flush()
+            fixar_se_eclodiu(sessao, aluno)  # o ovo choca quando termina os Fácil e Intermediário da sala 1
+        ganho = None
+        if primeira_conclusao:
+            ganho = calcular_xp(exercicio.xp_base, progresso.tentativas, envio.dicas_vistas, modulo_concluido)
+            envio.xp_ganho = ganho.total
+        sessao.commit()
     jogador = resumo_jogador(sessao, aluno.id)
     ovo_depois = estagio_do_ovo(sessao, aluno.id)
 

@@ -32,13 +32,24 @@
 .porta-trancada + .balao-no{background:var(--superficie-2);color:var(--texto);box-shadow:0 5px 0 var(--cinza-botao-lado)}
 
 /* O ovo personagem */
-.avatar-ovo{position:absolute;left:0;top:0;width:54px;z-index:5;pointer-events:none;will-change:transform}
+.avatar-ovo{position:absolute;left:0;top:0;width:88px;z-index:5;pointer-events:none;will-change:transform}
 .avatar-corpo{animation:avatar-pula 1.4s ease-in-out infinite}
-.avatar-ovo svg{display:block;width:54px;height:auto;filter:drop-shadow(0 3px 0 rgba(0,0,0,.45))}
+.avatar-ovo svg{display:block;width:88px;height:auto;filter:drop-shadow(0 3px 0 rgba(0,0,0,.45))}
 .avatar-andando .avatar-corpo{animation:avatar-ginga .19s ease-in-out infinite alternate}
+@media (max-width:640px){.avatar-ovo,.avatar-ovo svg{width:76px}}
+.avatar-ovo:has(svg.criatura),.avatar-ovo svg.criatura{width:112px}
+@media (max-width:640px){.avatar-ovo:has(svg.criatura),.avatar-ovo svg.criatura{width:96px}}
+/* As formas 1 e 2 ocupam só o meio do quadro do desenho: zoom a partir dos pés, para encher o espaço */
+.avatar-ovo svg.criatura-forma-1,.ranking-ovo svg.criatura-forma-1,.podio-ovo svg.criatura-forma-1{transform:scale(1.35);transform-origin:50% 96%}
+.avatar-ovo svg.criatura-forma-1,.ranking-ovo svg.criatura-forma-1,.podio-ovo svg.criatura-forma-1{--desfaz:.741}
+.avatar-ovo svg.criatura-forma-2,.ranking-ovo svg.criatura-forma-2,.podio-ovo svg.criatura-forma-2{transform:scale(1.1);transform-origin:50% 96%;--desfaz:.909}
+/* ...mas os pedaços de casca não crescem: ficam do tamanho e no lugar de antes, ao lado dos pés */
+svg.criatura .criatura-casca{transform-box:view-box;transform-origin:0 0;
+  transform:translate(48px,92px) scale(var(--desfaz,1)) translate(-48px,-92px) translate(0,-1px) scale(1.5)}
 @keyframes avatar-pula{0%,60%,100%{transform:translateY(0)}75%{transform:translateY(-6px)}}
 @keyframes avatar-ginga{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
 .passo-com-ovo{padding-top:54px}
+:has(> .avatar-ovo svg.criatura) .passo-com-ovo{padding-top:84px} /* a criatura é mais alta que o ovo */
 
 .faixa-modulo{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 20px;border-radius:16px;
   background:var(--verde);color:#fff;box-shadow:0 5px 0 var(--verde-escuro)}
@@ -86,7 +97,7 @@
 .cartao-ovo{text-align:center}
 .ovo-palco{display:grid;place-items:center;padding:8px 0}
 .ovo-palco svg{width:120px;height:auto}
-.ovo-nome{font-family:var(--fonte-titulo);font-size:20px;margin:8px 0 4px;color:var(--verde-claro)}
+.ovo-nome{font-family:var(--fonte-titulo);font-weight:500;font-size:20px;margin:8px 0 4px;color:var(--verde-claro)}
 .ovo-frase{margin:0;color:var(--texto-2);font-size:14px}
 .ovo-contagem{margin:12px 0 0;font-size:13px;color:var(--texto-2)}
 .espaco-acima{margin-top:16px}
@@ -94,6 +105,9 @@
 .guia .texto-rico p{margin:0 0 10px}
 .texto-rico code{background:var(--superficie-2);padding:1px 6px;border-radius:4px;font-size:.92em}
 .texto-rico pre code{background:none;padding:0;font-size:inherit}
+/* **destaque** nos enunciados: o que o aluno precisa fazer, como marca-texto */
+.texto-rico .destaque{font-weight:700;color:#fff;background:linear-gradient(transparent 58%,rgba(242,180,67,.38) 58%);
+  padding:0 2px;border-radius:2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .codigo-bloco{background:#0e1013;border:2px solid var(--borda);border-radius:12px;padding:14px 16px;overflow-x:auto;font-size:15px;line-height:1.6;margin:12px 0}
 
 @media (max-width:760px){

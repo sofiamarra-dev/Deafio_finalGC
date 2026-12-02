@@ -1,6 +1,7 @@
 """Corrige uma resposta: monta o programa, manda para o sandbox e compara com o esperado AQUI no servidor.
 Nunca compara o código do aluno com uma resposta pronta: só o comportamento nos casos de teste."""
 import ast
+import math
 import re
 from collections import Counter
 from dataclasses import dataclass, field
@@ -52,6 +53,33 @@ def saidas_iguais(modo: str, esperado: str, obtido: str) -> bool:
         except (ValueError, SyntaxError):
             return esperado.strip() == obtido.strip()
     return normalizar_saida(esperado) == normalizar_saida(obtido)
+
+
+NUMERO = re.compile(r"[-+]?\d+(?:[.,]\d+)?")
+AVISO_FORMATO = ("Resultado certo! Só que o exercício pede para mostrar só o resultado, exatamente como no exemplo "
+                 "(por exemplo 5, e não 5.0 nem \"A soma é 5\"). Desta vez contou; da próxima, siga o formato do exemplo.")
+
+
+def _como_numero(texto: str) -> float | None:
+    t = texto.strip().rstrip(".!;:")
+    return float(t.replace(",", ".")) if NUMERO.fullmatch(t) else None
+
+
+def _linha_com_resultado_certo(esperada: str, obtida: str) -> bool:
+    """A linha esperada é um número e a linha mostrada TERMINA com esse mesmo valor: "5" vale para "5.0" e
+    para "A soma é 5". Só para números: com palavras, "não bissexto" terminaria igual a "bissexto"."""
+    alvo = _como_numero(esperada)
+    partes = obtida.split()
+    if alvo is None or not partes:
+        return False
+    valor = _como_numero(partes[-1])
+    return valor is not None and math.isclose(valor, alvo, rel_tol=1e-9, abs_tol=1e-9)
+
+
+def resultado_certo_em_outro_formato(esperado: str, obtido: str) -> bool:
+    esperadas, obtidas = normalizar_saida(esperado).split("\n"), normalizar_saida(obtido).split("\n")
+    return len(esperadas) == len(obtidas) and all(
+        e == o or _linha_com_resultado_certo(e, o) for e, o in zip(esperadas, obtidas))
 
 
 def montar_programa(exercicio, resposta: str) -> str:
@@ -151,6 +179,7 @@ def _rodar(exercicio, casos, programa: str) -> Resultado:
     resultado = Resultado(correto=True, passados=0, total=len(casos))
     resultado.faltou_dois_pontos = _so_faltou_dois_pontos(saidas)
     pista = None
+    so_formato = modo != "funcao"  # vira False se algum caso errar de verdade (valor errado, erro, tempo)
     for caso, saida in zip(casos, saidas):
         erro_texto, tipo = "", None
         if saida["tempo_esgotado"]:
@@ -163,8 +192,12 @@ def _rodar(exercicio, casos, programa: str) -> Resultado:
         else:
             passou = saidas_iguais(modo, caso.saida_esperada, saida["saida"])
             tipo = None if passou else "saida_errada"
+            if not passou and not resultado_certo_em_outro_formato(caso.saida_esperada, saida["saida"]):
+                so_formato = False
             if not passou and pista is None:
                 pista = _pista_da_saida(caso.saida_esperada, saida["saida"])
+        if saida["tempo_esgotado"] or saida["codigo_saida"] != 0:
+            so_formato = False
         resultado.passados += int(passou)
         if not passou and resultado.correto:
             resultado.correto = False
@@ -178,6 +211,13 @@ def _rodar(exercicio, casos, programa: str) -> Resultado:
             obtido=saida["saida"][:2048] if visivel else "",
             erro=erro_texto if visivel else ("" if passou else (tipo or "")),
         ))
+    if not resultado.correto and so_formato:
+        # Todos os testes deram o número certo, só que escrito de outro jeito: conta, com um aviso.
+        resultado.correto, resultado.passados, resultado.tipo_erro, resultado.mensagem = True, resultado.total, None, ""
+        resultado.aviso = AVISO_FORMATO
+        for caso in resultado.casos:
+            caso.passou, caso.erro = True, ""
+        return resultado
     if not resultado.correto and resultado.tipo_erro == "saida_errada":
         if pista:
             resultado.mensagem = pista

@@ -75,3 +75,34 @@ def test_cadastro_de_professor_desligado_sem_codigo_configurado(cliente, monkeyp
 
 def test_aluno_nao_cria_turma(aluno):
     assert aluno.post("/api/professor/turmas", json={"nome": "Minha"}).status_code == 403
+
+
+def test_aluno_sai_da_turma_e_entra_em_outra(aluno, fabrica):
+    from app.modelos import Turma
+    with fabrica() as s:
+        s.add(Turma(nome="Turma B", codigo_convite="XYZ789", professor_id=1))
+        s.commit()
+    aluno.post("/api/contas/turma", json={"codigo_turma": "ABC234"})
+    turmas = aluno.get("/api/perfil").json()["turmas"]
+    assert [t["nome"] for t in turmas] == ["Turma A"]
+    r = aluno.delete(f"/api/contas/turma/{turmas[0]['id']}")
+    assert r.status_code == 200 and r.json()["turmas"] == []
+    assert aluno.get("/api/perfil").json()["turmas"] == []
+    assert aluno.get("/api/arena").json()["tem_turma"] is False
+    assert aluno.delete(f"/api/contas/turma/{turmas[0]['id']}").status_code == 404  # já saiu
+    r = aluno.post("/api/contas/turma", json={"codigo_turma": "xyz789"})
+    assert r.status_code == 200 and r.json()["turmas"] == ["Turma B"]
+
+
+def test_sair_da_turma_precisa_estar_logado(cliente):
+    assert cliente.delete("/api/contas/turma/1").status_code == 401
+
+
+def test_perfil_de_colega_nao_mostra_as_turmas(aluno):
+    from fastapi.testclient import TestClient
+    from app.main import app
+    outro = TestClient(app)
+    outro.post("/api/contas/cadastro", json={"nome": "Caio", "email": "caio@x.com", "senha": "12345678",
+                                             "codigo_turma": "ABC234"})
+    caio_id = outro.get("/api/contas/eu").json()["id"]
+    assert "turmas" not in aluno.get(f"/api/perfil/{caio_id}").json()

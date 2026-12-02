@@ -1,18 +1,21 @@
 #!/bin/bash
 # Prepara o PythonQuest (só o que faltar) e liga o servidor. Versão para Mac (e Linux).
-# Jeito fácil: clique duplo em rodar.command. Pelo terminal: bash rodar.sh
+# Jeito fácil: clique duplo em rodar/mac.command. Pelo terminal (na pasta pythonquest): bash rodar/mac.sh
 # Pode rodar quantas vezes quiser: o que já está pronto não é refeito.
 # Opções: --porta 8080   --sem-navegador   --so-preparar
+#         --rede   deixa outros computadores da mesma rede Wi-Fi entrarem (para testar a Arena com amigos)
 set -e
 
 PORTA=8000
 SEM_NAVEGADOR=0
 SO_PREPARAR=0
+REDE=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --porta) PORTA="$2"; shift 2 ;;
     --sem-navegador) SEM_NAVEGADOR=1; shift ;;
     --so-preparar) SO_PREPARAR=1; shift ;;
+    --rede) REDE=1; shift ;;
     *) echo "Opção desconhecida: $1"; exit 1 ;;
   esac
 done
@@ -22,7 +25,7 @@ passo() { echo; echo "${VERDE}==> $1${FIM}"; }
 aviso() { echo "${AMARELO}    $1${FIM}"; }
 parar() { echo; echo "${VERMELHO}ERRO: $1${FIM}"; exit 1; }
 
-BACKEND="$(cd "$(dirname "$0")" && pwd)/backend"
+BACKEND="$(cd "$(dirname "$0")/.." && pwd)/backend"
 cd "$BACKEND"
 
 # 1. Python 3.12 ou mais novo (o python3 que vem no Mac costuma ser antigo, por isso procura os outros também)
@@ -86,11 +89,26 @@ if [ "$SO_PREPARAR" -eq 1 ]; then passo 'Tudo pronto.'; exit 0; fi
 
 # 6. Ligar o servidor
 if lsof -iTCP:"$PORTA" -sTCP:LISTEN >/dev/null 2>&1; then
-  parar "A porta $PORTA já está em uso (talvez o servidor já esteja ligado em outra janela). Feche a outra ou use: bash rodar.sh --porta 8080"
+  parar "A porta $PORTA já está em uso (talvez o servidor já esteja ligado em outra janela). Feche a outra ou use: bash rodar/mac.sh --porta 8080"
 fi
 ENDERECO="http://127.0.0.1:$PORTA"
+HOST=127.0.0.1
+if [ "$REDE" -eq 1 ]; then
+  HOST=0.0.0.0
+  IP="$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || hostname -I 2>/dev/null | awk '{print $1}')"
+  passo 'Modo rede: outros computadores da mesma rede Wi-Fi podem entrar'
+  if [ -n "$IP" ]; then
+    echo "${CIANO}    Seus amigos abrem no navegador:  http://$IP:$PORTA${FIM}"
+  else
+    aviso 'Não achei o IP deste computador na rede. Veja em Ajustes do Sistema → Wi-Fi → Detalhes.'
+  fi
+  aviso 'Se o Mac perguntar se o Python pode aceitar conexões, clique em "Permitir".'
+  if [ "$CORRETOR" = "local" ]; then
+    aviso 'Atenção: com CORRETOR=local, o código que os amigos enviam roda NESTE computador. Só use com gente de confiança.'
+  fi
+fi
 passo "Ligando o servidor em $ENDERECO  (para desligar: Ctrl+C)"
 if [ "$SEM_NAVEGADOR" -eq 0 ] && command -v open >/dev/null 2>&1; then
   (sleep 4; open "$ENDERECO") &
 fi
-exec "$VPY" -m uvicorn app.main:app --reload --port "$PORTA"
+exec "$VPY" -m uvicorn app.main:app --reload --host "$HOST" --port "$PORTA"

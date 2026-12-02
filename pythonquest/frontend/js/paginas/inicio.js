@@ -30,7 +30,7 @@ export function paginaInicio() {
   const ideias = el('ul', { className: 'ideias' },
     [['estrela', 'Seis arenas', 'Do primeiro print até classes.'],
       ['raio', 'Uma criatura sua', 'Ela nasce do seu jeito de estudar.'],
-      ['espadas', 'Duelos com a turma', 'Ao vivo, com perguntas de Python.']]
+      ['espadas', 'Duelos com a turma', 'Corrida de digitação de código, ao vivo.']]
       .map(([nomeIcone, titulo, texto]) => el('li', { className: 'ideia' },
         el('span', { className: 'ideia-icone' }, icone(nomeIcone, { tamanho: 28 })),
         el('div', {}, el('h2', {}, titulo), el('p', {}, texto)))));

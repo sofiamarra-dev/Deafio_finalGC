@@ -66,7 +66,7 @@ function casca(pai, corMancha, estilo) {
       'casca-estrelas': [[6, 58], [5, 59], [6, 59], [7, 59], [6, 60]] }[estilo];
     g.pix(enfeite || [[4, 60], [5, 60], [4, 61], [5, 61]], estilo === 'casca-estrelas' ? '#f2b443' : estilo === 'casca-binaria' ? '#1f6f2b' : corMancha, true);
   }
-  const grupo = no('g', { transform: `translate(0 ${PE - 64 * 1.5 + 3}) scale(1.5)`, 'shape-rendering': 'crispEdges' }, pai);
+  const grupo = no('g', { class: 'criatura-casca', transform: `translate(0 ${PE - 64 * 1.5 + 3}) scale(1.5)`, 'shape-rendering': 'crispEdges' }, pai);
   for (const [c, pixels] of g.pintar()) no('path', { d: pixels.map(([x, y]) => `M${x} ${y}h1v1h-1z`).join(''), fill: c }, grupo);
 }
 

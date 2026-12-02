@@ -1,5 +1,5 @@
 /* Ranking e perfil */
-.titulo-pagina{font-family:var(--fonte-titulo);font-size:30px;margin:0 0 4px}
+.titulo-pagina{font-family:var(--fonte-titulo);font-weight:500;font-size:30px;margin:0 0 4px}
 .texto-2{color:var(--texto-2)}
 .vazio{text-align:center;padding:28px}
 .vazio p{margin:4px 0}
@@ -166,7 +166,7 @@ details summary{cursor:pointer;font-weight:700}
 .saldo-numero small{font:600 15px var(--fonte-texto);color:var(--texto-2)}
 .loja-escudos{display:flex;align-items:center;gap:8px;font-weight:700;color:var(--verde-claro)}
 .secao-loja{margin-top:26px}
-.secao-loja h2{font-family:var(--fonte-titulo);font-size:22px;margin:0 0 2px}
+.secao-loja h2{font-family:var(--fonte-titulo);font-weight:500;font-size:22px;margin:0 0 2px}
 .secao-loja>.texto-2{margin:0 0 12px;font-size:14px}
 .grade-loja{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
 .item-loja{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:14px;background:var(--superficie);border:2px solid var(--borda)}
@@ -232,3 +232,8 @@ details summary{cursor:pointer;font-weight:700}
 .revisao-vazia h2,.revisao-vazia p{margin:0}
 .cartao-revisao h2{margin:0 0 6px}
 .cartao-revisao p{margin:0 0 12px}
+
+/* A criatura tem bastante espaço vazio em volta do desenho: no ranking ela fica maior que o ovo para parecer do mesmo tamanho */
+.podio-ovo svg.criatura{width:96px}
+.lugar-1 .podio-ovo svg.criatura{width:112px}
+.ranking-ovo svg.criatura{width:56px;margin:-10px -8px -4px}

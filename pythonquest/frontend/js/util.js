@@ -13,7 +13,14 @@ export function el(tag, atributos = {}, ...filhos) {
   return elemento;
 }
 
-/* Texto com blocos de código entre ``` e `código` em linha. Nunca usa innerHTML com texto do servidor. */
+/* Trecho de texto com **destaque** (o que o aluno precisa fazer). Sem fechamento, os ** ficam como estão. */
+function comDestaques(texto) {
+  const partes = texto.split('**');
+  if (partes.length % 2 === 0) return [texto];
+  return partes.map((parte, i) => (i % 2 === 1 && parte ? el('strong', { className: 'destaque' }, parte) : parte)).filter(p => p !== '');
+}
+
+/* Texto com blocos de código entre ```, `código` em linha e **destaques**. Nunca usa innerHTML com texto do servidor. */
 export function textoRico(texto) {
   const caixa = el('div', { className: 'texto-rico' });
   texto.split('```').forEach((parte, i) => {
@@ -25,7 +32,7 @@ export function textoRico(texto) {
       const p = el('p');
       paragrafo.split(/(`[^`]+`)/).forEach(pedaco => {
         if (pedaco.startsWith('`') && pedaco.endsWith('`') && pedaco.length > 2) p.append(el('code', {}, pedaco.slice(1, -1)));
-        else p.append(pedaco);
+        else p.append(...comDestaques(pedaco));
       });
       caixa.append(p);
     });

@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.modelos.tempo import agora
 from app.servicos import duelo as servico
-from testes.test_trilha_e_permissoes import OBRIGATORIOS_MODULO_1, _resolver, _resposta_certa_da_batalha
+from testes.test_trilha_e_permissoes import OBRIGATORIOS_MODULO_1, _resolver
 
 
 class Relogio:
@@ -40,9 +40,7 @@ def _aluno(nome, email, turma="ABC234", chocar=True):
     return c
 
 
-def _errada(pergunta):
-    certa = _resposta_certa_da_batalha(pergunta)
-    return next(o["id"] for o in pergunta["opcoes"] if o["id"] != certa)
+DIGITANDO = 2  # segundos "digitando" antes de mandar (mais rápido que isso parece colado)
 
 
 def test_so_desafia_colega_online_com_criatura(fabrica, relogio):
@@ -67,31 +65,37 @@ def test_duelo_ao_vivo_do_convite_ao_fim(fabrica, relogio):
     assert convite["id"] == duelo_id and convite["de"] == "Ana S."
     d = bia.post(f"/api/arena/duelos/{duelo_id}/aceitar").json()
     assert d["estado"] == "andamento" and d["pergunta"] is None and d["comeca_em_ms"] > 0  # contagem regressiva
-    relogio.andar(3)
+    relogio.andar(servico.PAUSA_SEGUNDOS)
 
-    # rodada 1: Ana acerta, Bia erra. Ana dá o golpe crítico (acertou primeiro).
+    # rodada 1: as duas recebem a mesma linha. Ana digita certo e rápido (relâmpago), Bia erra.
     d = ana.get(f"/api/arena/duelos/{duelo_id}").json()
+    linha = d["pergunta"]["codigo"]
+    assert d["pergunta"]["tipo"] == "digitar" and bia.get(f"/api/arena/duelos/{duelo_id}").json()["pergunta"]["codigo"] == linha
     vida_bia = d["rival"]["vida"]
-    r = ana.post(f"/api/arena/duelos/{duelo_id}/responder", json={"rodada": 0, "resposta": _resposta_certa_da_batalha(d["pergunta"])})
+    colou = ana.post(f"/api/arena/duelos/{duelo_id}/responder", json={"rodada": 0, "resposta": linha})
+    assert colou.status_code == 409 and "colar" in colou.json()["detail"]  # na hora em que a linha apareceu: colado
+    relogio.andar(DIGITANDO)
+    r = ana.post(f"/api/arena/duelos/{duelo_id}/responder", json={"rodada": 0, "resposta": "  " + linha + " "})
     assert r.json()["ja_respondi"] is True and r.json()["rodada"] == 0
-    assert ana.post(f"/api/arena/duelos/{duelo_id}/responder", json={"rodada": 0, "resposta": "1"}).status_code == 409
-    d = bia.post(f"/api/arena/duelos/{duelo_id}/responder", json={"rodada": 0, "resposta": _errada(d["pergunta"])}).json()
+    assert ana.post(f"/api/arena/duelos/{duelo_id}/responder", json={"rodada": 0, "resposta": linha}).status_code == 409
+    d = bia.post(f"/api/arena/duelos/{duelo_id}/responder", json={"rodada": 0, "resposta": linha.upper() + "x"}).json()
     assert d["rodada"] == 1
     res = d["ultimo_resultado"]
-    assert res["rival"]["correta"] and res["rival"]["critico"] and not res["eu"]["correta"]
+    assert res["certa"] == linha and res["rival"]["correta"] and not res["eu"]["correta"]
+    assert res["rival"]["critico"] and res["rival"]["velocidade"] == servico.fator_velocidade(DIGITANDO * 1000)
     assert d["eu"]["vida"] == vida_bia - res["rival"]["dano"]
 
     # rodada 2: ninguém responde; o tempo acaba e ninguém leva dano
-    relogio.andar(3 + servico.SEGUNDOS_RODADA)
+    relogio.andar(servico.PAUSA_SEGUNDOS + servico.SEGUNDOS_RODADA)
     d = ana.get(f"/api/arena/duelos/{duelo_id}").json()
     assert d["rodada"] == 2 and d["ultimo_resultado"]["eu"]["respondeu"] is False and d["ultimo_resultado"]["eu"]["dano"] == 0
 
     # Ana acerta até a vida da Bia zerar
     while d["estado"] == "andamento":
-        relogio.andar(3)
+        relogio.andar(servico.PAUSA_SEGUNDOS + DIGITANDO)
         d = ana.get(f"/api/arena/duelos/{duelo_id}").json()
         d = ana.post(f"/api/arena/duelos/{duelo_id}/responder",
-                     json={"rodada": d["rodada"], "resposta": _resposta_certa_da_batalha(d["pergunta"])}).json()
+                     json={"rodada": d["rodada"], "resposta": d["pergunta"]["codigo"]}).json()
         relogio.andar(servico.SEGUNDOS_RODADA)
         d = ana.get(f"/api/arena/duelos/{duelo_id}").json()
     assert d["estado"] == "terminado" and d["vencedor"] == "eu" and d["rival"]["vida"] == 0
@@ -125,3 +129,22 @@ def test_entrar_na_turma_depois(fabrica, relogio):
     r = rui.post("/api/contas/turma", json={"codigo_turma": "abc234"})
     assert r.status_code == 200 and r.json()["turmas"] == ["Turma A"]
     assert rui.get("/api/arena").json()["tem_turma"] is True
+
+
+def test_quanto_mais_rapido_mais_dano():
+    assert servico.fator_velocidade(0) == 1.5
+    assert servico.fator_velocidade(servico.SEGUNDOS_RODADA * 1000) == 0.75
+    assert servico.fator_velocidade(2000) > servico.fator_velocidade(8000) > servico.fator_velocidade(15000)
+
+
+def test_digitar_igual_ignora_so_espacos_sobrando():
+    assert servico.digitou_igual("print( 'oi')", "print( 'oi')")
+    assert servico.digitou_igual("  if x  > 5: ", "if x > 5:")
+    assert not servico.digitou_igual("Print('oi')", "print('oi')")       # maiúscula conta
+    assert not servico.digitou_igual('print("oi")', "print('oi')")       # aspas contam
+
+
+def test_linhas_do_duelo_vem_dos_exercicios_feitos_e_da_lista_basica(fabrica):
+    with fabrica() as s:
+        linhas = servico._linhas_para_digitar(s, 1, 2)  # ninguém fez nada: só as básicas
+    assert len(linhas) == servico.MAXIMO_RODADAS and set(linhas) <= set(servico.LINHAS_BASICAS)

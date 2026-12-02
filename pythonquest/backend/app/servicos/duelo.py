@@ -3,8 +3,10 @@
 Como funciona:
 - Na Arena, cada aluno vê os colegas de turma que estão online (abriram a Arena nos últimos ONLINE_SEGUNDOS).
 - Um desafia, o outro aceita ou recusa. O convite vence em CONVITE_SEGUNDOS.
-- Cada rodada é a MESMA pergunta para os dois, tirada de exercícios que os dois já fizeram.
-  Quem acerta ataca; quem acerta primeiro dá golpe crítico (+50%). Vantagem de tipo vale +25%.
+- Corrida de digitação: cada rodada mostra a MESMA linha de código Python para os dois, depois de uma contagem
+  (3, 2, 1, Já!). Ganha a rodada quem digitar a linha igualzinho; quanto mais rápido, mais dano
+  (de ×1,5 logo no começo até ×0,75 no fim do tempo). Errou a linha: não ataca. Vantagem de tipo vale +25%.
+  As linhas saem das soluções dos exercícios que os dois já fizeram (e de uma lista básica, se faltar).
 - A rodada fecha quando os dois respondem ou quando o tempo (SEGUNDOS_RODADA) acaba.
 - Acaba quando a vida de alguém zera, ou depois de MAXIMO_RODADAS (vence quem tiver mais vida).
 
@@ -17,18 +19,27 @@ from sqlalchemy import or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.modelos import Alternativa, Duelo, Exercicio, Matricula, RespostaDuelo, Usuario
+from app.modelos import Duelo, Exercicio, Matricula, RespostaDuelo, Usuario
 from app.modelos.tempo import agora
-from app.servicos.batalha import VANTAGEM, conferir, ficha_da_criatura, montar_pergunta
+from app.servicos.batalha import VANTAGEM, ficha_da_criatura
 from app.servicos.progressao import exercicios_concluidos
 from app.servicos.ranking import nome_exibido
 
 SEGUNDOS_RODADA = 20
-PAUSA_SEGUNDOS = 3          # entre uma rodada e outra, para a tela mostrar os golpes
+PAUSA_SEGUNDOS = 5          # entre uma rodada e outra: a tela mostra os golpes e depois conta 3, 2, 1
 CONVITE_SEGUNDOS = 60
 ONLINE_SEGUNDOS = 25
 MAXIMO_RODADAS = 15
-TIPOS_DE_PERGUNTA = ("multipla_escolha", "conceito", "completar")
+FATOR_MAXIMO, FATOR_MINIMO = 1.5, 0.75   # dano de quem digita na hora / no último segundo
+FATOR_RELAMPAGO = 1.3                    # daqui para cima a tela mostra o golpe como "relâmpago"
+MS_MINIMO_POR_CARACTERE = 40             # mais rápido que isso ninguém digita: foi colado, não vale
+LINHA_MINIMA, LINHA_MAXIMA = 10, 48      # tamanho das linhas tiradas das soluções
+LINHAS_BASICAS = [
+    'print("Olá, mundo!")', 'nome = input("Seu nome: ")', 'idade = int(input())', 'print(nome, "tem", idade, "anos")',
+    'total = preco * quantidade', 'media = (nota1 + nota2) / 2', 'if idade >= 18:', 'elif nota >= 5:',
+    'print("Aprovado")', 'if n % 2 == 0:', 'resto = valor % 50', 'print(f"Total: {total}")',
+    'if x > 0 and x < 10:', 'pontos = pontos + 10', 'print(a + b)', 'altura = float(input())',
+]
 ATIVOS = ("convite", "andamento")
 
 _presenca: dict[int, datetime] = {}
@@ -93,13 +104,30 @@ def desafiar(sessao: Session, aluno: Usuario, alvo_id: int) -> Duelo:
     return duelo
 
 
-def _sortear_perguntas(sessao: Session, a: int, b: int) -> list[str]:
+def _linhas_para_digitar(sessao: Session, a: int, b: int) -> list[str]:
+    """Linhas das soluções dos exercícios que os dois já fizeram; completa com as básicas até dar o duelo todo."""
     feitos = exercicios_concluidos(sessao, a) & exercicios_concluidos(sessao, b)
-    ids = list(sessao.scalars(select(Exercicio.id).where(Exercicio.id.in_(feitos), Exercicio.tipo.in_(TIPOS_DE_PERGUNTA))))
-    if not ids:
-        raise DueloRecusado("Vocês dois ainda não têm exercícios feitos em comum para o duelo.")
-    random.shuffle(ids)
-    return ids
+    linhas = []
+    for solucao in sessao.scalars(select(Exercicio.solucao).where(Exercicio.id.in_(feitos))):
+        for linha in (solucao or "").splitlines():
+            linha = linha.strip()
+            if LINHA_MINIMA <= len(linha) <= LINHA_MAXIMA and not linha.startswith("#") and linha not in linhas:
+                linhas.append(linha)
+    random.shuffle(linhas)
+    basicas = [l for l in LINHAS_BASICAS if l not in linhas]
+    random.shuffle(basicas)
+    return (linhas + basicas)[:MAXIMO_RODADAS]
+
+
+def digitou_igual(resposta: str, linha: str) -> bool:
+    """Igual à linha, sem contar espaços repetidos ou nas pontas (maiúsculas, aspas e símbolos contam)."""
+    return " ".join(resposta.split()) == " ".join(linha.split())
+
+
+def fator_velocidade(ms: int) -> float:
+    """×1,5 digitando na hora, caindo até ×0,75 no último segundo da rodada."""
+    fracao = min(max(ms / (SEGUNDOS_RODADA * 1000), 0.0), 1.0)
+    return round(FATOR_MAXIMO - (FATOR_MAXIMO - FATOR_MINIMO) * fracao, 2)
 
 
 def responder_convite(sessao: Session, aluno: Usuario, duelo: Duelo, aceitar: bool) -> None:
@@ -114,7 +142,7 @@ def responder_convite(sessao: Session, aluno: Usuario, duelo: Duelo, aceitar: bo
         raise DueloRecusado("Termine o seu duelo atual primeiro.")
     desafiante = sessao.get(Usuario, duelo.desafiante_id)
     ficha_a, ficha_b = ficha_da_criatura(sessao, desafiante), ficha_da_criatura(sessao, aluno)
-    duelo.perguntas = _sortear_perguntas(sessao, desafiante.id, aluno.id)
+    duelo.perguntas = _linhas_para_digitar(sessao, desafiante.id, aluno.id)
     duelo.vida_desafiante = duelo.vida_maxima_desafiante = ficha_a["vida"]
     duelo.vida_desafiado = duelo.vida_maxima_desafiado = ficha_b["vida"]
     duelo.estado = "andamento"
@@ -141,15 +169,9 @@ def desistir(sessao: Session, aluno: Usuario, duelo: Duelo) -> None:
     duelo.ultimo_resultado = {**(duelo.ultimo_resultado or {}), "desistiu": aluno.id}
 
 
-def _exercicio(sessao: Session, duelo: Duelo) -> Exercicio:
-    return sessao.get(Exercicio, duelo.perguntas[duelo.rodada % len(duelo.perguntas)])
-
-
-def _resposta_certa(sessao: Session, ex: Exercicio) -> tuple[str, str]:
-    if ex.tipo == "completar":
-        return ex.solucao.strip(), ex.explicacao
-    certa = sessao.scalar(select(Alternativa).where(Alternativa.exercicio_id == ex.id, Alternativa.correta.is_(True)))
-    return (certa.texto, certa.explicacao or ex.explicacao) if certa else ("", ex.explicacao)
+def _linha(duelo: Duelo, rodada: int | None = None) -> str:
+    rodada = duelo.rodada if rodada is None else rodada
+    return duelo.perguntas[rodada % len(duelo.perguntas)]
 
 
 def _fechar_rodada(sessao: Session, duelo: Duelo) -> bool:
@@ -160,30 +182,27 @@ def _fechar_rodada(sessao: Session, duelo: Duelo) -> bool:
     sessao.refresh(duelo)
     if not trocou:
         return False
-    ex = sessao.get(Exercicio, duelo.perguntas[rodada % len(duelo.perguntas)])
+    linha = _linha(duelo, rodada)
     respostas = {r.aluno_id: r for r in sessao.scalars(select(RespostaDuelo).where(
         RespostaDuelo.duelo_id == duelo.id, RespostaDuelo.rodada == rodada))}
-    certas = [r for r in respostas.values() if r.correta]
-    primeiro = min(certas, key=lambda r: (r.ms, r.id)).aluno_id if certas else None
     a, b = sessao.get(Usuario, duelo.desafiante_id), sessao.get(Usuario, duelo.desafiado_id)
     fichas = {a.id: ficha_da_criatura(sessao, a), b.id: ficha_da_criatura(sessao, b)}
     jogadores = {}
     danos = {a.id: 0, b.id: 0}
     for eu, rival in ((a, b), (b, a)):
         r = respostas.get(eu.id)
-        dano, critico = 0, False
+        dano, critico, velocidade = 0, False, None
         if r and r.correta:
-            fator = 1.25 if VANTAGEM.get(fichas[eu.id]["tipo"]) == fichas[rival.id]["tipo"] else 1.0
-            critico = eu.id == primeiro
-            fator *= 1.5 if critico else 1.0
+            velocidade = fator_velocidade(r.ms)
+            critico = velocidade >= FATOR_RELAMPAGO  # digitou muito rápido: golpe relâmpago
+            fator = velocidade * (1.25 if VANTAGEM.get(fichas[eu.id]["tipo"]) == fichas[rival.id]["tipo"] else 1.0)
             dano = round(fichas[eu.id]["dano"] * fator)
             danos[rival.id] += dano
         jogadores[str(eu.id)] = {"respondeu": r is not None, "correta": bool(r and r.correta),
-                                 "ms": r.ms if r else None, "dano": dano, "critico": critico}
+                                 "ms": r.ms if r else None, "dano": dano, "critico": critico, "velocidade": velocidade}
     duelo.vida_desafiante = max(0, duelo.vida_desafiante - danos[a.id])
     duelo.vida_desafiado = max(0, duelo.vida_desafiado - danos[b.id])
-    certa, explicacao = _resposta_certa(sessao, ex)
-    duelo.ultimo_resultado = {"rodada": rodada, "titulo": ex.titulo, "certa": certa, "explicacao": explicacao,
+    duelo.ultimo_resultado = {"rodada": rodada, "titulo": f"Rodada {rodada + 1}", "certa": linha, "explicacao": "",
                               "jogadores": jogadores}
     fim_da_rodada = min(agora(), duelo.rodada_desde + timedelta(seconds=SEGUNDOS_RODADA))
     duelo.rodada_desde = fim_da_rodada + timedelta(seconds=PAUSA_SEGUNDOS)
@@ -215,11 +234,14 @@ def responder(sessao: Session, aluno: Usuario, duelo: Duelo, rodada: int, respos
         raise DueloRecusado("O tempo desta pergunta acabou.")
     if agora() < duelo.rodada_desde:
         raise DueloRecusado("A pergunta ainda não começou.")
-    correta, _ = conferir(sessao, _exercicio(sessao, duelo), resposta)
+    linha, ms = _linha(duelo), _ms(agora() - duelo.rodada_desde)
+    if ms < len(linha) * MS_MINIMO_POR_CARACTERE:
+        raise DueloRecusado("Rápido demais! Digite a linha, sem colar.")
+    correta = digitou_igual(resposta, linha)
     try:
         with sessao.begin_nested():
             sessao.add(RespostaDuelo(duelo_id=duelo.id, rodada=rodada, aluno_id=aluno.id, correta=correta, criado_em=agora(),
-                                     ms=_ms(agora() - duelo.rodada_desde)))
+                                     ms=ms))
     except IntegrityError as erro:
         raise DueloRecusado("Você já respondeu esta pergunta.") from erro
     avancar(sessao, duelo)
@@ -257,7 +279,7 @@ def estado_do_duelo(sessao: Session, aluno: Usuario, duelo: Duelo) -> dict:
                "vida": vida, "vida_maxima": vida_max},
         "rival": {"nome": nome_exibido(rival), "criatura": ficha_da_criatura(sessao, rival) if rival.criatura else None,
                   "vida": vida_rival, "vida_maxima": vida_max_rival, "online": esta_online(rival.id)},
-        "pergunta": montar_pergunta(sessao, _exercicio(sessao, duelo), f"duelo-{duelo.id}-{duelo.rodada}") if comecou else None,
+        "pergunta": {"tipo": "digitar", "titulo": "Digite a linha", "codigo": _linha(duelo)} if comecou else None,
         "comeca_em_ms": max(0, _ms(duelo.rodada_desde - agora_)) if duelo.estado == "andamento" else 0,
         "restante_ms": max(0, _ms(duelo.rodada_desde + timedelta(seconds=SEGUNDOS_RODADA) - agora_)) if comecou else 0,
         "ja_respondi": aluno.id in respostas, "rival_respondeu": rival_id in respostas,

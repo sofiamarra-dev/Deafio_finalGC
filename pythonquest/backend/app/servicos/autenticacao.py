@@ -3,6 +3,7 @@ Toda rota que mexe com dados de alguém usa usuario_atual (ou exigir_professor):
 um botão não protege nada; quem decide é o servidor."""
 import hashlib
 import secrets
+import threading
 import time
 from collections import defaultdict, deque
 from datetime import timedelta
@@ -94,3 +95,13 @@ class LimiteDeTentativas:
 
 
 falhas_login = LimiteDeTentativas(maximo=8, janela_s=15 * 60)
+
+_travas: dict[int, threading.Lock] = {}
+
+
+def trava_do_aluno(aluno_id: int) -> threading.Lock:
+    """Pedidos do MESMO aluno que mexem em saldo ou progresso passam um de cada vez.
+    Sem isso, cliques repetidos (ou pedidos disparados juntos) passavam todos pela conferência de saldo
+    antes de qualquer um gravar: dava para comprar o mesmo item várias vezes e ficar com saldo negativo.
+    A trava vive na memória: vale para um servidor só (o PythonQuest roda num processo)."""
+    return _travas.setdefault(aluno_id, threading.Lock())

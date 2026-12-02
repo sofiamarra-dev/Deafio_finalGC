@@ -102,8 +102,11 @@ Seis tipos de exercício:
 
 ### Arena: duelos entre colegas
 - Duelos ao vivo entre alunos da mesma turma que estão online.
-- Um desafia e o outro aceita ou recusa. Os dois recebem a mesma pergunta, de exercícios que ambos já fizeram.
-- Quem acerta ataca, e quem acerta primeiro dá golpe crítico. São até 15 rodadas de 20 s cada.
+- Um desafia e o outro aceita ou recusa.
+- É uma corrida de digitação: depois de uma contagem (3, 2, 1, Já!), os dois recebem a mesma linha de código Python,
+  tirada das soluções de exercícios que ambos já fizeram. Quem digita a linha igualzinho ataca.
+- Quanto mais rápido, mais dano: de ×1,5 logo no começo até ×0,75 no fim do tempo. Muito rápido vira golpe relâmpago.
+  Colar não funciona. São até 15 rodadas de 20 s cada.
 
 ### Minha evolução
 - Onde o aluno pode melhorar, os erros mais comuns dele e a atividade dos últimos 14 dias.

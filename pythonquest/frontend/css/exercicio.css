@@ -13,7 +13,7 @@
 .etiqueta-feito{color:var(--verde-claro)}
 
 .exercicio-corpo{flex:1;max-width:860px;width:100%;margin:0 auto;padding:16px 16px 200px}
-.exercicio-corpo h1{font-family:var(--fonte-titulo);font-size:30px;margin:8px 0 12px}
+.exercicio-corpo h1{font-family:var(--fonte-titulo);font-weight:500;font-size:30px;margin:8px 0 12px}
 .enunciado{font-size:17px}
 .enunciado .texto-rico p{margin:0 0 8px}
 
@@ -82,7 +82,7 @@
 .painel-acerto{background:#0f2a14;border-top:2px solid var(--verde)}
 .painel-erro{background:#2e1a14;border-top:2px solid var(--erro)}
 .painel-conteudo{max-width:860px;margin:0 auto;padding:20px 16px;display:flex;justify-content:space-between;align-items:flex-end;gap:20px}
-.painel-titulo{font-family:var(--fonte-titulo);font-size:26px;margin:0 0 6px}
+.painel-titulo{font-family:var(--fonte-titulo);font-weight:500;font-size:26px;margin:0 0 6px}
 .painel-acerto .painel-titulo{color:var(--verde-claro)}
 .painel-erro .painel-titulo{color:var(--erro)}
 .painel-mensagem{white-space:pre-wrap;margin:0 0 6px}
@@ -99,8 +99,14 @@
 @media (max-width:640px){
   .painel-conteudo{flex-direction:column;align-items:stretch}
   .painel-acoes .botao{width:100%}
-  .rodape-interno{flex-wrap:wrap}
+  /* uma linha só (Dica, Executar, Verificar), para sobrar tela para o enunciado e o editor */
+  .rodape-interno{padding:10px 12px;gap:8px}
+  .rodape-esquerda{flex-wrap:nowrap;gap:8px}
+  .rodape-interno .botao{padding:0 12px;font-size:13px;letter-spacing:.4px}
   .rodape-interno > .botao{flex:1}
+  .exercicio-corpo h1{font-size:26px}
+}
+@media (max-width:340px){
   .exemplo{grid-template-columns:1fr}
 }
 
@@ -144,7 +150,7 @@
 .licao-pontos i{flex:1;height:8px;border-radius:99px;background:var(--superficie-2)}
 .licao-pontos i.feito{background:var(--verde)}
 .licao-cartao{padding:20px;font-size:17px}
-.licao-cartao h2{font-family:var(--fonte-titulo);font-size:24px;margin:0 0 10px;color:var(--verde-claro)}
+.licao-cartao h2{font-family:var(--fonte-titulo);font-weight:500;font-size:24px;margin:0 0 10px;color:var(--verde-claro)}
 .licao-cartao .texto-rico p{margin:0 0 8px}
 .licao-acoes{display:flex;gap:10px;justify-content:space-between}
 .licao-acoes .botao{flex:1}

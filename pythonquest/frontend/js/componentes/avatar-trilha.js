@@ -16,10 +16,12 @@ function destino(trilha, dados) {
   return feitos[feitos.length - 1] || null;
 }
 
-/* Ponto onde o ovo "pisa": em cima do nó, centralizado. */
+/* Ponto onde o ovo "pisa": em cima do nó, centralizado. O ovo afunda um pouco no nó; a criatura fica em pé
+   na borda, para não tapar o botão (ex.: o da luta com o treinador). */
 function ponto(trilha, alvo, avatar) {
   const t = trilha.getBoundingClientRect(), a = alvo.getBoundingClientRect();
-  return { x: a.left - t.left + a.width / 2 - avatar.offsetWidth / 2, y: a.top - t.top - avatar.offsetHeight + 12 };
+  const afunda = avatar.querySelector('svg.criatura') ? 0 : 12;
+  return { x: a.left - t.left + a.width / 2 - avatar.offsetWidth / 2, y: a.top - t.top - avatar.offsetHeight + afunda };
 }
 
 function pousar(avatar, p) { avatar.style.transform = `translate(${p.x}px, ${p.y}px)`; }

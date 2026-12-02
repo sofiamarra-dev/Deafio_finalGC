@@ -57,6 +57,7 @@ export const api = {
   responderBatalha: (moduloId, resposta) =>
     pedir(`/batalha/${encodeURIComponent(moduloId)}/responder`, { metodo: 'POST', corpo: { resposta } }),
   entrarNaTurma: codigo => pedir('/contas/turma', { metodo: 'POST', corpo: { codigo_turma: codigo } }),
+  sairDaTurma: turmaId => pedir(`/contas/turma/${encodeURIComponent(turmaId)}`, { metodo: 'DELETE' }),
   arena: () => pedir('/arena'),
   desafiar: alunoId => pedir('/arena/desafiar', { metodo: 'POST', corpo: { aluno_id: alunoId } }),
   duelo: id => pedir(`/arena/duelos/${id}`),

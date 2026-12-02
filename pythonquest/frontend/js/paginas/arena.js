@@ -1,7 +1,7 @@
 /* Arena: duelos ao vivo entre colegas da turma.
    #arena          → colegas online, convites recebidos e enviado
    #arena/<duelo>  → o duelo. A tela pergunta o estado ao servidor a cada instante; quem decide tudo é o servidor. */
-import { el, irPara, textoRico } from '../util.js';
+import { el, irPara } from '../util.js';
 import { api } from '../api.js';
 import { sessao } from '../estado.js';
 import { layoutApp } from '../componentes/layout.js';
@@ -93,8 +93,8 @@ function paginaSaguao() {
     const p = d.placar;
     corpo.replaceChildren(...[
       el('h1', {}, 'Arena'),
-      el('p', { className: 'texto-2' }, 'Duelo ao vivo com os colegas da turma. Os dois respondem a mesma pergunta ao mesmo tempo: ',
-        'quem acerta ataca, e quem acerta primeiro dá golpe crítico. A batalha contra os treinadores fica na trilha.'),
+      el('p', { className: 'texto-2' }, 'Corrida de digitação ao vivo com os colegas da turma: depois de 3, 2, 1, aparece a mesma linha de código ',
+        'para os dois. Quem digita certinho ataca, e quanto mais rápido, mais forte o golpe. A batalha contra os treinadores fica na trilha.'),
       el('div', { className: 'arena-placar' },
         d.criatura ? el('div', { className: 'arena-eu' }, criarCriatura(d.criatura.especie, { forma: d.criatura.forma, rotulo: d.criatura.nome }),
           el('div', {}, el('p', { className: 'colega-nome' }, d.criatura.nome), el('p', { className: 'jogador-legenda' }, `Tipo ${d.criatura.tipo}`))) : null,
@@ -117,8 +117,10 @@ function paginaSaguao() {
         ? (d.colegas.length
           ? [el('h2', { className: 'arena-subtitulo' }, `Sua turma · ${d.colegas.filter(c => c.online).length} na Arena agora`),
             el('ul', { className: 'lista-colegas' }, d.colegas.map(c => cartaoColega(c, d, agir))),
-            el('p', { className: 'jogador-legenda' }, 'Aparece como "na Arena" quem está com esta página aberta.')]
-          : el('p', { className: 'aviso' }, 'Você é o primeiro da turma por aqui. Quando os colegas entrarem, eles aparecem nesta lista.'))
+            el('p', { className: 'jogador-legenda' }, 'Aparece como "na Arena" quem está com esta página aberta. ',
+              el('a', { href: '#perfil' }, 'Trocar de turma'))]
+          : el('p', { className: 'aviso' }, 'Você é o primeiro da turma por aqui. Quando os colegas entrarem, eles aparecem nesta lista. ',
+            el('a', { href: '#perfil' }, 'Trocar de turma')))
         : formularioTurma(() => atualizar(true))].flat().filter(Boolean));
   }
 
@@ -199,15 +201,15 @@ function paginaDuelo(id) {
     const r = d.ultimo_resultado;
     animando = true;
     const meu = r.eu, dele = r.rival;
-    const frase = meu.correta && meu.critico ? 'Você acertou primeiro! CRÍTICO!'
-      : meu.correta && dele.correta ? `Os dois acertaram, mas ${d.rival.nome} foi mais rápido.`
-      : meu.correta ? 'Você acertou!'
-      : dele.correta ? `${d.rival.nome} acertou${meu.respondeu ? ' e você errou' : ' e o seu tempo acabou'}.`
-      : meu.respondeu ? 'Ninguém acertou esta.' : 'O tempo acabou e ninguém acertou.';
+    const frase = meu.correta && meu.critico ? `Relâmpago! Você digitou em ${(meu.ms / 1000).toFixed(1)} s!`
+      : meu.correta && dele.correta && dele.ms < meu.ms ? `Os dois digitaram certo, mas ${d.rival.nome} foi mais rápido.`
+      : meu.correta ? 'Você digitou certo!'
+      : dele.correta ? `${d.rival.nome} digitou certo${meu.respondeu ? ' e a sua linha saiu diferente' : ' e o seu tempo acabou'}.`
+      : meu.respondeu ? 'Ninguém digitou a linha certinha.' : 'O tempo acabou e ninguém digitou a linha.';
     falar(frase, meu.correta && meu.critico ? 'fala-critico' : !meu.correta && dele.correta ? 'fala-erro' : '');
     painel.replaceChildren(el('div', { className: `cartao batalha-retorno-duelo ${meu.correta ? 'retorno-certo' : 'retorno-errado'}` },
       el('p', { className: 'faixa-rotulo' }, r.titulo),
-      el('p', {}, 'Resposta certa: ', el('code', {}, r.certa)),
+      el('p', {}, 'A linha era: ', el('code', {}, r.certa)),
       r.explicacao ? el('p', { className: 'texto-2' }, r.explicacao) : null,
       el('p', { className: 'jogador-legenda' }, tempoDe('Você', meu), ' · ', tempoDe(d.rival.nome, dele))));
     animar(painel.firstChild, 'pergunta-entra', 450);
@@ -220,32 +222,50 @@ function paginaDuelo(id) {
   }
 
   function tempoDe(quem, j) {
-    if (!j.respondeu) return `${quem}: não respondeu`;
-    return `${quem}: ${j.correta ? 'acertou' : 'errou'} em ${(j.ms / 1000).toFixed(1)} s`;
+    if (!j.respondeu) return `${quem}: não terminou`;
+    return j.correta ? `${quem}: ${(j.ms / 1000).toFixed(1)} s, golpe ×${String(j.velocidade).replace('.', ',')}`
+      : `${quem}: linha diferente`;
   }
 
+  /* Corrida de digitação: a linha aparece letra por letra pintada (verde = certa, vermelha = errada). */
   function mostrarPergunta(d) {
     rodadaMostrada = d.rodada;
-    const p = d.pergunta;
+    const linha = d.pergunta.codigo;
     relogio = el('i');
     const status = el('p', { className: 'duelo-status' });
-    const opcoes = el('div', { className: 'opcoes-batalha' }, p.opcoes.map((o, i) =>
-      el('button', { type: 'button', className: 'opcao-batalha', onclick: e => responder(d.rodada, o.id, e.currentTarget) },
-        el('span', { className: 'alternativa-tecla' }, String(i + 1)),
-        p.tipo === 'completar' ? el('code', {}, o.texto) : el('span', {}, o.texto))));
-    painel.replaceChildren(el('div', { className: 'cartao batalha-pergunta' },
+    const letras = [...linha].map(c => el('span', { className: 'letra-falta' }, c));
+    const alvo = el('pre', { className: 'digitar-alvo', 'aria-label': 'Linha para digitar: ' + linha }, el('code', {}, letras));
+    const campo = el('input', { type: 'text', className: 'digitar-campo', autocomplete: 'off', autocapitalize: 'off',
+      spellcheck: false, 'aria-label': 'Digite a linha aqui', enterkeyhint: 'send' });
+    let enviado = false;
+    const enviar = () => {
+      if (enviado || !campo.value.trim()) return;
+      enviado = true; campo.disabled = true;
+      responder(d.rodada, campo.value);
+    };
+    campo.addEventListener('paste', e => e.preventDefault());
+    campo.addEventListener('drop', e => e.preventDefault());
+    campo.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); enviar(); } });
+    campo.addEventListener('input', () => {
+      const v = campo.value;
+      letras.forEach((s, i) => { s.className = i >= v.length ? 'letra-falta' : v[i] === linha[i] ? 'letra-ok' : 'letra-erro'; });
+      campo.classList.toggle('digitar-com-erro', [...v].some((c, i) => c !== linha[i]));
+      if (v === linha) enviar(); // terminou certinho: manda na hora
+    });
+    painel.replaceChildren(el('div', { className: 'cartao batalha-pergunta digitar' },
       el('div', { className: 'relogio-rapido relogio-duelo' }, relogio),
-      el('p', { className: 'faixa-rotulo' }, p.titulo),
-      textoRico(p.enunciado),
-      p.codigo ? el('pre', { className: 'codigo-bloco' }, el('code', {}, p.codigo.replace(/\n$/, ''))) : null,
-      opcoes, status));
+      el('p', { className: 'faixa-rotulo' }, 'Digite a linha igualzinho'),
+      alvo, campo,
+      el('p', { className: 'jogador-legenda' }, 'Quanto mais rápido, mais forte o golpe. Maiúsculas, aspas e símbolos contam. Enter envia.'),
+      status));
     animar(painel.firstChild, 'pergunta-entra', 450);
-    falar(`Rodada ${d.rodada + 1}! Quem acertar primeiro dá crítico.`);
+    falar(`Rodada ${d.rodada + 1}! Digite rápido!`);
     const total = d.segundos_rodada * 1000;
     relogio.style.width = `${100 * d.restante_ms / total}%`;
     relogio.style.transitionDuration = d.restante_ms + 'ms';
     requestAnimationFrame(() => requestAnimationFrame(() => { relogio.style.width = '0%'; }));
     atualizarStatus(d);
+    if (!d.ja_respondi) campo.focus({ preventScroll: true });
   }
 
   function atualizarStatus(d) {
@@ -254,19 +274,19 @@ function paginaDuelo(id) {
     const antes = status.dataset.rival;
     status.dataset.rival = String(d.rival_respondeu);
     status.replaceChildren(
-      el('span', { className: d.ja_respondi ? 'feito' : '' }, d.ja_respondi ? 'Você respondeu. ' : ''),
+      el('span', { className: d.ja_respondi ? 'feito' : '' }, d.ja_respondi ? 'Você terminou. ' : ''),
       el('span', { className: d.rival_respondeu ? 'rival-ja' : '' },
-        d.rival_respondeu ? `${d.rival.nome} já respondeu!` : `${d.rival.nome} está pensando…`),
+        d.rival_respondeu ? `${d.rival.nome} já terminou!` : `${d.rival.nome} está digitando…`),
       ...(d.rival.online ? [] : [el('span', { className: 'rival-fora' }, ` (${d.rival.nome} saiu da Arena)`)]));
     if (antes === 'false' && d.rival_respondeu && !d.ja_respondi) animar(status, 'soltou', 420);
-    if (d.ja_respondi) painel.querySelectorAll('.opcao-batalha').forEach(b => { b.disabled = true; });
+    if (d.ja_respondi) painel.querySelectorAll('.digitar-campo').forEach(c => { c.disabled = true; });
   }
 
-  async function responder(rodada, resposta, botao) {
-    painel.querySelectorAll('.opcao-batalha').forEach(b => { b.disabled = true; });
-    botao.classList.add('opcao-escolhida');
+  async function responder(rodada, resposta) {
     try { mostrar(await api.responderDuelo(id, rodada, resposta)); } catch (e) {
       painel.querySelector('.duelo-status')?.replaceChildren(e.message);
+      const campo = painel.querySelector('.digitar-campo');
+      if (campo && /colar|Rápido demais/.test(e.message)) { campo.disabled = false; campo.value = ''; campo.dispatchEvent(new Event('input')); campo.focus(); }
     }
   }
 
@@ -325,12 +345,6 @@ function paginaDuelo(id) {
       throw e;
     }
     if (!fim) await mostrar(d);
-  });
-  document.addEventListener('keydown', function teclas(e) {
-    if (!tela.isConnected) { document.removeEventListener('keydown', teclas); return; }
-    const n = Number(e.key);
-    const botoes = tela.querySelectorAll('.opcao-batalha:not(:disabled)');
-    if (n >= 1 && n <= botoes.length) botoes[n - 1].click();
   });
   return tela;
 }

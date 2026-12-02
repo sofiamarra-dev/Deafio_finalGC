@@ -16,7 +16,7 @@ exercicios:
     tipo: conceito
     titulo: "Conceitos: if, else e comparações"
     enunciado: |
-      O que este programa mostra?
+      O que este programa **mostra**?
       ```
       x = 3
       if x > 5:
@@ -78,8 +78,8 @@ exercicios:
     tipo: completar
     titulo: Geladeira com alarme
     enunciado: |
-      A geladeira mostra "Gelada" quando a temperatura está ABAIXO de 5 graus. Se não, mostra "Esquentou!".
-      Escolha a comparação certa para a lacuna. A correção testa várias temperaturas trocando o valor da variável temperatura.
+      A geladeira mostra "Gelada" quando a temperatura está **abaixo de 5 graus**. Se não, mostra "Esquentou!".
+      Escolha a **comparação certa** para a lacuna. A correção testa várias temperaturas trocando o valor da variável `temperatura`.
     assuntos: [if, comparacao]
     codigo_inicial: |
       temperatura = 3
@@ -108,7 +108,7 @@ exercicios:
     tipo: multipla_escolha
     titulo: Só o primeiro verdadeiro
     enunciado: |
-      O que o programa mostra?
+      O que o programa **mostra**?
       ```
       x = 10
       if x > 5:
@@ -139,7 +139,7 @@ exercicios:
     titulo: Fogão de três potências
     enunciado: |
       O fogão mostra uma mensagem para cada nível de chama: 3 é "Forte", 2 é "Média" e o resto é "Fraca".
-      Só UMA mensagem pode aparecer. Escolha a palavra que liga a segunda pergunta à primeira.
+      **Só uma mensagem** pode aparecer. Escolha a **palavra que liga a segunda pergunta à primeira**.
     assuntos: [elif]
     codigo_inicial: |
       chama = 2
@@ -170,9 +170,9 @@ exercicios:
     tipo: montar
     titulo: Monte o boletim
     enunciado: |
-      Monte um programa que lê uma nota e mostra Aprovado se ela for 7 ou mais. Se não, mostra Recuperação.
-      Toque nas peças na ordem certa. Repare no recuo: as linhas de dentro do if e do else já vêm com o espaço.
-      Duas peças não servem.
+      Monte um programa que lê uma nota e mostra Aprovado se ela for **7 ou mais**. Se não, mostra Recuperação.
+      Toque nas peças **na ordem certa**. Repare no **recuo**: as linhas de dentro do `if` e do `else` já vêm com o espaço.
+      **Duas peças não servem.**
     assuntos: [if, else, comparacao]
     solucao: |
       nota = float(input())
@@ -214,7 +214,7 @@ exercicios:
     tipo: multipla_escolha
     titulo: Comparar ou guardar?
     enunciado: |
-      Qual linha está certa para perguntar se a idade é igual a 18?
+      Qual linha está certa para **perguntar se a idade é igual a 18**?
     assuntos: [if, comparacao]
     alternativas:
       - texto: 'if idade == 18:'
@@ -235,8 +235,8 @@ exercicios:
     tipo: completar
     titulo: Carteira de motorista
     enunciado: |
-      Quem tem 18 anos ou mais pode tirar carteira de motorista. Quem tem menos, ainda não.
-      Escolha a comparação certa. A correção testa várias idades trocando o valor da variável idade.
+      Quem tem **18 anos ou mais** pode tirar carteira de motorista. Quem tem menos, ainda não.
+      Escolha a **comparação certa**. A correção testa várias idades trocando o valor da variável `idade`.
     assuntos: [if, else, comparacao]
     codigo_inicial: |
       idade = 20
@@ -264,8 +264,8 @@ exercicios:
     tipo: montar
     titulo: Monte a senha
     enunciado: |
-      Monte um programa que pede uma senha. Se a senha for python123, mostra Acesso liberado.
-      Se não for, mostra Senha errada. Toque nas peças na ordem certa. Uma peça não serve.
+      Monte um programa que pede uma senha. Se a senha for **python123**, mostra Acesso liberado.
+      Se não for, mostra Senha errada. Toque nas peças **na ordem certa**. **Uma peça não serve.**
     assuntos: [if, else, comparacao, str]
     solucao: |
       senha = input()
@@ -297,7 +297,7 @@ exercicios:
     tipo: conceito
     titulo: "Conceitos: elif, and, or, not e %"
     enunciado: |
-      Uma pessoa paga meia-entrada se tiver MENOS de 12 anos OU MAIS de 65 anos.
+      Uma pessoa paga meia-entrada se tiver **menos de 12 anos ou mais de 65 anos**.
       Qual condição faz isso?
     assuntos: [elif, and, or, not, resto]
     licao:
@@ -358,8 +358,8 @@ exercicios:
     tipo: programa
     titulo: Par ou ímpar
     enunciado: |
-      Faça um programa que pede um número inteiro e mostra se ele é par ou ímpar.
-      Mostre só a palavra, em minúsculas: par ou ímpar.
+      Faça um programa que pede um número inteiro e **mostra se ele é par ou ímpar**.
+      Mostre **só a palavra, em minúsculas**: par ou ímpar.
     assuntos: [if, else, resto]
     codigo_inicial: |
       n = int(input())
@@ -398,7 +398,7 @@ exercicios:
       nota de 5 até 6.9   -> Recuperação
       nota abaixo de 5    -> Reprovado
       ```
-      O programa tem um erro: para quem tirou 8, ele mostra Aprovado E Recuperação. Corrija para mostrar só uma mensagem.
+      O programa tem um erro: para quem tirou 8, ele mostra Aprovado **e também** Recuperação. **Corrija para mostrar só uma mensagem.**
     assuntos: [if, elif]
     codigo_inicial: |
       nota = float(input())
@@ -442,8 +442,8 @@ exercicios:
     tipo: programa
     titulo: O maior de três
     enunciado: |
-      Faça um programa que pede três números inteiros (um de cada vez) e mostra o maior deles.
-      Tente resolver com if e and, sem usar a função max().
+      Faça um programa que **pede três números inteiros** (um de cada vez) e **mostra o maior** deles.
+      Tente resolver com `if` e `and`, **sem usar a função max()**.
     assuntos: [if, elif, and]
     codigo_inicial: |
       a = int(input())
@@ -485,8 +485,8 @@ exercicios:
     tipo: programa
     titulo: Positivo, negativo ou zero
     enunciado: |
-      Faça um programa que pede um número inteiro e mostra positivo, negativo ou zero.
-      Mostre só a palavra, em minúsculas.
+      Faça um programa que pede um número inteiro e **mostra positivo, negativo ou zero**.
+      Mostre **só a palavra, em minúsculas**.
     assuntos: [if, elif, else, comparacao]
     codigo_inicial: |
       n = int(input())
@@ -521,8 +521,8 @@ exercicios:
     tipo: achar_erro
     titulo: Meia-entrada que nunca sai
     enunciado: |
-      O cinema dá meia-entrada para quem tem MENOS de 12 anos OU MAIS de 65.
-      Mas o programa nunca mostra Meia-entrada, para ninguém. Encontre o erro e corrija.
+      O cinema dá meia-entrada para quem tem **menos de 12 anos ou mais de 65**.
+      Mas o programa **nunca mostra Meia-entrada**, para ninguém. **Encontre o erro e corrija.**
     assuntos: [if, and, or]
     codigo_inicial: |
       idade = int(input())
@@ -559,7 +559,7 @@ exercicios:
     tipo: programa
     titulo: Ano bissexto
     enunciado: |
-      Faça um programa que pede um ano e mostra bissexto ou não bissexto.
+      Faça um programa que **pede um ano** e **mostra bissexto ou não bissexto**.
       A regra é:
       ```
       divisível por 400                -> bissexto (ex.: 2000)
@@ -600,14 +600,14 @@ exercicios:
     desafio_final: true
     titulo: "Desafio final: triângulos"
     enunciado: |
-      O programa pede os três lados de um triângulo (números inteiros, um de cada vez) e mostra o tipo dele:
+      O programa **pede os três lados** de um triângulo (números inteiros, um de cada vez) e **mostra o tipo** dele:
       ```
       não é triângulo -> se algum lado for maior ou igual à soma dos outros dois
       equilátero      -> os 3 lados iguais
       isósceles       -> exatamente 2 lados iguais
       escaleno        -> os 3 lados diferentes
       ```
-      Mostre só o nome do tipo, como no exemplo.
+      Mostre **só o nome do tipo**, como no exemplo.
     assuntos: [if, elif, and, or, logica]
     codigo_inicial: |
       a = int(input())

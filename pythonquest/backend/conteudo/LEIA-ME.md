@@ -24,7 +24,7 @@ python -m app.conteudo.importar   # valida e grava no banco
 | `id` | sim | identificador fixo, único no projeto todo |
 | `dificuldade` | sim | `facil`, `intermediario` ou `avancado` (a ordem na lista é a ordem na trilha) |
 | `tipo` | sim | `multipla_escolha`, `completar`, `montar`, `achar_erro` ou `programa` |
-| `titulo`, `enunciado` | sim | no enunciado, código vai entre linhas com ``` |
+| `titulo`, `enunciado` | sim | no enunciado, código vai entre linhas com ``` (ou entre crases, em linha) e o que o aluno **precisa fazer** vai entre `**`: o que pedir, o que mostrar e as restrições (ex.: `**só a palavra, em minúsculas**`). Não coloque crases dentro de um destaque. Destaque sem fechar é acusado pelo validador |
 | `dicas` | sim | lista; o aluno abre uma por vez |
 | `explicacao` | não | aparece quando o aluno erra pela 2ª vez (e quando acerta) |
 | `assuntos` | não | etiquetas (`for`, `elif`...) usadas nas métricas |

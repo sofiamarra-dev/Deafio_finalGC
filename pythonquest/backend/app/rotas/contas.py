@@ -108,6 +108,18 @@ def entrar_na_turma(dados: EntrarNaTurma, request: Request, aluno: Usuario = Dep
     return publico(sessao, aluno)
 
 
+@rotas.delete("/turma/{turma_id}")
+def sair_da_turma(turma_id: int, aluno: Usuario = Depends(exigir_aluno),
+                  sessao: Session = Depends(obter_sessao)) -> UsuarioPublico:
+    """O aluno sai da turma (para entrar em outra, por exemplo). O progresso dele não muda."""
+    matricula = sessao.scalar(select(Matricula).where(Matricula.aluno_id == aluno.id, Matricula.turma_id == turma_id))
+    if matricula is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Você não está nessa turma.")
+    sessao.delete(matricula)
+    sessao.commit()
+    return publico(sessao, aluno)
+
+
 @rotas.post("/esqueci-senha", status_code=status.HTTP_202_ACCEPTED)
 def esqueci_senha(dados: EsqueciSenha, request: Request, tarefas: BackgroundTasks,
                   sessao: Session = Depends(obter_sessao)) -> dict:

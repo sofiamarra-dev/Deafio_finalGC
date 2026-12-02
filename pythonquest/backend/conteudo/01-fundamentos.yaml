@@ -8,7 +8,7 @@ guia: |
   input() lê uma linha digitada e devolve sempre um TEXTO (str).
   Para fazer conta com o que foi digitado, converta: int(input()) para inteiros, float(input()) para decimais.
   Variáveis guardam valores: idade = 15.
-  Operadores: + soma, - subtrai, * multiplica, / divide (resultado decimal), // divisão inteira, % resto, ** potência.
+  Operadores: + soma, - subtrai, * multiplica, / divide (resultado decimal), // divisão inteira, % resto, `**` potência.
   Com textos, + junta: "Py" + "thon" vira "Python".
 
 exercicios:
@@ -16,7 +16,7 @@ exercicios:
     dificuldade: facil
     tipo: conceito
     titulo: "Conceitos: print, variável e tipos"
-    enunciado: O que é uma variável?
+    enunciado: O que é uma **variável**?
     assuntos: [print, variavel, tipos]
     licao:
       - titulo: print() mostra na tela
@@ -66,7 +66,7 @@ exercicios:
     dificuldade: facil
     tipo: multipla_escolha
     titulo: Mostrando na tela
-    enunciado: Qual comando faz o Python mostrar um texto na tela?
+    enunciado: Qual comando faz o Python **mostrar um texto na tela**?
     assuntos: [print]
     alternativas:
       - texto: 'print("Olá")'
@@ -91,7 +91,7 @@ exercicios:
       ```
       Olá, Ana
       ```
-      Escolha o que vai na lacuna para juntar o texto "Olá, " com o nome.
+      Escolha o que vai na lacuna para **juntar o texto "Olá, " com o nome**.
     assuntos: [input, print, str]
     codigo_inicial: |
       nome = input()
@@ -114,7 +114,7 @@ exercicios:
     tipo: multipla_escolha
     titulo: Texto ou número?
     enunciado: |
-      O que o programa abaixo mostra?
+      O que o programa abaixo **mostra**?
       ```
       a = "7"
       b = "3"
@@ -140,11 +140,11 @@ exercicios:
     tipo: montar
     titulo: Monte a apresentação
     enunciado: |
-      Monte um programa que lê um nome e depois uma idade, e mostra assim:
+      Monte um programa que **lê um nome e depois uma idade**, e **mostra assim**:
       ```
       Ana tem 15 anos
       ```
-      Toque nas peças para colocá-las no programa, na ordem certa. Cuidado: uma peça não serve.
+      Toque nas peças para colocá-las no programa, **na ordem certa**. Cuidado: **uma peça não serve**.
     assuntos: [input, int, print]
     solucao: |
       nome = input()
@@ -178,7 +178,7 @@ exercicios:
     tipo: multipla_escolha
     titulo: Número ou texto?
     enunciado: |
-      Qual destas linhas guarda a idade como NÚMERO INTEIRO, pronta para fazer contas?
+      Qual destas linhas guarda a idade como **número inteiro**, pronta para fazer contas?
     assuntos: [variavel, tipos, int]
     alternativas:
       - texto: 'idade = 15'
@@ -199,8 +199,8 @@ exercicios:
     tipo: completar
     titulo: O dobro
     enunciado: |
-      O programa pede um número inteiro e mostra o dobro dele. Se a pessoa digitar 3, ele mostra 6.
-      Escolha o operador que vai na lacuna.
+      O programa pede um número inteiro e **mostra o dobro** dele. Se a pessoa digitar 3, ele mostra 6.
+      Escolha o **operador** que vai na lacuna.
     assuntos: [int, operadores]
     codigo_inicial: |
       n = int(input())
@@ -224,9 +224,9 @@ exercicios:
     tipo: montar
     titulo: Monte o troco
     enunciado: |
-      Monte um programa que pede o preço de um lanche e depois quanto a pessoa pagou (os dois inteiros),
-      e mostra o troco. Se o lanche custa 12 e a pessoa pagou 20, o programa mostra 8.
-      Toque nas peças na ordem certa. Uma peça não serve.
+      Monte um programa que pede **o preço de um lanche e depois quanto a pessoa pagou** (os dois inteiros),
+      e **mostra o troco**. Se o lanche custa 12 e a pessoa pagou 20, o programa mostra 8.
+      Toque nas peças **na ordem certa**. **Uma peça não serve.**
     assuntos: [input, int, operadores]
     solucao: |
       preco = int(input())
@@ -257,7 +257,7 @@ exercicios:
     dificuldade: facil
     tipo: conceito
     titulo: "Conceitos: input, int e contas"
-    enunciado: Por que escrevemos int(input()) para ler um número?
+    enunciado: Por que escrevemos `int(input())` para **ler um número**?
     assuntos: [input, int, float, operadores]
     licao:
       - titulo: input() espera a pessoa digitar
@@ -277,7 +277,7 @@ exercicios:
       - titulo: As contas do Python
         texto: |
           + soma, - subtrai, * multiplica, / divide (dá número com ponto).
-          // é a divisão inteira (sem a parte quebrada), % é o resto da divisão e ** é potência.
+          // é a divisão inteira (sem a parte quebrada), % é o resto da divisão e `**` é potência.
         codigo: |
           print(7 + 2)    # 9
           print(7 / 2)    # 3.5
@@ -309,9 +309,9 @@ exercicios:
     tipo: programa
     titulo: Calculadora de soma
     enunciado: |
-      Faça um programa que pede dois números inteiros e mostra a soma deles.
+      Faça um programa que **pede dois números inteiros** e **mostra a soma** deles.
       A pessoa digita o primeiro número, aperta Enter e digita o segundo.
-      Mostre só o resultado da soma, como no exemplo (por exemplo: 5).
+      Mostre **só o resultado da soma**, como no exemplo (por exemplo: 5).
     assuntos: [input, int, operadores]
     codigo_inicial: |
       # leia os dois números e mostre a soma
@@ -341,8 +341,8 @@ exercicios:
     titulo: Ano que vem
     enunciado: |
       Este programa pede a idade de uma pessoa e deveria mostrar a idade que ela vai ter no ano que vem.
-      Se a pessoa digitar 15, ele deveria mostrar 16. Mas ele dá erro.
-      Encontre o problema e corrija o código.
+      Se a pessoa digitar 15, ele deveria mostrar 16. Mas ele **dá erro**.
+      **Encontre o problema e corrija o código.**
     assuntos: [input, int, tipos]
     codigo_inicial: |
       idade = input()
@@ -370,7 +370,7 @@ exercicios:
     titulo: Área do retângulo
     enunciado: |
       O programa pede a base e depois a altura de um retângulo, e mostra a área dele.
-      Escolha a conta certa para a área. (A área de um retângulo é base vezes altura.)
+      Escolha a **conta certa para a área**. (A área de um retângulo é **base vezes altura**.)
     assuntos: [float, operadores]
     codigo_inicial: |
       base = float(input())
@@ -395,8 +395,8 @@ exercicios:
     tipo: programa
     titulo: Média de duas notas
     enunciado: |
-      Faça um programa que pede duas notas (podem ter ponto, como 7.5) e mostra a média delas.
-      A média é a soma das duas dividida por 2. Para as notas 8 e 6, o programa mostra 7.0
+      Faça um programa que **pede duas notas** (podem ter ponto, como 7.5) e **mostra a média** delas.
+      A média é **a soma das duas dividida por 2**. Para as notas 8 e 6, o programa mostra 7.0
     assuntos: [input, float, operadores]
     codigo_inicial: |
       # peça as duas notas e mostre a média
@@ -425,9 +425,9 @@ exercicios:
     tipo: achar_erro
     titulo: Nome grudado
     enunciado: |
-      O programa pede o nome e depois o sobrenome, e deveria mostrar o nome completo com um espaço no meio.
+      O programa pede o nome e depois o sobrenome, e deveria mostrar o nome completo **com um espaço no meio**.
       Se a pessoa digitar Ana e depois Souza, ele deveria mostrar Ana Souza, mas mostra AnaSouza.
-      Corrija o código.
+      **Corrija o código.**
     assuntos: [input, str, print]
     codigo_inicial: |
       nome = input()
@@ -457,8 +457,8 @@ exercicios:
     tipo: programa
     titulo: Relógio de segundos
     enunciado: |
-      Faça um programa que pede um tempo em segundos e mostra esse tempo em horas, minutos e segundos.
-      Por exemplo, 3665 segundos é 1 hora, 1 minuto e 5 segundos, e o programa mostra exatamente assim:
+      Faça um programa que **pede um tempo em segundos** e **mostra esse tempo em horas, minutos e segundos**.
+      Por exemplo, 3665 segundos é 1 hora, 1 minuto e 5 segundos, e o programa mostra **exatamente assim**:
       ```
       1h 1min 5s
       ```
@@ -494,9 +494,9 @@ exercicios:
     titulo: "Desafio final: caixa eletrônico"
     enunciado: |
       Um caixa eletrônico tem notas de 50, 20 e 10 reais, e moedas de 1 real.
-      O programa pede um valor em reais (inteiro) e mostra quantas notas e moedas de cada tipo o caixa entrega.
-      O caixa usa sempre as notas maiores primeiro. Para 87 reais ele entrega uma nota de 50, uma de 20,
-      uma de 10 e 7 moedas, e o programa mostra uma linha por tipo, nesta ordem:
+      O programa **pede um valor em reais** (inteiro) e **mostra quantas notas e moedas de cada tipo** o caixa entrega.
+      O caixa usa **sempre as notas maiores primeiro**. Para 87 reais ele entrega uma nota de 50, uma de 20,
+      uma de 10 e 7 moedas, e o programa mostra **uma linha por tipo, nesta ordem**:
       ```
       50: 1
       20: 1

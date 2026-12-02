@@ -77,3 +77,27 @@ def test_quem_comprou_a_evolucao_antiga_continua_evoluido(aluno, fabrica):
     loja = aluno.get("/api/loja").json()
     assert loja["forma"] == 2
     assert next(i for i in loja["itens"] if i["id"] == "evolucao-2")["possui"] is True
+
+
+def test_compras_simultaneas_nao_deixam_saldo_negativo(aluno):
+    """Vários cliques em "Comprar" ao mesmo tempo: só uma compra passa (antes o saldo ficava negativo)."""
+    import threading
+    from app.servicos import loja
+    from unittest.mock import patch
+    resultados = []
+    with patch.object(loja, "bytes_ganhos", return_value={"total": 30}):
+        def comprar():
+            resultados.append(aluno.post("/api/loja/comprar", json={"item_id": "ninho-palha"}).status_code)
+        fios = [threading.Thread(target=comprar) for _ in range(5)]
+        [f.start() for f in fios]
+        [f.join() for f in fios]
+        assert sorted(resultados) == [200, 409, 409, 409, 409]
+        assert aluno.get("/api/loja").json()["saldo"] == 10
+
+
+def test_batalha_recusa_algarismo_estranho_sem_quebrar():
+    from app.servicos.batalha import BatalhaRecusada, conferir
+    from types import SimpleNamespace
+    import pytest
+    with pytest.raises(BatalhaRecusada):
+        conferir(None, SimpleNamespace(tipo="multipla_escolha", id="x"), "²")

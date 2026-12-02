@@ -42,8 +42,11 @@ def _perfil(sessao: Session, usuario: Usuario, proprio: bool) -> dict:
         "criatura": criatura_do_aluno(sessao, usuario),
     }
     if proprio:
+        turmas = sessao.scalars(select(Turma).join(Matricula, Matricula.turma_id == Turma.id)
+                                .where(Matricula.aluno_id == usuario.id).order_by(Turma.nome)).all()
         dados.update(nome=usuario.nome, apelido=usuario.apelido or "", cores=list(CORES),
-                     estatisticas=estatisticas(sessao, usuario.id))
+                     estatisticas=estatisticas(sessao, usuario.id),
+                     turmas=[{"id": t.id, "nome": t.nome} for t in turmas])
     return dados
 
 

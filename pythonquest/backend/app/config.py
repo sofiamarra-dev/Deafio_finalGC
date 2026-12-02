@@ -40,6 +40,13 @@ class Configuracao(BaseSettings):
     sandbox_tempo_total_s: float = 20.0
     envios_por_minuto: int = 10
 
+    # Dicas por IA (app/ia/). "nenhuma" = desligado: o site usa as dicas fixas dos exercícios.
+    ia_provedor: str = "nenhuma"
+    ia_modelo: str = ""            # vazio = o padrão da IA escolhida
+    ia_chave: str = ""             # chave de acesso, se a IA pedir (nunca vai para o Git: fica no .env)
+    ia_url: str = ""               # endereço, para IA que roda num servidor próprio (ex.: Ollama)
+    ia_tempo_limite_s: float = 8.0  # passou disso, cai na dica fixa
+
     @field_validator("url_banco")
     @classmethod
     def sqlite_relativo_ao_backend(cls, url: str) -> str:

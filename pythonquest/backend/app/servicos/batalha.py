@@ -158,7 +158,7 @@ def conferir(sessao: Session, ex: Exercicio, resposta: str) -> tuple[bool, str]:
         certo = resposta.strip() == ex.solucao.strip()
         return certo, ex.explicacao
     alternativa = sessao.scalar(select(Alternativa).where(Alternativa.exercicio_id == ex.id, Alternativa.id == int(resposta))) \
-        if resposta.isdigit() else None
+        if resposta.isascii() and resposta.isdigit() else None
     if alternativa is None:
         raise BatalhaRecusada("Escolha uma das opções.")
     return alternativa.correta, alternativa.explicacao

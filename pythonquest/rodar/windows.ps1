@@ -1,5 +1,5 @@
 ﻿# Prepara o PythonQuest (só o que faltar) e liga o servidor.
-# Jeito fácil: clique duplo em rodar.bat. Pelo terminal: powershell -ExecutionPolicy Bypass -File rodar.ps1
+# Jeito fácil: clique duplo em rodar\windows.bat. Pelo terminal (na pasta pythonquest): powershell -ExecutionPolicy Bypass -File rodar\windows.ps1
 # Pode rodar quantas vezes quiser: o que já está pronto não é refeito.
 param(
   [int]$Porta = 8000,
@@ -7,7 +7,7 @@ param(
   [switch]$SoPreparar      # prepara tudo, mas não liga o servidor
 )
 $ErrorActionPreference = 'Stop'
-$backend = Join-Path $PSScriptRoot 'backend'
+$backend = Join-Path (Split-Path $PSScriptRoot -Parent) 'backend'
 Set-Location $backend
 
 function Passo($texto) { Write-Host "`n==> $texto" -ForegroundColor Green }
