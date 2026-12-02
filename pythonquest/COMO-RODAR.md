@@ -1,6 +1,48 @@
 # Como rodar o PythonQuest em outro computador
 
 Passo a passo para Windows (por exemplo, no PC da faculdade). Leva uns 10 minutos na primeira vez.
+**Vai usar um Mac?** Veja logo abaixo; o resto do documento (configurações, primeiro uso, problemas) vale para os dois.
+
+---
+
+## No Mac
+
+1. **Instale o Python 3.12 ou mais novo:** https://www.python.org/downloads/macos/ (o `python3` que já vem no Mac
+   é antigo e não serve). Confira no Terminal: `python3.12 --version`.
+2. **Docker Desktop** é opcional (https://www.docker.com/products/docker-desktop/). Sem ele, o projeto usa o corretor local.
+3. **Baixe o projeto** igual ao passo 2 abaixo (no Mac, o Git já vem com as "ferramentas de linha de comando":
+   se o Terminal pedir para instalá-las, aceite).
+4. **Rode:** abra a pasta `pythonquest` no Finder e dê **dois cliques em `rodar.command`**. Ele faz tudo o que o
+   `rodar.bat` faz no Windows (ambiente virtual, dependências, `.env` com código de professor, banco, exercícios)
+   e abre **http://127.0.0.1:8000** no navegador. Para desligar: **Ctrl+C** na janela do Terminal, ou feche a janela.
+
+   Se o Mac disser que **não pode abrir o arquivo porque é de um desenvolvedor não identificado**: clique com o botão
+   direito em `rodar.command` → **Abrir** → **Abrir** (só na primeira vez). Se disser que **não tem permissão**,
+   rode pelo Terminal (jeito abaixo).
+
+**Pelo Terminal** (ou pelo terminal do VS Code):
+
+```bash
+cd pythonquest
+bash rodar.sh
+```
+
+Opções: `--porta 8080` (outra porta), `--sem-navegador` (não abre o navegador), `--so-preparar` (prepara sem ligar o servidor).
+
+**Jeito manual, comando por comando:**
+
+```bash
+cd pythonquest/backend
+python3.12 -m venv .venv                 # só na primeira vez
+source .venv/bin/activate                # toda vez que abrir um terminal novo
+pip install -r requirements.txt          # só na primeira vez (e quando mudar o requirements.txt)
+cp .env.exemplo .env                     # só na primeira vez; depois edite o .env (passo 5)
+python -m alembic upgrade head           # cria/atualiza o banco
+python -m app.conteudo.importar          # carrega os módulos e exercícios
+python -m uvicorn app.main:app --reload  # liga o servidor
+```
+
+No Mac, os caminhos usam `/` em vez de `\` (por exemplo, `backend/.env`), e o Simple Browser do VS Code abre com **Cmd+Shift+P**.
 
 ---
 
@@ -151,4 +193,5 @@ Testes do frontend (precisa do Node.js, https://nodejs.org/): na pasta do projet
 | "Não há exercícios no banco" | Rode `python -m app.conteudo.importar`. |
 | "Verificar" diz que o corretor está fora do ar | Abra o Docker Desktop, ou use `CORRETOR=local` no `.env`. |
 | A página não mostra uma mudança | Recarregue a página (⟳). O servidor já força o navegador a pegar a versão nova. |
-| "Sem conexão com o servidor" no site | O servidor está desligado: rode o `rodar.bat` de novo. |
+| "Sem conexão com o servidor" no site | O servidor está desligado: rode o `rodar.bat` (Windows) ou `rodar.command` (Mac) de novo. |
+| Mac: "Não achei o Python 3.12" | Instale pelo python.org (seção **No Mac**), feche e abra o Terminal. |
