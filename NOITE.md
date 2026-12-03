@@ -1,6 +1,12 @@
 # Trabalho da noite (painel do professor, fases da seção 15 do PAINEL-PROFESSOR.md)
 
-<!-- RESUMO: preenchido ao parar -->
+## Resumo (ao parar)
+
+1. Cheguei ao fim: **fases 1 a 9 feitas**, um commit por fase, no branch `noite/painel-fases` (sem push).
+2. **213 testes passando** (eram 116 no começo da noite). Nenhum teste antigo foi apagado; os que mudaram estão explicados na fase deles.
+3. Olhe primeiro: o **visual das conquistas (fase 8)**, que precisa da sua aprovação, e as **DÚVIDAS PARA A PESSOA** de cada fase.
+4. Antes de abrir o site, rode `pythonquest/rodar/windows.bat` (ou `mac.sh`) de novo: há migrações novas (fases 2, 4, 5, 7, 8 e 9).
+5. Faltou: a tela de "usar as mesmas conquistas da turma X" (a API existe) e escolher a IA de verdade (fase 9 só tem o provedor falso).
 
 Branch: `noite/painel-fases`. Nenhum push, nenhuma troca de branch.
 Base antes de começar: 116 testes passando.
@@ -405,3 +411,54 @@ Testes: 187 passando.
 7. Tente criar uma conquista com um `.svg` ou com um `.txt` renomeado para `.png`: é recusado.
 
 Testes: 202 passando.
+
+---
+
+## Fase 9: IA (só o provedor falso)
+
+**O que foi feito**
+- O professor manda um PDF na aba **Atividades → Importar JSON ou PDF**, marca **"Gerar questões com IA"** e o resultado
+  entra como **rascunho** na biblioteca (origem "ia"), com o PDF guardado junto. A caixa só aparece com a IA ligada e
+  mostra quantas gerações ele já usou hoje.
+- O servidor extrai o texto (pypdf, como antes) e manda à IA pela interface que já existia (`responder(instrucoes, pedido)`),
+  com o formato JSON e um exemplo. A resposta passa pelo **mesmo validador** da importação de JSON.
+- Limites do servidor: PDF de até **5 páginas** e **5 gerações por dia por professor**. Passou, a tela explica
+  ("O PDF tem 6 páginas…", "Você já fez as 5 gerações de hoje…").
+- Resposta ruim não quebra:
+  - JSON com erros → entra como rascunho com os erros, e a tela mostra os erros e o que a IA mandou, com link para o editor;
+  - não é JSON, ou a IA não respondeu → o PDF entra pelo leitor sem IA, e a tela mostra o motivo e o que veio.
+- A IA liga **separado** para cada uso: `IA_GERAR_ATIVIDADES` (padrão desligado) e `IA_DICAS` (padrão ligado, para não
+  mudar nada do que existia). Os dois só valem com um `IA_PROVEDOR`.
+- **Nenhuma IA de verdade foi ligada e nenhuma chave foi colocada.** Só existe o provedor `falso` (JSON fixo).
+- `.env.exemplo` e `backend/app/ia/LEIA-ME.md` explicam as chaves novas. O `.env` não foi tocado.
+
+**Decisões [TÉCNICO]**
+- O provedor falso fica registrado como `IA_PROVEDOR=falso` (em `app/ia/falso.py`), para dar para ver a tela sem IA de verdade.
+  Ele só responde ao pedido de gerar atividade; para dicas, devolve vazio (as dicas fixas continuam).
+- Cada geração fica anotada numa tabela nova `geracoes_ia` (migração `f6a7b8c9d0e1`), para **apagar a atividade não devolver
+  a cota** do dia. O dia é o de Brasília, como no resto do projeto.
+- O texto do PDF mandado à IA é cortado em 30.000 letras, e a resposta mostrada ao professor em 5.000.
+- A geração conta na cota mesmo quando a IA falha (cada chamada pode custar).
+- Sem IA ligada, pedir a geração pela API dá 422 ("A geração por IA está desligada"); a importação normal de PDF não mudou.
+
+**DÚVIDA PARA A PESSOA**
+- Qual IA e qual modelo usar (**[ABERTO]** no documento; candidato: Gemini). Para ligar, é escrever um provedor em
+  `app/ia/provedores.py` (passo a passo no LEIA-ME da pasta).
+- `IA_DICAS` ficou com padrão `true` só para não mudar o comportamento de antes (o site ainda nem chama as dicas por IA).
+  Se preferir, troque para `false`.
+- Falha da IA também gasta uma das 5 gerações do dia. Se preferir que só as que deram certo contem, é uma linha.
+
+**O que ficou faltando**
+- O provedor real (depende da escolha acima).
+
+**Como testar no navegador**
+1. Rode `rodar/windows.bat` de novo (migração nova).
+2. Sem mexer no `.env`: aba **Atividades** → "Importar JSON ou PDF" **não** mostra a caixa de IA (está desligada).
+3. Para ver ligada **sem IA de verdade**: no **seu** `.env`, ponha `IA_PROVEDOR=falso` e `IA_GERAR_ATIVIDADES=true`,
+   reinicie o servidor. Agora aparece "Gerar questões com IA (só PDF, até 5 páginas; 0 de 5 usadas hoje)".
+4. Escolha um PDF pequeno, marque a caixa e clique em Importar: abre o editor com um rascunho de 3 itens (material,
+   múltipla escolha e programa), que é o JSON fixo do provedor falso.
+5. Repita até a 6ª vez: aparece a mensagem do limite do dia. Um PDF com 6 páginas também é recusado.
+6. Volte o `.env` para `IA_PROVEDOR=nenhuma` depois.
+
+Testes: 213 passando.

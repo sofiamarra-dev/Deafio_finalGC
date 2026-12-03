@@ -278,3 +278,81 @@ def biblioteca_do_professor(sessao: Session, professor: Usuario) -> list[dict]:
 
 def tipos_para_o_editor() -> list[dict]:
     return [{"tipo": t, "nome": NOME_DO_TIPO[t], "questao": REGISTRO[t].eh_questao} for t in TIPOS]
+
+
+# ---------- PDF → IA → rascunho (seção 14) ----------
+
+MAXIMO_PAGINAS_IA = 5
+MAXIMO_GERACOES_POR_DIA = 5
+
+
+class IaRecusada(ValueError):
+    def __init__(self, mensagem: str, status: int = 422):
+        super().__init__(mensagem)
+        self.status = status
+
+
+def _inicio_do_dia_utc():
+    from app.modelos.tempo import agora
+    from app.servicos.jogador import FUSO
+    local = agora() + FUSO
+    return local.replace(hour=0, minute=0, second=0, microsecond=0) - FUSO
+
+
+def geracoes_hoje(sessao: Session, professor: Usuario) -> int:
+    from sqlalchemy import func, select
+    from app.modelos import GeracaoIA
+    return sessao.scalar(select(func.count()).select_from(GeracaoIA).where(
+        GeracaoIA.professor_id == professor.id, GeracaoIA.criada_em >= _inicio_do_dia_utc())) or 0
+
+
+def situacao_da_ia(sessao: Session, professor: Usuario) -> dict:
+    from app.config import obter_configuracao
+    from app.ia.provedores import obter_provedor
+    config = obter_configuracao()
+    ligada = bool(config.ia_gerar_atividades) and obter_provedor(config) is not None
+    return {"ligada": ligada, "maximo_paginas": MAXIMO_PAGINAS_IA, "maximo_por_dia": MAXIMO_GERACOES_POR_DIA,
+            "usadas_hoje": geracoes_hoje(sessao, professor)}
+
+
+def importar_com_ia(sessao: Session, professor: Usuario, nome_arquivo: str, conteudo: bytes, titulo: str = "") -> tuple[Atividade, dict]:
+    """PDF → texto → IA → mesmo validador → rascunho. Os limites são do servidor. Se a IA errar, o PDF entra pelo
+    leitor sem IA e a resposta da IA volta para o professor ver o que veio e os erros."""
+    from app.config import obter_configuracao
+    from app.ia.atividades import gerar
+    from app.ia.provedores import obter_provedor
+    from app.modelos import GeracaoIA
+    from app.modelos.tempo import agora
+    config = obter_configuracao()
+    provedor = obter_provedor(config) if config.ia_gerar_atividades else None
+    if provedor is None:
+        raise IaRecusada("A geração de questões por IA está desligada neste servidor. Importe o PDF sem IA.")
+    nome = (nome_arquivo or "arquivo").strip()[-120:]
+    if not conteudo:
+        raise ImportacaoRecusada("O arquivo está vazio.")
+    if len(conteudo) > TAMANHO_MAXIMO_ARQUIVO:
+        raise ImportacaoRecusada("O arquivo passou de 10 MB.")
+    if not (nome.lower().endswith(".pdf") or conteudo[:5] == b"%PDF-"):
+        raise IaRecusada("A IA gera questões a partir de um PDF. Envie um arquivo .pdf.")
+    texto_pdf, paginas = texto_do_pdf(conteudo)
+    if paginas > MAXIMO_PAGINAS_IA:
+        raise IaRecusada(f"O PDF tem {paginas} páginas. Para gerar com IA, use um PDF de até {MAXIMO_PAGINAS_IA} páginas "
+                         "(ou importe sem IA).")
+    if not texto_pdf.strip():
+        raise IaRecusada("Não achei texto neste PDF (ele pode ser só imagem). A IA precisa do texto.")
+    if geracoes_hoje(sessao, professor) >= MAXIMO_GERACOES_POR_DIA:
+        raise IaRecusada(f"Você já fez {MAXIMO_GERACOES_POR_DIA} gerações com IA hoje. Amanhã libera de novo "
+                         "(ou importe sem IA).", status=429)
+    registro = GeracaoIA(professor_id=professor.id, paginas=paginas, criada_em=agora())
+    sessao.add(registro)
+    titulo = (titulo or re.sub(r"\.pdf$", "", nome, flags=re.IGNORECASE)).strip()[:100] or "Material"
+    g = gerar(provedor, texto_pdf, titulo)
+    registro.deu_certo = g.entendeu and not g.problemas
+    if g.entendeu:
+        atividade = criar(sessao, professor, g.documento, origem="ia", arquivo=(nome, conteudo))
+    else:
+        atividade = criar(sessao, professor, documento_do_pdf(texto_pdf, titulo), origem="pdf", arquivo=(nome, conteudo))
+    info = {"usou_ia": True, "entendeu": g.entendeu, "problemas": g.problemas,
+            "resposta_bruta": g.resposta_bruta if (g.problemas or not g.entendeu) else "",
+            "usadas_hoje": geracoes_hoje(sessao, professor), "maximo_por_dia": MAXIMO_GERACOES_POR_DIA}
+    return atividade, info

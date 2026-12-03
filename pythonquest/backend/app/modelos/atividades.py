@@ -26,3 +26,15 @@ class Atividade(Base):
     arquivo: Mapped[bytes | None] = mapped_column(LargeBinary)
     criada_em: Mapped[datetime] = mapped_column(default=agora)
     atualizada_em: Mapped[datetime] = mapped_column(default=agora)
+
+
+class GeracaoIA(Base):
+    """Cada vez que um professor pediu à IA para gerar questões de um PDF (para o limite por dia, seção 14).
+    Fica gravada mesmo se a atividade for apagada depois, e mesmo se a IA errou."""
+    __tablename__ = "geracoes_ia"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    professor_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), index=True)
+    paginas: Mapped[int]
+    deu_certo: Mapped[bool] = mapped_column(default=False)
+    criada_em: Mapped[datetime] = mapped_column(default=agora)

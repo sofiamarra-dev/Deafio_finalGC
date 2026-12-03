@@ -21,7 +21,10 @@ def gerar_dica(exercicio, codigo_do_aluno: str, erro: str = "") -> str | None:
     codigo_do_aluno: o que está no editor agora (pode estar vazio).
     erro: a mensagem que o corretor mostrou (ex.: "Linha 2: faltou fechar o parêntese"), ou "".
     Devolve o texto da dica, ou None para usar a dica fixa."""
-    provedor = obter_provedor(obter_configuracao())
+    config = obter_configuracao()
+    if not config.ia_dicas:
+        return None
+    provedor = obter_provedor(config)
     if provedor is None:
         return None
     try:

@@ -5,7 +5,7 @@ from app.modelos.conteudo import Alternativa, CasoTeste, Exercicio, Modulo  # no
 from app.modelos.loja import Compra  # noqa: F401
 from app.modelos.batalha import Batalha  # noqa: F401
 from app.modelos.duelo import Duelo, RespostaDuelo  # noqa: F401
-from app.modelos.atividades import Atividade  # noqa: F401
+from app.modelos.atividades import Atividade, GeracaoIA  # noqa: F401
 from app.modelos.progresso import (  # noqa: F401
     Abertura, DicaVista, Envio, ProgressoExercicio, ProgressoModulo, ResultadoTeste,
 )

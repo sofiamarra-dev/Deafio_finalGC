@@ -29,22 +29,45 @@ function linhaAtividade(a, base, redesenhar) {
       botaoConfirmar('Apagar', async () => { await api.apagarAtividade(a.id); redesenhar(); }, { pergunta: 'Tocar de novo para apagar' })));
 }
 
-function formularioImportar(base) {
+function painelDaIa(a, base) {
+  /* A IA respondeu com problemas: o professor vê o que veio e os erros antes de abrir o editor. */
+  return el('div', { className: 'aviso' },
+    el('strong', {}, a.ia.entendeu ? 'A IA gerou o rascunho, mas ele tem problemas para corrigir no editor:'
+      : 'A IA não deu certo desta vez. O PDF foi lido do jeito normal, sem IA:'),
+    el('ul', {}, a.ia.problemas.map(p => el('li', {}, p))),
+    a.ia.resposta_bruta ? el('details', {}, el('summary', {}, 'Ver o que a IA mandou'),
+      el('pre', { className: 'codigo-bloco' }, el('code', {}, a.ia.resposta_bruta))) : null,
+    el('p', {}, el('a', { className: 'botao', href: `#${base}/edicao/${a.id}` }, 'Abrir o rascunho no editor')));
+}
+
+function formularioImportar(base, ia) {
   const aviso = el('div', { className: 'aviso', role: 'alert', hidden: true });
   const arquivo = el('input', { type: 'file', accept: '.pdf,.json,application/pdf,application/json', required: true });
   const titulo = el('input', { maxLength: 100, placeholder: 'Opcional: título (PDF)' });
   const importar = el('button', { className: 'botao', type: 'submit' }, 'Importar');
+  const usarIa = ia.ligada ? el('input', { type: 'checkbox' }) : null;
+  const resultadoIa = el('div', {});
   const form = el('form', { className: 'form-extras' },
     el('label', { className: 'campo' }, 'Arquivo (.json ou .pdf, até 10 MB)', arquivo),
-    el('label', { className: 'campo' }, 'Título', titulo), importar);
+    el('label', { className: 'campo' }, 'Título', titulo),
+    usarIa ? el('label', { className: 'caixinha' }, usarIa, ` Gerar questões com IA (só PDF, até ${ia.maximo_paginas} páginas; `
+      + `${ia.usadas_hoje} de ${ia.maximo_por_dia} usadas hoje). O resultado entra como rascunho para você revisar.`) : null,
+    importar);
   form.addEventListener('submit', async evento => {
     evento.preventDefault();
     const f = arquivo.files[0];
     if (!f) return;
-    aviso.hidden = true; importar.disabled = true; importar.textContent = 'Importando…';
+    aviso.hidden = true; trocar(resultadoIa); importar.disabled = true;
+    importar.textContent = usarIa?.checked ? 'A IA está lendo o PDF…' : 'Importando…';
     try {
       if (f.size > 10 * 1024 * 1024) throw new Error('O arquivo passou de 10 MB.');
-      const a = await api.importarAtividade({ nome_arquivo: f.name, titulo: titulo.value, conteudo_base64: await lerComoBase64(f) });
+      const a = await api.importarAtividade({ nome_arquivo: f.name, titulo: titulo.value, conteudo_base64: await lerComoBase64(f),
+        usar_ia: !!usarIa?.checked });
+      if (a.ia && a.ia.problemas.length) {
+        trocar(resultadoIa, painelDaIa(a, base));
+        importar.disabled = false; importar.textContent = 'Importar';
+        return;
+      }
       irPara(`${base}/edicao/${a.id}`); // entra como rascunho: o professor revisa no editor
       return;
     } catch (e) {
@@ -61,7 +84,7 @@ function formularioImportar(base) {
     exemplo.hidden = !exemplo.hidden;
   } }, 'Ver exemplo de JSON');
   return el('div', {},
-    form, aviso,
+    form, aviso, resultadoIa,
     el('details', { className: 'extras-ajuda' }, el('summary', {}, 'Como preparar o arquivo'),
       el('ul', {},
         el('li', {}, el('strong', {}, 'JSON: '), 'uma atividade com "formato": 1, "titulo", "xp_padrao" (opcional) e a lista "itens". ',
@@ -114,5 +137,5 @@ export async function abaAtividades({ turma }) {
     turma ? await publicacoesDaTurma(turma, base) : null,
     secao('Biblioteca', el('p', { className: 'texto-2' }, 'Suas atividades, sem turma. Uma atividade pode ser usada em várias turmas.'),
       el('div', { className: 'acoes-biblioteca' }, criar), lista),
-    secao('Importar JSON ou PDF', formularioImportar(base)));
+    secao('Importar JSON ou PDF', formularioImportar(base, await api.situacaoIa().catch(() => ({ ligada: false })))));
 }

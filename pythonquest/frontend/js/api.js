@@ -113,6 +113,7 @@ export const api = {
   darConquista: (turmaId, alunoId, id) => pedir(`/professor/turmas/${turmaId}/alunos/${alunoId}/conquistas/${id}`, { metodo: 'POST' }),
   minhasConquistasDaTurma: () => pedir('/perfil/conquistas-turma'),
   escolherConquistasDaTurma: ids => pedir('/perfil/conquistas-turma', { metodo: 'PUT', corpo: { ids } }),
+  situacaoIa: () => pedir('/professor/atividades/ia'),
   criarTurma: nome => pedir('/professor/turmas', { metodo: 'POST', corpo: { nome } }),
   encerrarTurma: id => pedir(`/professor/turmas/${id}/encerrar`, { metodo: 'POST' }),
   alunoDaTurma: (turmaId, alunoId) => pedir(`/professor/turmas/${turmaId}/alunos/${alunoId}`),

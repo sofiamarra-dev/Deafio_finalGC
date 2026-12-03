@@ -40,6 +40,7 @@ class Importacao(BaseModel):
     nome_arquivo: str = Field(max_length=200)
     conteudo_base64: str = Field(max_length=14_000_000)  # 10 MB em base64
     titulo: str = Field(default="", max_length=100)
+    usar_ia: bool = False  # PDF → IA → rascunho (só com IA_GERAR_ATIVIDADES ligada)
 
 
 class Edicao(BaseModel):
@@ -75,13 +76,26 @@ def importar(dados: Importacao, professor: Usuario = Depends(exigir_professor),
         conteudo = base64.b64decode(dados.conteudo_base64, validate=True)
     except (binascii.Error, ValueError) as erro:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "O arquivo chegou corrompido. Tente de novo.") from erro
+    info = None
     try:
-        atividade = biblioteca.importar_arquivo(sessao, professor, dados.nome_arquivo, conteudo, dados.titulo)
+        if dados.usar_ia:
+            atividade, info = biblioteca.importar_com_ia(sessao, professor, dados.nome_arquivo, conteudo, dados.titulo)
+        else:
+            atividade = biblioteca.importar_arquivo(sessao, professor, dados.nome_arquivo, conteudo, dados.titulo)
     except biblioteca.ImportacaoRecusada as erro:
         sessao.rollback()
         raise _recusa(erro.problemas) from erro
+    except biblioteca.IaRecusada as erro:
+        sessao.rollback()
+        raise HTTPException(erro.status, str(erro)) from erro
     sessao.commit()
-    return biblioteca.completa(atividade)
+    return {**biblioteca.completa(atividade), "ia": info}
+
+
+@rotas.get("/ia")
+def situacao_da_ia(professor: Usuario = Depends(exigir_professor), sessao: Session = Depends(obter_sessao)) -> dict:
+    """Se a geração por IA está ligada e quanto ainda dá para usar hoje (para a tela mostrar a opção)."""
+    return biblioteca.situacao_da_ia(sessao, professor)
 
 
 @rotas.get("/{atividade_id}")
