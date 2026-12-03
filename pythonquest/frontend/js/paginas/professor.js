@@ -10,6 +10,7 @@ import { abaTurmas } from './professor/turmas.js';
 import { abaVisao } from './professor/visao.js';
 import { abaAtividades } from './professor/atividades.js';
 import { abaEdicao } from './professor/edicao.js';
+import { abaConquistas } from './professor/conquistas.js';
 import { abaGraficos } from './professor/graficos.js';
 import { abaAlunos } from './professor/alunos.js';
 
@@ -21,6 +22,7 @@ const ABAS = [
   ['alunos', 'Alunos', 'pessoa', true, abaAlunos],
   ['atividades', 'Atividades', 'prancheta', false, abaAtividades],
   ['edicao', 'Edição', 'livro', false, abaEdicao],
+  ['conquistas', 'Conquistas', 'trofeu', false, abaConquistas],
 ];
 const ABA_PADRAO = 'visao';
 const CHAVE_TURMA = 'pq-professor-turma'; // última turma escolhida neste navegador (só para abrir nela)

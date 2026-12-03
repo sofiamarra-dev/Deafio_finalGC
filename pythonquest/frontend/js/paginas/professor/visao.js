@@ -1,9 +1,42 @@
 /* Aba "Visão da turma": números gerais, quem precisa de atenção, onde a turma trava e o ranking da turma.
    Os gráficos ficam na aba Gráficos e a lista completa de alunos na aba Alunos. Tudo vem do servidor (servicos/painel.py). */
-import { el, plural } from '../../util.js';
+import { el, plural, trocar } from '../../util.js';
 import { api } from '../../api.js';
 import { criarOvo, ESTAGIOS } from '../../componentes/ovo.js';
-import { botaoCopiar, numero, secao, vazio } from './comum.js';
+import { botaoCopiar, confirmar, numero, secao, vazio } from './comum.js';
+import { imagemConquista } from '../../componentes/conquista-professor.js';
+
+/* Conquistas ativas na turma: ligar e desligar. Desligar não tira de quem ganhou. */
+async function conquistasDaTurma(turma) {
+  const lista = el('ul', { className: 'lista-simples lista-conquistas-turma' });
+  async function desenhar() {
+    const conquistas = await api.conquistasDaTurma(turma.id);
+    if (!conquistas.length) {
+      trocar(lista, el('li', {}, el('span', {}, 'Você ainda não criou conquistas. '), el('a', { href: `#professor/turma/${turma.id}/conquistas` }, 'Criar na aba Conquistas')));
+      return;
+    }
+    trocar(lista, ...conquistas.map(c => {
+      const caixa = el('input', { type: 'checkbox', checked: c.ativa, disabled: turma.encerrada, 'aria-label': `Ativa nesta turma: ${c.nome}` });
+      caixa.addEventListener('change', async () => {
+        try {
+          if (caixa.checked) await api.ativarConquista(turma.id, c.id);
+          else {
+            try { await api.desativarConquista(turma.id, c.id); }
+            catch (erro) {
+              if (erro.status !== 409) throw erro;
+              const ok = await confirmar({ titulo: 'Desativar mesmo assim?', texto: erro.message, rotulo: 'Desativar' });
+              if (ok) await api.desativarConquista(turma.id, c.id, true); else caixa.checked = true;
+            }
+          }
+        } catch (erro) { alert(erro.message); caixa.checked = !caixa.checked; }
+      });
+      return el('li', {}, el('label', { className: 'conquista-turma-linha' }, caixa, imagemConquista(c, 32), el('span', {}, c.nome)),
+        el('small', { className: 'texto-2' }, c.ganharam ? plural(c.ganharam, 'ganhou', 'ganharam') : ''));
+    }));
+  }
+  await desenhar();
+  return secao('Conquistas ativas nesta turma', el('p', { className: 'campo-ajuda' }, 'Só as ativas podem ser dadas aqui ou ligadas a uma atividade. Desativar não tira de quem ganhou.'), lista);
+}
 
 function rankingDaTurma(p) {
   if (!p.ranking.length) return vazio('Nenhum aluno entrou nesta turma ainda. Passe o código de convite para eles.');
@@ -42,5 +75,6 @@ export async function abaVisao({ turma }) {
           (x.media_tentativas ? ` · ${x.media_tentativas} tentativas em média` : ''))),
         x.travados ? el('span', { className: 'etiqueta-atencao' }, plural(x.travados, 'travado')) : null)))
         : vazio(p.total_envios ? 'Ninguém errou ainda.' : 'A turma ainda não enviou nenhuma resposta.'))));
+  blocos.push(await conquistasDaTurma(turma));
   return el('div', { className: 'painel-turma' }, blocos);
 }

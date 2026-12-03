@@ -59,6 +59,13 @@ async function montarFormulario(raiz, atividadeId, abertas, turmaAtual) {
     }
   });
   fecha.addEventListener('input', () => { regras.atualizar(); regras.elemento.dispatchEvent(new Event('input')); });
+  const carregarConquistas = async () => {
+    const lista = await api.conquistasDaTurma(Number(turma.value)).catch(() => []);
+    regras.trocarConquistas(lista.filter(c => c.ativa));
+    regras.elemento.dispatchEvent(new Event('input'));
+  };
+  turma.addEventListener('change', carregarConquistas);
+  carregarConquistas();
   desenharPrevia(inicial);
   const form = el('form', { className: 'form-publicar-completo' },
     el('div', { className: 'form-publicar' },
@@ -154,10 +161,10 @@ function secaoConteudo(pub, redesenhar) {
     aviso, editor.elemento);
 }
 
-function secaoRegras(pub, redesenhar) {
+function secaoRegras(pub, redesenhar, conquistas) {
   const aviso = el('div', { className: 'aviso', role: 'alert', hidden: true });
   const travados = pub.regras.bonus_xp_travado != null ? { bonus_pct: 'Alguém já recebeu o bônus: a porcentagem não muda mais.' } : {};
-  const regras = controlesDeRegras(pub.regras, { temPrazo: () => !!pub.fecha_em, travados });
+  const regras = controlesDeRegras(pub.regras, { temPrazo: () => !!pub.fecha_em, travados, conquistas });
   const salvar = el('button', { type: 'button', className: 'botao secundario', onclick: async () => {
     salvar.disabled = true; aviso.hidden = true;
     const valores = regras.valores();
@@ -243,7 +250,7 @@ export async function telaPublicacao(id, { turma }) {
       secaoAcoes(pub, base, desenhar),
       await secaoRespostas(pub),
       pub.estado === 'publicada' ? secaoDatas(pub, desenhar) : null,
-      secaoRegras(pub, desenhar),
+      secaoRegras(pub, desenhar, (await api.conquistasDaTurma(pub.turma_id).catch(() => [])).filter(c => c.ativa || c.id === pub.regras.conquista_id)),
       secaoConteudo(pub, desenhar),
       areaDePerigo(pub, base));
   }

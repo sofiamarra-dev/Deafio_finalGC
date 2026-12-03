@@ -12,7 +12,8 @@ from sqlalchemy.exc import OperationalError
 from app.config import obter_configuracao
 from app.diagnostico import conferir_banco
 import app.servicos.xp_turma  # noqa: F401  (liga o XP da turma nos ganchos das tentativas)
-from app.rotas import arena, atividades, batalha, contas, exercicios, loja, perfil, professor, publicacoes, saude, trilha
+import app.servicos.conquistas_professor  # noqa: F401  (liga as conquistas automáticas)
+from app.rotas import arena, atividades, conquistas, batalha, contas, exercicios, loja, perfil, professor, publicacoes, saude, trilha
 
 log = logging.getLogger("uvicorn.error")
 
@@ -56,7 +57,7 @@ async def ciclo_de_vida(_app: FastAPI):
 
 def criar_app() -> FastAPI:
     app = FastAPI(title="PythonQuest", docs_url="/api/docs", openapi_url="/api/openapi.json", lifespan=ciclo_de_vida)
-    for modulo in (saude, contas, trilha, exercicios, perfil, loja, batalha, arena, professor, atividades, publicacoes):
+    for modulo in (saude, contas, trilha, exercicios, conquistas, perfil, loja, batalha, arena, professor, atividades, publicacoes):
         app.include_router(modulo.rotas)
 
     @app.middleware("http")

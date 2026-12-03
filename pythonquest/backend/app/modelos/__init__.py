@@ -12,3 +12,4 @@ from app.modelos.progresso import (  # noqa: F401
 from app.modelos.publicacoes import (  # noqa: F401
     DicaExtraVista, ItemPublicacao, Publicacao, SituacaoNaPublicacao, TentativaExtra, Verificacao, XpDaTurma,
 )
+from app.modelos.conquistas_professor import ConquistaDada, ConquistaNaTurma, ConquistaProfessor  # noqa: F401

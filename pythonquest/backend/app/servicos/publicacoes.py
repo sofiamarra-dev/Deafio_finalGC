@@ -8,7 +8,7 @@ Regras do servidor (o navegador só mostra):
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import delete, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from app.modelos import (Atividade, DicaExtraVista, ItemPublicacao, Publicacao, SituacaoNaPublicacao, TentativaExtra,
                          Turma, Usuario, Verificacao)
@@ -137,10 +137,12 @@ def publicar(sessao: Session, professor: Usuario, atividade: Atividade, turma: T
     inicio = max(inicio, momento) if inicio else momento  # data no passado = abre na hora
     if fim is not None and fim <= inicio:
         raise PublicacaoRecusada("O prazo precisa ser depois da abertura.")
+    regras = validar_regras(regras)
+    _conferir_conquista(sessao, professor.id, turma.id, regras)
     doc = atividade.conteudo
     pub = Publicacao(atividade_id=atividade.id, turma_id=turma.id, professor_id=professor.id, titulo=doc["titulo"],
                      xp_padrao=doc["xp_padrao"], estado="publicada", abre_em=inicio, fecha_em=fim,
-                     regras=validar_regras(regras), arquivo_nome=atividade.arquivo_nome, arquivo=atividade.arquivo)
+                     regras=regras, arquivo_nome=atividade.arquivo_nome, arquivo=atividade.arquivo)
     sessao.add(pub)
     sessao.flush()
     _copiar_itens(sessao, pub, doc["itens"])
@@ -205,7 +207,16 @@ def editar_regras(pub: Publicacao, dados: dict) -> None:
     problemas = xp_turma.problemas_nas_regras(pub, novas)
     if problemas:
         raise PublicacaoRecusada(problemas[0])
+    _conferir_conquista(object_session(pub), pub.professor_id, pub.turma_id, novas)
     pub.regras = novas
+
+
+def _conferir_conquista(sessao: Session, professor_id: int, turma_id: int, regras: dict) -> None:
+    from app.servicos import conquistas_professor
+    try:
+        conquistas_professor.conferir_ligacao(sessao, professor_id, turma_id, regras)
+    except conquistas_professor.ConquistaRecusada as erro:
+        raise PublicacaoRecusada(str(erro)) from erro
 
 
 def editar_conteudo(sessao: Session, pub: Publicacao, dados) -> dict:
@@ -337,10 +348,10 @@ def valores_base(sessao: Session, pub: Publicacao) -> list[int]:
 
 def dados_de_xp(sessao: Session, pub: Publicacao) -> dict:
     """Descritivo do XP, totais e travas (fase 7)."""
-    from app.servicos import xp_turma
+    from app.servicos import conquistas_professor, xp_turma
     base = valores_base(sessao, pub)
     return {"totais": xp_turma.totais(pub.regras, base), "travas": xp_turma.travas(sessao, pub),
-            "descritivo": xp_turma.descritivo(pub.regras, pub.fecha_em, base)}
+            "descritivo": xp_turma.descritivo(pub.regras, pub.fecha_em, base, conquistas_professor.nome_ligada(sessao, pub.regras))}
 
 
 def publicacoes_da_turma(sessao: Session, turma: Turma) -> list[dict]:

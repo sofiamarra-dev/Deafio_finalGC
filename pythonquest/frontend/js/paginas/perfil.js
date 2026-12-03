@@ -6,6 +6,32 @@ import { layoutApp } from '../componentes/layout.js';
 import { criarOvo, criarCriatura, CRIATURAS, CORES_OVO, ESTAGIOS } from '../componentes/ovo.js';
 import { icone } from '../componentes/icones.js';
 import { cartaoJogador } from './trilha.js';
+import { cartaoConquista } from '../componentes/conquista-professor.js';
+
+/* Conquistas que o professor deu: parte própria, fora do "x de 7" (não dão bytes nem títulos).
+   No próprio perfil o aluno escolhe até 3 para os colegas verem; no perfil de um colega aparecem só as escolhidas. */
+function secaoConquistasDaTurma(perfil) {
+  const lista = perfil.conquistas_turma || [];
+  if (!perfil.proprio) {
+    return lista.length ? el('section', { className: 'secao-perfil' }, el('h2', {}, 'Conquistas da turma'),
+      el('div', { className: 'grade-conquistas-prof' }, lista.map(c => cartaoConquista(c)))) : null;
+  }
+  if (!lista.length) return null;
+  const aviso = el('p', { className: 'campo-ajuda', role: 'status' }, 'Marque até 3 para os colegas verem no seu perfil.');
+  const caixas = lista.map(c => el('input', { type: 'checkbox', checked: c.em_destaque, value: c.id }));
+  const salvar = async () => {
+    const ids = caixas.filter(x => x.checked).map(x => Number(x.value));
+    if (ids.length > 3) { aviso.textContent = 'Só dá para mostrar até 3.'; return false; }
+    try { await api.escolherConquistasDaTurma(ids); aviso.textContent = 'Pronto! Os colegas veem as que você marcou.'; return true; }
+    catch (erro) { aviso.textContent = erro.message; return false; }
+  };
+  caixas.forEach(x => x.addEventListener('change', async () => { if (!await salvar()) x.checked = !x.checked; }));
+  return el('section', { className: 'secao-perfil' }, el('h2', {}, `Conquistas da turma (${lista.length})`),
+    el('p', { className: 'texto-2' }, 'Conquistas que o seu professor deu. Elas não contam nas conquistas acima.'),
+    el('div', { className: 'grade-conquistas-prof' }, lista.map((c, i) => cartaoConquista(c,
+      el('div', { className: 'conquista-destaque' }, el('label', {}, caixas[i], 'Mostrar no perfil'))))),
+    aviso);
+}
 
 const NOME_COR = { original: 'Original (sem cor)', verde: 'Verde', azul: 'Azul', roxo: 'Roxo', laranja: 'Laranja', rosa: 'Rosa', amarelo: 'Amarelo' };
 
@@ -134,6 +160,8 @@ function montar(perfil, pagina) {
   const ganhas = perfil.conquistas.filter(c => c.ganhou).length;
   partes.push(el('section', { className: 'secao-perfil' },
     el('h2', {}, `Conquistas (${ganhas} de ${perfil.conquistas.length})`), gradeConquistas(perfil.conquistas)));
+  const daTurma = secaoConquistasDaTurma(perfil);
+  if (daTurma) partes.push(daTurma);
   if (perfil.proprio && perfil.turmas) {
     partes.push(secaoTurmas(perfil, async () => pagina.replaceChildren(...montar(await api.perfil(), pagina))));
   }

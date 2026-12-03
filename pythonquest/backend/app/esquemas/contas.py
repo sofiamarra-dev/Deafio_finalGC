@@ -66,6 +66,7 @@ class UsuarioPublico(BaseModel):
 
 class NovaTurma(BaseModel):
     nome: str = Field(min_length=2, max_length=60)
+    copiar_conquistas_de: int | None = None  # "usar as mesmas conquistas da turma X"
 
     @field_validator("nome")
     @classmethod

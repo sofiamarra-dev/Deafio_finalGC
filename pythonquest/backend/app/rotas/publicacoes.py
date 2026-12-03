@@ -359,7 +359,8 @@ def previa(atividade_id: int, dados: Previa, professor: Usuario = Depends(exigir
     doc = atividade.conteudo
     base = [i["xp"] if i.get("xp") is not None else doc.get("xp_padrao", 100)
             for i in doc.get("itens", []) if tipo_de(i).eh_questao]
-    return {"totais": xp_turma.totais(regras, base), "descritivo": xp_turma.descritivo(regras, fecha, base),
+    from app.servicos.conquistas_professor import nome_ligada
+    return {"totais": xp_turma.totais(regras, base), "descritivo": xp_turma.descritivo(regras, fecha, base, nome_ligada(sessao, regras, professor.id)),
             "padroes": servico.REGRAS_PADRAO}
 
 

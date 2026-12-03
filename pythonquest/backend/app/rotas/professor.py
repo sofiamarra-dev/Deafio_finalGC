@@ -41,6 +41,9 @@ def minhas_turmas(professor: Usuario = Depends(exigir_professor), sessao: Sessio
 def nova_turma(dados: NovaTurma, professor: Usuario = Depends(exigir_professor),
                sessao: Session = Depends(obter_sessao)) -> dict:
     turma = criar_turma(sessao, professor.id, dados.nome)
+    if dados.copiar_conquistas_de is not None:
+        from app.servicos.conquistas_professor import copiar_ativas
+        copiar_ativas(sessao, _turma_ou_404(sessao, professor, dados.copiar_conquistas_de), turma)
     sessao.commit()
     return {**_dados_turma(turma), "alunos": 0}
 
@@ -81,6 +84,7 @@ def aluno_da_turma(turma_id: int, aluno_id: int, professor: Usuario = Depends(ex
     if dados is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Aluno não encontrado nesta turma.")
     from app.servicos.tentativas import aluno_nas_publicacoes
+    from app.servicos.conquistas_professor import do_aluno
     from app.servicos.xp_turma import extrato
     return {**dados, "publicacoes": aluno_nas_publicacoes(sessao, turma.id, aluno_id),
-            "xp_turma": extrato(sessao, aluno_id, turma.id)}
+            "xp_turma": extrato(sessao, aluno_id, turma.id), "conquistas_turma": do_aluno(sessao, aluno_id)}

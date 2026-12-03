@@ -5,6 +5,26 @@ import { api } from '../../api.js';
 import { graficoAtividade, barrasPorcentagem } from '../../componentes/graficos.js';
 import { confirmar, numero, quando, secao, vazio } from './comum.js';
 import { botaoTranca, situacaoDoAluno, tentativasEmTexto } from './publicacao.js';
+import { cartaoConquista } from '../../componentes/conquista-professor.js';
+
+/* Conquistas do professor que o aluno tem, e "Dar conquista" (só as ativas na turma). */
+async function secaoConquistas(turma, d, depois) {
+  const ativas = (await api.conquistasDaTurma(turma.id)).filter(c => c.ativa && !d.conquistas_turma.some(t => t.id === c.id));
+  const aviso = el('div', { className: 'aviso erro', role: 'alert', hidden: true });
+  let dar = null;
+  if (!turma.encerrada && ativas.length) {
+    const escolha = el('select', { 'aria-label': 'Conquista para dar' }, ativas.map(c => el('option', { value: c.id }, c.nome)));
+    dar = el('div', { className: 'acoes-biblioteca' }, escolha, el('button', { type: 'button', className: 'botao secundario pequeno', onclick: async () => {
+      try { await api.darConquista(turma.id, d.aluno.id, Number(escolha.value)); depois(); }
+      catch (erro) { aviso.textContent = erro.message; aviso.hidden = false; }
+    } }, 'Dar conquista'));
+  }
+  return secao(`Conquistas da turma (${d.conquistas_turma.length})`,
+    d.conquistas_turma.length ? el('div', { className: 'grade-conquistas-prof' }, d.conquistas_turma.map(c => cartaoConquista(c)))
+      : vazio('Este aluno ainda não ganhou conquistas suas.'),
+    dar || el('p', { className: 'campo-ajuda' }, ativas.length || turma.encerrada ? '' : 'Para dar uma conquista, ative alguma nesta turma (Visão da turma).'),
+    aviso);
+}
 
 /* Em cada publicação da turma: certas, tentativas, quantos "Verificar" em cada questão (proteção contra chute) e trancar. */
 function tabelaPublicacoes(d, depois) {
@@ -110,6 +130,7 @@ async function detalheDoAluno(turma, alunoId) {
     secao(`XP da turma: ${d.xp_turma.total} XP`, d.xp_turma.linhas.length
       ? el('ul', { className: 'lista-simples' }, d.xp_turma.linhas.map(l => el('li', {}, el('span', {}, l.motivo), el('strong', {}, `+${l.xp}`))))
       : vazio('Este aluno ainda não ganhou XP da turma.')),
+    await secaoConquistas(turma, d, () => irPara(`professor/turma/${turma.id}/alunos/${alunoId}`)),
     secao('Atividades da turma', tabelaPublicacoes(d, () => irPara(`professor/turma/${turma.id}/alunos/${alunoId}`))),
     secao(`Histórico de questões (${d.historico.length})`, tabelaHistorico(d.historico),
       el('p', { className: 'campo-ajuda' }, 'Tempo até acertar: da abertura do exercício até o envio certo. "Acertou no": em qual envio acertou.')));

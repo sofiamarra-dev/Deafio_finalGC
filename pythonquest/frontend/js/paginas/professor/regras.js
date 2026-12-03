@@ -17,6 +17,9 @@ const AJUDA = {
   dicas_tiram_xp: 'Se marcado, cada dica aberta tira 15% do XP da questão. Exemplo: acertou na 2ª vez com 1 dica = 75 em vez de 90.',
   aceita_atrasada: 'Se desmarcado, depois do prazo ninguém responde mais (o aluno passa a ver o gabarito). '
     + 'Se marcado, dá para responder depois do prazo, valendo menos.',
+  conquista_id: 'Conquista dada sozinha a quem completar todas as questões. Só aparecem as conquistas ativas nesta turma '
+    + '(ative na Visão da turma). Ela não dá bytes nem títulos.',
+  conquista_so_no_prazo: 'Se marcado, quem completar depois do prazo ganha o XP (reduzido), mas não a conquista.',
   atraso_pct: 'Quanto vale um acerto depois do prazo. Exemplo com 40%: uma questão que valeria 90 vale 36. '
     + '0% = pode fazer atrasado, só para treinar.'
 };
@@ -35,7 +38,7 @@ const caixa = valor => el('input', { type: 'checkbox', checked: !!valor });
 
 /* regras: os valores atuais (ou os padrões do servidor). temPrazo(): se há prazo escolhido.
    Devolve { elemento, valores(), atualizar() }. */
-export function controlesDeRegras(regras, { aoMudar = () => {}, temPrazo = () => false, travados = {} } = {}) {
+export function controlesDeRegras(regras, { aoMudar = () => {}, temPrazo = () => false, travados = {}, conquistas = [] } = {}) {
   const c = {
     tentativas: numero(regras.tentativas, { min: 1, max: 50, placeholder: 'sem limite' }),
     tentar_na_hora: caixa(regras.tentar_na_hora),
@@ -44,8 +47,19 @@ export function controlesDeRegras(regras, { aoMudar = () => {}, temPrazo = () =>
     reducao_erro_pct: numero(regras.reducao_erro_pct),
     dicas_tiram_xp: caixa(regras.dicas_tiram_xp),
     aceita_atrasada: caixa(regras.aceita_atrasada),
-    atraso_pct: numero(regras.atraso_pct)
+    atraso_pct: numero(regras.atraso_pct),
+    conquista_id: el('select', {}),
+    conquista_so_no_prazo: caixa(regras.conquista_so_no_prazo)
   };
+  function opcoesDeConquista(lista) {
+    const atual = c.conquista_id.value || (regras.conquista_id != null ? String(regras.conquista_id) : '');
+    c.conquista_id.replaceChildren(el('option', { value: '' }, 'Nenhuma'),
+      ...lista.map(x => el('option', { value: x.id, selected: String(x.id) === atual }, x.nome)));
+  }
+  opcoesDeConquista(conquistas);
+  const linhaConquista = campoComAjuda('Conquista da atividade', 'conquista_id', c.conquista_id);
+  const linhaSoNoPrazo = campoComAjuda('Conquista só para quem completar no prazo?', 'conquista_so_no_prazo',
+    el('label', { className: 'caixinha' }, c.conquista_so_no_prazo, ' Sim'));
   if (travados.bonus_pct) { c.bonus_pct.disabled = true; c.bonus_pct.title = travados.bonus_pct; }
   const linhaLimite = campoComAjuda('Limite de "Verificar" por questão', 'limite_verificar', c.limite_verificar);
   const linhaAceita = campoComAjuda('Aceita depois do prazo?', 'aceita_atrasada', el('label', { className: 'caixinha' }, c.aceita_atrasada, ' Sim'));
@@ -55,6 +69,7 @@ export function controlesDeRegras(regras, { aoMudar = () => {}, temPrazo = () =>
     linhaLimite.hidden = !c.tentar_na_hora.checked;
     linhaAceita.hidden = !temPrazo();          // sem prazo, os controles de atraso ficam escondidos
     linhaAtraso.hidden = !temPrazo() || !c.aceita_atrasada.checked;
+    linhaSoNoPrazo.hidden = !temPrazo() || !c.conquista_id.value; // aparece se tiver prazo e conquista
   }
   const elemento = el('div', { className: 'grade-regras' },
     campoComAjuda('Número de tentativas', 'tentativas', c.tentativas),
@@ -64,7 +79,7 @@ export function controlesDeRegras(regras, { aoMudar = () => {}, temPrazo = () =>
       travados.bonus_pct ? el('small', { className: 'campo-ajuda' }, travados.bonus_pct) : null),
     campoComAjuda('Redução por erro (%)', 'reducao_erro_pct', c.reducao_erro_pct),
     campoComAjuda('Dicas tiram XP?', 'dicas_tiram_xp', el('label', { className: 'caixinha' }, c.dicas_tiram_xp, ' Sim')),
-    linhaAceita, linhaAtraso);
+    linhaAceita, linhaAtraso, linhaConquista, linhaSoNoPrazo);
   elemento.addEventListener('input', () => { atualizar(); aoMudar(); });
   elemento.addEventListener('change', () => { atualizar(); aoMudar(); });
   atualizar();
@@ -74,10 +89,13 @@ export function controlesDeRegras(regras, { aoMudar = () => {}, temPrazo = () =>
     return {
       tentativas: inteiro(c.tentativas), tentar_na_hora: c.tentar_na_hora.checked, limite_verificar: inteiro(c.limite_verificar),
       bonus_pct: inteiro(c.bonus_pct) ?? 0, reducao_erro_pct: inteiro(c.reducao_erro_pct) ?? 0,
-      dicas_tiram_xp: c.dicas_tiram_xp.checked, aceita_atrasada: c.aceita_atrasada.checked, atraso_pct: inteiro(c.atraso_pct) ?? 0
+      dicas_tiram_xp: c.dicas_tiram_xp.checked, aceita_atrasada: c.aceita_atrasada.checked, atraso_pct: inteiro(c.atraso_pct) ?? 0,
+      conquista_id: c.conquista_id.value ? Number(c.conquista_id.value) : null,
+      conquista_so_no_prazo: !!c.conquista_id.value && temPrazo() && c.conquista_so_no_prazo.checked
     };
   }
-  return { elemento, valores, atualizar };
+  const trocarConquistas = lista => { opcoesDeConquista(lista); atualizar(); };
+  return { elemento, valores, atualizar, trocarConquistas };
 }
 
 /* "Como funciona o XP desta atividade": as linhas vêm prontas do servidor. */

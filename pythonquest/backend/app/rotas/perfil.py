@@ -15,6 +15,7 @@ from app.servicos.jogador import resumo_jogador
 from app.servicos.painel import evolucao_do_aluno, revisao_do_aluno
 from app.servicos.progressao import estagio_do_ovo
 from app.servicos.turmas import turma_do_aluno
+from app.servicos.conquistas_professor import do_aluno as conquistas_do_professor
 from app.servicos.ranking import CORES, conquistas, estatisticas, nome_exibido, ranking
 
 rotas = APIRouter(prefix="/api", tags=["perfil"])
@@ -43,6 +44,8 @@ def _perfil(sessao: Session, usuario: Usuario, proprio: bool) -> dict:
         "conquistas": conquistas(sessao, usuario.id), "proprio": proprio,
         "criatura": criatura_do_aluno(sessao, usuario),
         "visual": visual(usuario),  # título e moldura comprados na loja
+        # conquistas do professor: parte própria, fora do "x de 7"; os colegas só veem as até 3 escolhidas
+        "conquistas_turma": conquistas_do_professor(sessao, usuario.id, so_destaque=not proprio),
     }
     if proprio:
         turma = turma_do_aluno(sessao, usuario.id)

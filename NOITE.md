@@ -350,3 +350,58 @@ Testes: 160 passando.
    no editor, o XP da questão já paga fica bloqueado.
 
 Testes: 187 passando.
+
+## Fase 8: Conquistas do professor
+
+> **⚠ O VISUAL DAS CONQUISTAS PRECISA DA SUA APROVAÇÃO** (seção 11.4). Fotos de como ficou:
+> aba Conquistas, Visão da turma (ativas), perfil do aluno ("Conquistas da turma") e o aviso "Você ganhou a conquista".
+> A imagem aparece em 64×64 (48 no aviso, 32 na lista da turma), com `image-rendering: pixelated` e borda;
+> sem imagem, aparece o troféu dourado do sistema de ícones. Tudo isso está em `css/conta.css` ("Fase 8") e
+> `componentes/conquista-professor.js`.
+
+**O que foi feito**
+- Aba **Conquistas** (biblioteca do professor, vale para todas as turmas): criar, editar (muda para quem já tem),
+  excluir (vira **arquivada** se alguém ganhou; apaga de verdade se ninguém ganhou), "Ver arquivadas" e Restaurar.
+- **Imagem**: PNG, JPG, GIF ou WebP, até 256 KB, conferida pelos primeiros bytes do arquivo (não pela extensão).
+  SVG é recusado. O servidor guarda com nome gerado por ele e serve com o tipo certo, `nosniff` e CSP fechada.
+- **Visão da turma**: "Conquistas ativas nesta turma" (caixinhas). Desativar não tira de quem ganhou; se alguma
+  atividade da turma dá aquela conquista, o servidor avisa e pede confirmação.
+- **Ao publicar**: "Conquista da atividade" (só as ativas na turma) e "Só para quem completar no prazo?"
+  (aparece se tiver prazo e conquista). O descritivo do aluno ganha a linha da conquista.
+- **Automática**: quem completa todas as questões ganha (uma vez só). "Só no prazo": quem completa atrasado ganha o
+  XP reduzido e vê a frase de que a conquista era só no prazo.
+- **Manual**: aba Alunos → o aluno → "Dar conquista" (só ativas na turma, só aluno da turma).
+- **Perfil do aluno**: parte própria "Conquistas da turma", fora do "x de 7". O aluno marca até 3 para mostrar;
+  os colegas veem só essas.
+- Criar turma aceita `copiar_conquistas_de` ("usar as mesmas conquistas da turma X") na API.
+  **Faltou** colocar essa opção na tela da aba Turmas (ver abaixo).
+- "Excluir de vez" de uma publicação apaga as conquistas dadas automaticamente por ela e mostra na prévia
+  ("1 aluno perde a conquista X").
+
+**Decisões [TÉCNICO]**
+- Tabelas `conquistas_professor`, `conquistas_na_turma`, `conquistas_dadas` (migração `e5f6a7b8c9d0`).
+  `conquistas_dadas` tem chave única (conquista, aluno) e guarda `publicacao_id` quando foi automática.
+- A imagem fica no banco (como o PDF das atividades), servida por `/api/conquistas/{id}/imagem`.
+  Qualquer aluno logado pode ver a imagem (ela aparece no perfil dos colegas); professores, só as suas.
+- Quem viu o gabarito não ganha a conquista automática daquela atividade (igual ao XP).
+- O teste prometido no NOITE da fase 7 ("um teste compara as duas regras") faltava: entrou neste commit
+  (`test_a_regra_da_trilha_e_a_das_atividades_sao_a_mesma`).
+
+**DÚVIDA PARA A PESSOA**
+- Insígnia por turma ou global: segui o documento (biblioteca do professor, ativa por turma).
+- Os ícones são enviados pelo professor (não há lista fixa de pixel art). Se quiser uma lista fixa, dá para somar depois.
+- Aluno que **saiu** da turma continua com a conquista (nada é tirado).
+
+**O que ficou faltando**
+- A opção "usar as mesmas conquistas da turma X" na tela de criar turma (a API já aceita).
+
+**Como testar no navegador**
+1. Rode `rodar/windows.bat` de novo (migração nova).
+2. Professor → **Conquistas** → crie uma com imagem (um PNG pequeno de pixel art) e outra sem imagem.
+3. **Visão da turma** → marque a conquista em "Conquistas ativas nesta turma".
+4. Abra uma atividade pronta → "Publicar numa turma" → escolha a conquista → publique.
+5. Aluno → responda tudo certo → "Você ganhou a conquista…". **Perfil** → "Conquistas da turma" → marque para mostrar.
+6. Professor → Alunos → o aluno → "Dar conquista" com a outra.
+7. Tente criar uma conquista com um `.svg` ou com um `.txt` renomeado para `.png`: é recusado.
+
+Testes: 202 passando.

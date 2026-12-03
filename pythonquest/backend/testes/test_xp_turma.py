@@ -290,3 +290,12 @@ def test_professor_ve_o_extrato_do_aluno(fabrica):
     _v(ana, pub, ids, resp, "A")
     dados = prof.get(f"/api/professor/turmas/1/alunos/{ana.id}").json()
     assert dados["xp_turma"]["total"] == 150 and dados["xp_turma"]["linhas"][0]["motivo"] == "A (Lista 1)"
+
+
+def test_a_regra_da_trilha_e_a_das_atividades_sao_a_mesma():
+    """A trilha calcula em float (como sempre); as atividades, em porcentagem inteira. O fator tem de ser o mesmo."""
+    from app.servicos.jogador import BONUS_PRIMEIRA, DESCONTO_DICA, DESCONTO_ERRO, MINIMO, fator_de_xp_pct
+    for erros in range(12):
+        for dicas in range(6):
+            float_da_trilha = max(1 + (BONUS_PRIMEIRA if erros == 0 else 0) - DESCONTO_ERRO * erros - DESCONTO_DICA * dicas, MINIMO)
+            assert abs(fator_de_xp_pct(erros, dicas) / 100 - float_da_trilha) < 1e-9, (erros, dicas)

@@ -144,8 +144,9 @@ def tela_do_aluno(sessao: Session, pub: Publicacao, aluno: Usuario) -> dict:
 
 
 def _como_funciona(sessao: Session, pub: Publicacao) -> list[str]:
-    from app.servicos import xp_turma
-    return xp_turma.descritivo(pub.regras, pub.fecha_em, publicacoes.valores_base(sessao, pub))
+    from app.servicos import conquistas_professor, xp_turma
+    return xp_turma.descritivo(pub.regras, pub.fecha_em, publicacoes.valores_base(sessao, pub),
+                               conquistas_professor.nome_ligada(sessao, pub.regras))
 
 
 def _xp_ganho(sessao: Session, pub: Publicacao, aluno_id: int) -> dict:

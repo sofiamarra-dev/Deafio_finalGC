@@ -223,3 +223,18 @@
 .extrato-xp summary{cursor:pointer;font-weight:700}
 .extrato-xp ul{margin:8px 0;padding-left:18px}
 .ranking-partes{display:block;font-size:11px;color:var(--texto-2)}
+
+/* Fase 8: conquistas do professor (visual a aprovar pela pessoa) */
+.conquista-prof-imagem{display:inline-grid;place-items:center;flex:none;image-rendering:pixelated;border:2px solid var(--borda);border-radius:10px;background:var(--superficie-2);object-fit:contain}
+.conquista-prof-padrao{color:var(--aviso)}
+.conquista-prof{display:flex;gap:12px;align-items:center;padding:10px;border:2px solid var(--borda);border-radius:12px}
+.conquista-prof-texto p{margin:2px 0 0;font-size:14px;color:var(--texto-2)}
+.grade-conquistas-prof{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;list-style:none;padding:0;margin:8px 0}
+.conquista-prof.arquivada{opacity:.6}
+.conquista-prof .acoes-conquista{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.form-conquista{display:grid;gap:10px;max-width:520px}
+.form-conquista input[type=text],.form-conquista textarea{font:inherit;font-size:16px;color:var(--texto);background:var(--superficie-2);border:2px solid var(--borda);border-radius:12px;padding:10px;width:100%}
+.ganhou-conquista{display:flex;gap:10px;align-items:center;font-weight:700;color:var(--aviso)}
+.conquista-destaque label{display:flex;gap:6px;align-items:center;font-size:13px;margin-top:4px}
+.conquista-turma-linha{display:flex;align-items:center;gap:10px;cursor:pointer}
+.lista-conquistas-turma li{align-items:center}

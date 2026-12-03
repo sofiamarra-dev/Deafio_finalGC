@@ -14,6 +14,7 @@ import { criarMontar } from '../exercicios/montar.js';
 import { criarEditor } from '../exercicios/editor.js';
 import { confirmar } from './professor/comum.js';
 import { caixaDescritivo } from './professor/regras.js';
+import { imagemConquista } from '../componentes/conquista-professor.js';
 
 const FRASES_404 = [
   'O que você está fazendo aqui, espertinho?',
@@ -92,6 +93,8 @@ function retornoDoVerificar(r) {
     r.xp_turma ? el('p', { className: 'ganho-xp' }, `+${r.xp_turma} XP da turma${r.xp_atrasado ? ' (depois do prazo)' : ''}`) : null,
     r.bonus_xp ? el('p', { className: 'ganho-xp' }, `+${r.bonus_xp} XP de bônus por acertar todas!`) : null,
     r.xp_aviso ? el('p', {}, r.xp_aviso) : null,
+    r.conquista ? el('div', { className: 'ganhou-conquista' }, imagemConquista(r.conquista, 48), `Você ganhou a conquista "${r.conquista.nome}"!`) : null,
+    r.conquista_perdida ? el('p', {}, r.conquista_perdida) : null,
     r.explicacao ? el('p', {}, r.explicacao) : null,
     restantes ? el('p', { className: 'jogador-legenda' }, restantes) : null,
     ...falhou.map(c => el('p', { className: 'jogador-legenda' }, c.visivel === false
