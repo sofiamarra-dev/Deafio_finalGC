@@ -1,0 +1,240 @@
+/* Entrar e criar conta. */
+.conta{display:grid;grid-template-columns:auto minmax(0,440px);gap:48px;align-items:center;justify-content:center;padding-block:24px}
+/* Telas de conta com a cena em pixel art de fundo (componentes/cena-login.js) */
+.com-cena{position:relative;isolation:isolate}
+.cena-login{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:#121530}
+.cena-login-tela{display:block;image-rendering:pixelated}
+.cena-login-ovo{position:absolute}
+.cena-login-ovo svg{display:block;width:100%;height:auto}
+.com-cena .conta{grid-template-columns:minmax(0,440px)}
+.com-cena .conta-cartao{box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.com-cena .topo{text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.com-cena .rodape{border-top:0;background:rgba(12,16,14,.72);border-radius:12px 12px 0 0;padding-inline:16px}
+.conta-cartao{padding:28px}
+.conta-cartao h1{font-family:var(--fonte-titulo);font-weight:500;font-size:32px;margin:0}
+.conta-sub{color:var(--texto-2);margin:4px 0 20px}
+.form-conta{display:flex;flex-direction:column;gap:16px}
+.conta-rodape{margin:20px 0 0;text-align:center;color:var(--texto-2);font-size:14px}
+.professor-aviso{max-width:560px;margin:24px auto}
+.professor-aviso h1{font-family:var(--fonte-titulo);font-weight:500;margin-top:0}
+.turmas{list-style:none;padding:0;margin:16px 0;display:flex;flex-direction:column;gap:8px}
+.turmas li{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;background:var(--superficie-2);border-radius:10px}
+.turmas code{font-size:18px;color:var(--verde-claro);letter-spacing:2px}
+@media (max-width:760px){.conta{grid-template-columns:1fr;gap:16px}}
+
+/* Seletor "Sou aluno / Sou professor" */
+.seletor-papel{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.opcao-papel{font:700 14px var(--fonte-texto);letter-spacing:.6px;text-transform:uppercase;color:var(--texto-2);cursor:pointer;
+  background:var(--superficie-2);border:2px solid var(--borda);border-radius:12px;padding:12px;box-shadow:0 4px 0 var(--cinza-botao-lado);
+  transition:transform .07s,box-shadow .07s}
+.opcao-papel:active{transform:translateY(4px);box-shadow:none}
+.opcao-papel[aria-checked="true"]{color:var(--verde-claro);border-color:var(--verde);background:var(--verde-fundo);box-shadow:0 4px 0 var(--verde-escuro)}
+
+/* Área do professor */
+.professor-aviso h2{font-size:18px;margin:24px 0 8px}
+.turmas li{align-items:center;flex-wrap:wrap}
+.turma-info{font-size:13px;color:var(--texto-2)}
+.turma-codigo{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.turma-nova{animation:subir .25s ease}
+.turma-vazio{color:var(--texto-2)}
+.form-turma{display:flex;gap:12px;align-items:flex-end;margin:16px 0}
+.form-turma .campo{flex:1}
+.form-turma input{font:inherit;font-size:16px;color:var(--texto);background:var(--superficie-2);border:2px solid var(--borda);border-radius:12px;padding:12px 14px;min-height:48px}
+.form-turma input:focus{border-color:var(--verde);outline:none}
+@media (max-width:560px){.form-turma{flex-direction:column;align-items:stretch}}
+.turma-ovo svg{width:40px;height:auto;display:block}
+.turma-dados{flex:1;min-width:160px}
+
+/* Área do professor: cabeçalho, números, passos e duas colunas (turmas | atividades extras) */
+.prof{display:flex;flex-direction:column;gap:20px}
+.prof-topo{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.prof-topo p{margin:0}
+.numeros-perfil.prof-numeros{grid-template-columns:repeat(3,1fr)}
+.prof-passos{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.prof-passos li{display:flex;gap:12px;align-items:flex-start;padding:14px;border:2px dashed var(--borda);border-radius:14px}
+.prof-passos p{margin:4px 0 0;font-size:14px;color:var(--texto-2)}
+.prof-passo-num{flex:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;
+  background:var(--verde-fundo);color:var(--verde-claro);font:700 15px var(--fonte-codigo)}
+.prof-colunas{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:24px;align-items:start}
+.prof-titulo-secao{font-size:18px;margin:0 0 12px}
+.prof-colunas .extras-professor{margin-top:0}
+.prof-colunas .extras-professor h2{margin-top:0}
+.turmas-grade{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.turma-cartao{display:flex;flex-direction:column;gap:14px;padding:18px}
+.turma-cartao h3{margin:0;font-size:17px}
+.turma-cartao p{margin:0}
+.turma-cabeca{display:flex;gap:14px;align-items:center}
+.turma-cabeca .turma-ovo svg{width:48px}
+.turma-cabeca strong{font-size:17px}
+.turma-convite{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;
+  background:var(--superficie-2);border:2px dashed var(--borda);border-radius:12px}
+.turma-convite small{display:block;font-size:12px;color:var(--texto-2)}
+.turma-convite code{font:700 22px var(--fonte-codigo);letter-spacing:3px;color:var(--verde-claro)}
+.turma-cartao .botao.largo{margin-top:auto;text-align:center}
+.turma-nova-cartao{background:transparent;border-style:dashed;box-shadow:none}
+.turma-nova-cartao .form-turma{flex-direction:column;align-items:stretch;margin:0}
+@media (max-width:900px){.prof-colunas{grid-template-columns:minmax(0,1fr)}}
+.form-extras select,.form-extras input[type=file]{min-width:0;max-width:100%}
+@media (max-width:760px){.prof-passos{grid-template-columns:1fr}}
+
+/* Painel da turma: cada parte num cartão */
+.painel-turma{gap:16px}
+.painel-turma .numeros-perfil{margin-top:0}
+.secao-painel h2{margin-top:0}
+.secao-painel .grafico,.secao-painel .tabela-rolagem{border:0;padding:0;background:transparent}
+.secao-painel .campo-ajuda{margin-top:10px}
+.painel-duas-colunas .secao-painel{height:100%}
+.painel-atencao{border-color:var(--aviso)}
+@media (max-width:760px){.painel-duas-colunas{gap:16px}}
+
+/* Esqueci minha senha */
+.link-esqueci{align-self:flex-end;margin-top:-8px;font-size:14px}
+
+/* Campo de senha: botão "Mostrar" dentro da caixa e aviso de Caps Lock */
+.senha-caixa{position:relative;display:flex}
+.senha-caixa input{flex:1;min-width:0;padding-right:96px}
+.senha-mostrar{position:absolute;right:6px;top:50%;transform:translateY(-50%);font:700 13px var(--fonte-texto);color:var(--verde-claro);
+  background:transparent;border:0;border-radius:8px;padding:8px 10px;cursor:pointer}
+.senha-mostrar:hover{background:var(--verde-fundo)}
+.senha-mostrar:focus-visible{outline:2px solid var(--verde);outline-offset:1px}
+.campo .aviso-caps{color:var(--aviso);font-weight:600}
+
+/* Contas de teste (só em desenvolvimento) */
+.contas-teste{margin-bottom:20px;padding:12px 14px;border:2px dashed var(--borda);border-radius:12px;display:flex;flex-direction:column;gap:10px}
+.contas-teste p{margin:0}
+.contas-teste-titulo{font-weight:700;font-size:14px}
+.contas-teste-titulo small{font-weight:400;color:var(--texto-2)}
+.contas-teste-botoes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.contas-teste-dados{font-size:13px;color:var(--texto-2);overflow-wrap:anywhere}
+@media (max-width:420px){.contas-teste-botoes{grid-template-columns:1fr}}
+.link-enviado{display:flex;flex-direction:column;gap:10px}
+.link-enviado p{margin:0}
+
+/* Painel do professor com abas na lateral e seletor de turma no topo */
+.prof-painel{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;align-items:start}
+.prof-abas{position:sticky;top:16px;display:flex;flex-direction:column;gap:6px}
+.prof-abas .menu-item svg{width:24px;height:24px}
+.prof-area{display:flex;flex-direction:column;gap:20px;min-width:0}
+.prof-topo-acoes{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.prof-seletor{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--texto-2)}
+.prof-seletor select,.prof-area select{font:inherit;font-size:15px;color:var(--texto);background:var(--superficie-2);border:2px solid var(--borda);border-radius:12px;padding:8px 12px;min-height:44px;max-width:260px}
+.prof-seletor select:focus{border-color:var(--verde);outline:none}
+.prof-convite{max-width:420px}
+.prof-area > .vazio{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+@media (max-width:860px){
+  .prof-painel{grid-template-columns:1fr;gap:16px}
+  .prof-abas{position:static;flex-direction:row;overflow-x:auto;gap:4px;padding-bottom:4px}
+  .prof-abas .menu-item{flex:none;padding:8px 10px;font-size:13px}
+}
+.turma-encerrada{opacity:.75}
+.selo-encerrada{margin-left:8px;padding:2px 8px;border-radius:999px;border:1px solid var(--borda);font:600 11px var(--fonte-texto);color:var(--texto-2);text-transform:uppercase;vertical-align:middle}
+.ranking-prof a,.painel-atencao a,.tabela-alunos a{color:inherit}
+.titulo-aluno{font-family:var(--fonte-titulo);font-weight:500;font-size:24px;margin:0}
+.tabela-historico td small{display:block}
+
+/* Biblioteca e editor de atividades */
+.selo-estado{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;border:1px solid var(--borda);font:600 11px var(--fonte-texto);text-transform:uppercase;color:var(--texto-2);vertical-align:middle}
+.selo-estado[data-estado="pronta"]{border-color:var(--verde);color:var(--verde-claro);background:var(--verde-fundo)}
+.selo-estado[data-estado="rascunho"]{border-color:var(--aviso);color:var(--aviso)}
+.acoes-biblioteca{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.pagina-edicao{display:flex;flex-direction:column;gap:16px}
+.acoes-editor{position:sticky;top:0;z-index:3;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;background:var(--fundo);border:2px solid var(--borda);border-radius:12px}
+.acoes-editor-esquerda,.acoes-editor-direita{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.acoes-editor .selo-estado{margin-left:0}
+.situacao-salvar{font-size:13px}
+.editor-atividade{display:flex;flex-direction:column;gap:16px}
+.cabecalho-editor,.item-editor{display:flex;flex-direction:column;gap:12px;padding:16px}
+.editor-duas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+@media (max-width:700px){.editor-duas{grid-template-columns:1fr}}
+.total-editor{margin:0}
+.itens-editor{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:16px}
+.item-editor-topo{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.item-editor-acoes{display:flex;gap:6px}
+.editor-atividade .campo{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.editor-atividade input:not([type=checkbox]):not([type=radio]),.editor-atividade textarea,.editor-atividade select{font:inherit;font-size:15px;color:var(--texto);background:var(--superficie-2);border:2px solid var(--borda);border-radius:10px;padding:8px 10px;min-width:0}
+.editor-atividade input:focus,.editor-atividade textarea:focus,.editor-atividade select:focus{border-color:var(--verde);outline:none}
+.editor-atividade input::placeholder{color:var(--texto-2);opacity:.8}
+.editor-atividade textarea{resize:vertical}
+.entrada-codigo{font-family:var(--fonte-codigo)!important;font-size:14px!important;tab-size:4}
+.lista-editor{display:flex;flex-direction:column;gap:8px;border:0;padding:0;margin:0}
+.lista-editor legend{font-size:14px;margin-bottom:6px;padding:0}
+.linha-editor{display:flex;gap:8px}
+.linha-editor input{flex:1}
+.lista-editor > .botao{align-self:flex-start}
+.alternativa-editor{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:center}
+@media (max-width:700px){.alternativa-editor{grid-template-columns:auto minmax(0,1fr) auto}.alternativa-editor input:nth-of-type(3){grid-column:2}}
+.marcar-certa{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--texto-2);white-space:nowrap}
+.caso-editor{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto;gap:8px;align-items:end;padding:10px;border:1px dashed var(--borda);border-radius:10px}
+@media (max-width:700px){.caso-editor{grid-template-columns:1fr 1fr}}
+.campo-xp input{max-width:180px}
+.adicionar-item{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.problemas-editor{padding:12px 14px;border:2px solid var(--aviso);border-radius:12px;background:rgba(242,180,67,.08);font-size:14px}
+.problemas-editor ul{margin:6px 0 0;padding-left:20px}
+.problemas-editor:has(.tudo-certo){border-color:var(--verde);background:var(--verde-fundo)}
+.tudo-certo{color:var(--verde-claro)}
+
+/* Fase 5: publicações */
+.selo-estado[data-estado="no_ar"]{border-color:var(--verde);color:var(--verde-claro);background:var(--verde-fundo)}
+.selo-estado[data-estado="agendada"]{border-color:var(--aviso);color:var(--aviso)}
+.selo-estado[data-estado="encerrada"],.selo-estado[data-estado="arquivada"]{color:var(--texto-2)}
+.form-publicar{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end;margin:12px 0}
+.form-publicar input,.form-publicar select{font:inherit;font-size:16px;color:var(--texto);background:var(--superficie-2);border:2px solid var(--borda);border-radius:12px;padding:10px;min-width:0}
+.filtro-publicacoes select{font:inherit;color:var(--texto);background:var(--superficie-2);border:2px solid var(--borda);border-radius:12px;padding:6px 10px;margin-left:8px}
+.area-perigo{border-color:var(--erro);margin-top:24px}
+.area-perigo h2{color:var(--erro)}
+.area-perigo input{font:inherit;font-size:16px;color:var(--texto);background:var(--superficie-2);border:2px solid var(--erro);border-radius:12px;padding:10px;width:100%;max-width:420px;display:block;margin:6px 0 10px}
+.selo-nova{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--aviso);color:#1b1300;font:700 11px var(--fonte-texto);text-transform:uppercase;vertical-align:middle}
+.selo-certa{display:inline-flex;align-items:center;gap:4px;margin-left:10px;color:var(--verde-claro);text-transform:none}
+.extra-404{text-align:center;padding:40px 20px;display:grid;justify-items:center;gap:14px}
+.extra-404 h1{font-size:22px;max-width:520px}
+.pagina-extras .extra-atividade{margin-top:16px}
+.extra-resumo{margin-top:16px;border-color:var(--verde)}
+.extra-resumo ul{margin:8px 0 12px;padding-left:18px}
+.extra-gabarito{margin-top:12px;padding:10px 12px;border-left:4px solid var(--verde);background:var(--superficie-2);border-radius:8px}
+.extra-certa{border-color:var(--verde)}
+.extra-rodape{margin-top:16px}
+.tabela-respostas{width:100%;border-collapse:collapse;font-size:14px}
+.tabela-respostas th,.tabela-respostas td{padding:6px 8px;border-bottom:1px solid var(--borda);text-align:left;vertical-align:middle}
+.tabela-respostas td.num{text-align:center}
+.tabela-respostas .certa{color:var(--verde-claro);font-weight:700}
+.chip-verificar{display:inline-block;margin:2px 4px 2px 0;padding:1px 6px;border:1px solid var(--borda);border-radius:6px;font-size:12px}
+.chip-verificar.certa{border-color:var(--verde);color:var(--verde-claro)}
+
+/* Fase 7: XP da turma */
+.grade-regras{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:8px 0 12px}
+.campo-regra input[type=number]{font:inherit;font-size:16px;color:var(--texto);background:var(--superficie-2);border:2px solid var(--borda);border-radius:12px;padding:8px 10px;width:100%;min-width:0}
+.rotulo-regra{display:flex;align-items:center;gap:6px;font-weight:600;font-size:14px}
+.botao-ajuda{width:22px;height:22px;border-radius:50%;border:2px solid var(--borda);background:var(--superficie-2);color:var(--texto);font:700 12px var(--fonte-texto);cursor:pointer;padding:0;line-height:1}
+.botao-ajuda[aria-expanded="true"]{border-color:var(--verde);color:var(--verde-claro)}
+.ajuda-regra{margin:4px 0 0}
+.caixinha{display:inline-flex;align-items:center;gap:6px;padding:8px 0}
+.publicar-colunas{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:900px){.publicar-colunas{grid-template-columns:1fr}}
+.previa-aluno{position:sticky;top:12px}
+.rotulo-previa{font:700 12px var(--fonte-texto);text-transform:uppercase;color:var(--texto-2);margin:0 0 6px}
+.descritivo-xp{padding:12px 14px;border:2px solid var(--borda);border-radius:12px;background:var(--superficie-2)}
+.descritivo-xp ul{margin:6px 0 0;padding-left:18px;display:grid;gap:4px}
+.descritivo-dobra{margin:12px 0}
+.descritivo-dobra summary{cursor:pointer;font-weight:700}
+.descritivo-dobra .descritivo-xp{margin-top:8px}
+.total-publicacao{margin:8px 0}
+.ganho-xp{color:var(--verde-claro);font-weight:700}
+.extrato-xp{margin:8px 0 16px;padding:10px 14px;border:2px solid var(--borda);border-radius:12px}
+.extrato-xp summary{cursor:pointer;font-weight:700}
+.extrato-xp ul{margin:8px 0;padding-left:18px}
+.ranking-partes{display:block;font-size:11px;color:var(--texto-2)}
+
+/* Fase 8: conquistas do professor (visual a aprovar pela pessoa) */
+.conquista-prof-imagem{display:inline-grid;place-items:center;flex:none;image-rendering:pixelated;border:2px solid var(--borda);border-radius:10px;background:var(--superficie-2);object-fit:contain}
+.conquista-prof-padrao{color:var(--aviso)}
+.conquista-prof{display:flex;gap:12px;align-items:center;padding:10px;border:2px solid var(--borda);border-radius:12px}
+.conquista-prof-texto p{margin:2px 0 0;font-size:14px;color:var(--texto-2)}
+.grade-conquistas-prof{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;list-style:none;padding:0;margin:8px 0}
+.conquista-prof.arquivada{opacity:.6}
+.conquista-prof .acoes-conquista{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.form-conquista{display:grid;gap:10px;max-width:520px}
+.form-conquista input[type=text],.form-conquista textarea{font:inherit;font-size:16px;color:var(--texto);background:var(--superficie-2);border:2px solid var(--borda);border-radius:12px;padding:10px;width:100%}
+.ganhou-conquista{display:flex;gap:10px;align-items:center;font-weight:700;color:var(--aviso)}
+.conquista-destaque label{display:flex;gap:6px;align-items:center;font-size:13px;margin-top:4px}
+.conquista-turma-linha{display:flex;align-items:center;gap:10px;cursor:pointer}
+.lista-conquistas-turma li{align-items:center}

@@ -1,0 +1,102 @@
+"""Cria o app: rotas da API em /api e os arquivos do frontend no resto."""
+import logging
+import re
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from sqlalchemy.exc import OperationalError
+
+from app.config import obter_configuracao
+from app.diagnostico import conferir_banco
+import app.servicos.xp_turma  # noqa: F401  (liga o XP da turma nos ganchos das tentativas)
+import app.servicos.conquistas_professor  # noqa: F401  (liga as conquistas automáticas)
+from app.rotas import arena, atividades, conquistas, batalha, contas, exercicios, loja, perfil, professor, publicacoes, saude, trilha
+
+log = logging.getLogger("uvicorn.error")
+
+# Aumente VERSAO_CACHE se um dia precisar mandar todos os navegadores apagarem o cache deste site de novo.
+COOKIE_CACHE = "pq_cache"
+VERSAO_CACHE = "1"
+
+
+class FrontendSempreAtual(StaticFiles):
+    """Arquivos do frontend com "no-cache": o navegador pode guardar, mas confere com o servidor (pelo ETag)
+    antes de usar. Sem isso ele reaproveita JS e CSS antigos e a página não mostra as mudanças."""
+
+    async def get_response(self, path, scope):
+        resposta = await super().get_response(path, scope)
+        resposta.headers["Cache-Control"] = "no-cache"
+        return resposta
+
+
+def versao_do_frontend(pasta: Path) -> str:
+    """Muda sempre que algum JS ou CSS muda (é a data de modificação mais recente deles)."""
+    ultima = max((a.stat().st_mtime_ns for sub in ("js", "css") for a in (pasta / sub).rglob("*") if a.is_file()), default=0)
+    return format(ultima // 1_000_000, "x")
+
+
+def pagina_com_versao(pasta: Path) -> str:
+    """O index.html com o app e os CSS carregados por /v/<versão>/... Como o endereço muda a cada edição,
+    o navegador sempre baixa a versão nova, mesmo que tenha cópias antigas guardadas.
+    Os outros módulos JS vêm junto, porque são importados com caminho relativo ao app.js."""
+    v = versao_do_frontend(pasta)
+    html = (pasta / "index.html").read_text(encoding="utf-8")
+    html = html.replace('src="js/app.js"', f'src="v/{v}/js/app.js"')
+    return re.sub(r'href="(css/[^"]+)"', lambda m: f'href="v/{v}/{m.group(1)}"', html)
+
+
+@asynccontextmanager
+async def ciclo_de_vida(_app: FastAPI):
+    for aviso in conferir_banco():
+        log.warning("\n\n  >>> %s\n", aviso)
+    yield
+
+
+def criar_app() -> FastAPI:
+    app = FastAPI(title="PythonQuest", docs_url="/api/docs", openapi_url="/api/openapi.json", lifespan=ciclo_de_vida)
+    for modulo in (saude, contas, trilha, exercicios, conquistas, perfil, loja, batalha, arena, professor, atividades, publicacoes):
+        app.include_router(modulo.rotas)
+
+    @app.middleware("http")
+    async def limpar_cache_antigo(request: Request, chamar_proximo):
+        """Uma vez por navegador, manda apagar o cache deste site (Clear-Site-Data). Navegadores que guardaram
+        páginas antes do no-cache e das URLs com versão continuariam mostrando a versão velha; a página velha
+        ainda chama a API (que nunca fica em cache), então é por ela que o aviso chega."""
+        resposta = await chamar_proximo(request)
+        if request.url.path.startswith("/api/") and request.cookies.get(COOKIE_CACHE) != VERSAO_CACHE:
+            resposta.headers["Clear-Site-Data"] = '"cache"'
+            resposta.set_cookie(COOKIE_CACHE, VERSAO_CACHE, max_age=10 * 365 * 86400, samesite="lax", path="/")
+        return resposta
+
+    @app.exception_handler(OperationalError)
+    async def banco_nao_preparado(_request: Request, erro: OperationalError):
+        log.error("Erro no banco: %s", erro.orig)
+        detalhe = "O banco de dados não está preparado. No terminal do servidor, rode: python -m alembic upgrade head"
+        if "no such table" not in str(erro.orig) and "does not exist" not in str(erro.orig):
+            detalhe = "Erro no banco de dados. Veja o terminal onde o servidor está rodando."
+        return JSONResponse(status_code=503, content={"detail": detalhe})
+
+    @app.get("/", include_in_schema=False)
+    @app.get("/index.html", include_in_schema=False)
+    def pagina_inicial() -> HTMLResponse:
+        return HTMLResponse(pagina_com_versao(obter_configuracao().pasta_frontend), headers={"Cache-Control": "no-cache"})
+
+    @app.get("/v/{versao}/{caminho:path}", include_in_schema=False)
+    def arquivo_com_versao(versao: str, caminho: str) -> FileResponse:
+        """Arquivo do frontend num endereço com versão: pode ficar guardado no navegador "para sempre",
+        porque qualquer mudança gera outro endereço."""
+        pasta = obter_configuracao().pasta_frontend.resolve()
+        alvo = (pasta / caminho).resolve()
+        if not alvo.is_relative_to(pasta) or not alvo.is_file():
+            raise HTTPException(404, "Arquivo não encontrado.")
+        return FileResponse(alvo, headers={"Cache-Control": "public, max-age=31536000, immutable"})
+
+    # O frontend vem por último para não esconder as rotas da API.
+    app.mount("/", FrontendSempreAtual(directory=obter_configuracao().pasta_frontend, html=True), name="frontend")
+    return app
+
+
+app = criar_app()

@@ -1,0 +1,122 @@
+/* Peças reutilizáveis: botões 2D, cartões, modal, barras, avisos. */
+
+/* Botão 2D: a "lateral" é uma sombra chapada; ao clicar, ele afunda. */
+.botao{
+  --cor:var(--verde);--lado:var(--verde-escuro);--tinta:#fff;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  font:700 15px/1 var(--fonte-texto);letter-spacing:.8px;text-transform:uppercase;text-decoration:none;
+  color:var(--tinta);background:var(--cor);border:0;border-radius:12px;padding:14px 22px;min-height:48px;
+  box-shadow:0 4px 0 var(--lado);cursor:pointer;transition:transform .07s ease,box-shadow .07s ease,filter .15s;
+  user-select:none;-webkit-tap-highlight-color:transparent;
+}
+.botao:hover{filter:brightness(1.08)}
+.botao:active,.botao.afundado{transform:translateY(4px);box-shadow:0 0 0 var(--lado)}
+.botao:disabled{--cor:var(--cinza-botao);--lado:var(--cinza-botao-lado);--tinta:var(--texto-2);cursor:not-allowed;filter:none}
+.botao:disabled:active{transform:none;box-shadow:0 4px 0 var(--lado)}
+.botao.secundario{--cor:var(--superficie);--lado:var(--borda);--tinta:var(--texto);border:2px solid var(--borda)}
+.botao.contorno-verde{--cor:transparent;--lado:var(--verde-escuro);--tinta:var(--verde-claro);border:2px solid var(--verde)}
+.botao.perigo{--cor:var(--erro);--lado:#b3462b}
+.botao.largo{width:100%}
+.botao.pequeno{padding:10px 14px;min-height:40px;font-size:13px}
+
+.cartao{background:var(--superficie);border:2px solid var(--borda);border-radius:16px;box-shadow:var(--sombra-2d);padding:20px}
+.cartao h2{font-size:18px;margin:0 0 12px}
+
+.barra{height:16px;background:var(--superficie-2);border-radius:999px;overflow:hidden;border:2px solid var(--borda)}
+.barra > i{display:block;height:100%;background:var(--verde);border-radius:999px;transition:width .6s cubic-bezier(.2,.9,.3,1.2);
+  box-shadow:inset 0 -4px 0 rgba(0,0,0,.18), inset 0 3px 0 rgba(255,255,255,.25)}
+.barra-legenda{display:flex;justify-content:space-between;font-size:13px;color:var(--texto-2);margin-top:6px}
+
+.aviso{border-left:4px solid var(--verde);background:var(--verde-fundo);padding:10px 14px;border-radius:0 8px 8px 0;font-size:14px;margin:0}
+.aviso.erro{border-color:var(--erro);background:var(--erro-fundo)}
+
+.campo{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px}
+.campo input{font:inherit;font-weight:400;font-size:16px;color:var(--texto);background:var(--superficie-2);border:2px solid var(--borda);
+  border-radius:12px;padding:12px 14px;min-height:48px}
+.campo input:focus{border-color:var(--verde);outline:none}
+.campo small{font-weight:400;color:var(--texto-2)}
+
+/* Modal */
+.fundo-modal{position:fixed;inset:0;background:rgba(5,7,9,.72);display:grid;place-items:center;padding:16px;z-index:50;animation:aparecer .15s ease}
+.modal{background:var(--superficie);border:2px solid var(--borda);border-radius:18px;box-shadow:0 6px 0 #0b0d0f;
+  width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:24px;animation:subir .22s cubic-bezier(.2,.9,.3,1.3)}
+.modal h2{margin:0 0 12px;font-family:var(--fonte-titulo);font-weight:500;font-size:24px}
+.modal .acoes{display:flex;gap:12px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
+@keyframes aparecer{from{opacity:0}}
+@keyframes subir{from{transform:translateY(24px) scale(.96);opacity:0}}
+
+/* Animações gerais */
+@keyframes tremer{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-6px)}40%,60%{transform:translateX(6px)}}
+.tremer{animation:tremer .45s both}
+@keyframes pulo{0%{transform:scale(1)}40%{transform:scale(1.15)}100%{transform:scale(1)}}
+
+/* Confete 2D (quadradinhos) */
+.confete{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+.confete i{position:absolute;width:10px;height:10px;top:-12px;animation:cair 1.3s cubic-bezier(.3,.6,.6,1) forwards}
+@keyframes cair{to{transform:translate(var(--dx),110vh) rotate(var(--giro));opacity:.9}}
+
+.carregando{color:var(--texto-2);padding:40px 0;text-align:center}
+
+/* "Peso" nas interações (js/componentes/sentir.js): amassa ao apertar, estica ao soltar.
+   Usa a propriedade scale, que soma com o transform que cada botão já tem. */
+.apertou{scale:1.07 .9;transition:scale .06s ease-out}
+.soltou{animation:esticar .42s cubic-bezier(.3,1.6,.5,1)}
+@keyframes esticar{0%{scale:.92 1.12}35%{scale:1.05 .96}65%{scale:.98 1.02}100%{scale:1 1}}
+.poeira{position:fixed;inset:0;pointer-events:none;z-index:70}
+.poeira i{position:absolute;margin:-2px 0 0 -2px;animation:poeira-voa ease-out forwards}
+@keyframes poeira-voa{
+  60%{transform:translate(var(--dx),var(--dy));opacity:1}
+  100%{transform:translate(calc(var(--dx) * 1.2),calc(var(--dy) + 26px));opacity:0}}
+.tela-treme{animation:tela-treme .26s steps(6)}
+.tela-treme-forte{animation:tela-treme-forte .42s steps(8)}
+@keyframes tela-treme{20%{translate:-3px 2px}40%{translate:3px -2px}60%{translate:-2px -1px}80%{translate:2px 1px}100%{translate:0 0}}
+@keyframes tela-treme-forte{12%{translate:-7px 4px}25%{translate:6px -5px}37%{translate:-5px -3px}50%{translate:5px 4px}
+  62%{translate:-3px 2px}75%{translate:3px -2px}87%{translate:-1px 1px}100%{translate:0 0}}
+.congelado,.congelado *{animation-play-state:paused!important}
+.numero-flutuante{position:absolute;left:50%;top:10%;z-index:6;pointer-events:none;font:700 28px/1 var(--fonte-titulo);color:#fff;
+  text-shadow:0 3px 0 #0b0d0f,2px 0 0 #0b0d0f,-2px 0 0 #0b0d0f;white-space:nowrap;animation:numero-sobe 1.05s cubic-bezier(.2,1.4,.4,1) forwards}
+.numero-flutuante.dano-recebido{color:var(--erro)}
+.numero-flutuante.critico{color:var(--dourado);font-size:36px}
+.numero-flutuante.texto-pequeno{font-size:16px;top:-8%}
+@keyframes numero-sobe{0%{transform:translate(-50%,10px) scale(.4);opacity:0}20%{transform:translate(-50%,-14px) scale(1.25);opacity:1}
+  40%{transform:translate(-50%,-10px) scale(1)}100%{transform:translate(-50%,-46px) scale(1);opacity:0}}
+@media (prefers-reduced-motion:reduce){.apertou{scale:none}}
+
+/* Tour de boas-vindas */
+.tour{position:fixed;inset:0;z-index:200}
+.tour-foco{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(6,8,11,.72);outline:3px solid var(--verde-claro,#3ddc4f);outline-offset:2px;
+  transition:left .3s ease,top .3s ease,width .3s ease,height .3s ease;pointer-events:none}
+.tour-balao{position:fixed;background:var(--superficie,#1f232b);border:2px solid var(--verde-claro,#3ddc4f);border-radius:14px;padding:16px 18px;
+  box-shadow:0 6px 0 rgba(0,0,0,.45);transition:left .3s ease,top .3s ease}
+.tour-titulo{margin:0 0 6px;font:18px var(--fonte-titulo);color:var(--verde-claro,#3ddc4f)}
+.tour-texto{margin:0 0 14px;line-height:1.5}
+.tour-acoes{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tour-acoes>div{display:flex;gap:8px}
+.tour-contador{font-size:13px;color:var(--texto-2)}
+.tour-entra{animation:tour-entra .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes tour-entra{from{scale:.85;opacity:0}to{scale:1;opacity:1}}
+@media (prefers-reduced-motion:reduce){.tour-foco,.tour-balao{transition:none}.tour-entra{animation:none}}
+
+
+/* Atividades extras */
+.lista-extras{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+.extra-item{display:flex;align-items:center;gap:14px;padding:14px 16px;color:inherit;text-decoration:none}
+.extra-item:hover{filter:brightness(1.08)}
+.extra-icone{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--superficie-2);flex:none}
+.extra-feita .extra-icone{background:var(--verde);color:#fff}
+.extra-texto{display:flex;flex-direction:column;gap:2px}
+.extra-texto small{color:var(--texto-2)}
+.extra-atividade h1{margin:4px 0 12px}
+.extra-material{max-height:60vh;overflow:auto;white-space:pre-wrap;padding:12px;border-radius:12px;background:var(--superficie-2)}
+.opcoes-extra{display:grid;gap:8px;margin:12px 0}
+.opcao-escolhida{outline:3px solid var(--verde)}
+.extra-retorno{margin-top:12px}
+.extra-dicas{margin-top:12px}
+.extras-professor{margin-top:20px}
+.form-extras{display:grid;gap:12px;margin:14px 0}
+.form-extras select,.form-extras input[type=file]{font:inherit;font-size:16px;color:var(--texto);background:var(--superficie-2);border:2px solid var(--borda);border-radius:12px;padding:10px}
+.lista-extras-professor{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}
+.lista-extras-professor li{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;border:2px solid var(--borda);border-radius:12px}
+.extras-ajuda{margin:10px 0}
+.extras-ajuda pre{white-space:pre-wrap}
+.aviso.sucesso{border-color:var(--verde)}

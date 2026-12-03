@@ -1,0 +1,78 @@
+/* Página inicial: topo com a cena, Como funciona e as criaturas. */
+.acoes-topo{display:flex;align-items:center;gap:16px}
+
+/* Céu do login atrás do topo: rola junto com a página e some no grafite */
+.com-ceu{position:relative;isolation:isolate}
+.com-ceu .cena-limpa{position:absolute;inset:0 0 auto 0;height:100vh;z-index:-1;overflow:hidden;background:var(--fundo)}
+
+.heroi{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:48px;align-items:center;padding:24px 0 12px}
+.heroi h1{font-family:var(--fonte-titulo);font-size:clamp(40px,5vw,64px);line-height:1.02;margin:0 0 18px;text-shadow:4px 4px 0 #0b0d0f}
+.heroi h1 em{font-style:normal;color:var(--verde)}
+.chamada{font-size:19px;color:var(--texto-2);max-width:34ch;margin:0 0 28px}
+.chamada-acoes{display:flex;gap:12px;flex-wrap:wrap}
+.botao.grande{padding:16px 26px;font-size:16px}
+
+.cena-inicio{height:380px;padding:0;display:block;border-radius:20px}
+.cena-inicio .lutador{position:absolute;z-index:3}
+.cena-inicio .lutador-ele{right:9%;top:20%}
+.cena-inicio .lutador-eu{left:9%;bottom:16%}
+.cena-inicio .lutador-ele .lutador-corpo{animation:cena-ameaca 2.4s ease-in-out infinite}
+.cena-inicio .lutador-eu .lutador-corpo{animation:cena-ataca 2.4s ease-in-out infinite}
+@keyframes cena-ataca{0%,55%,100%{translate:0 0;scale:1 1}62%{translate:-8px 2px;scale:1.1 .9}72%{translate:70px -40px;scale:.9 1.1}82%{translate:0 0}}
+@keyframes cena-ameaca{0%,70%,100%{translate:0 0;filter:none}74%{translate:8px 0;filter:brightness(3) saturate(0)}78%{translate:-6px 0;filter:none}82%{translate:4px 0}}
+.cena-fala{left:auto;right:12px;bottom:12px;left:12px;font-size:15px}
+.cena-fala code{font-family:var(--fonte-codigo);color:var(--verde-claro)}
+
+/* Selo e números do topo */
+.heroi-selo{display:inline-flex;align-items:center;gap:8px;margin-bottom:18px;padding:6px 12px 6px 8px;border:2px solid var(--borda);
+  border-radius:999px;background:var(--superficie);font-size:13px;font-weight:600;color:var(--texto-2)}
+.heroi-numeros{list-style:none;margin:28px 0 0;padding:0;display:flex;gap:28px;color:var(--texto-2);font-size:14px}
+.heroi-numeros strong{font:700 22px var(--fonte-titulo);color:var(--texto)}
+
+/* Seções */
+.secao-inicio{margin-top:52px}
+.secao-inicio-topo{text-align:center;max-width:820px;margin:0 auto 28px}
+.secao-inicio-rotulo{font:600 13px var(--fonte-titulo);letter-spacing:.12em;text-transform:uppercase;color:var(--verde-claro)}
+.secao-inicio-topo h2{font:700 clamp(26px,3.2vw,36px)/1.15 var(--fonte-titulo);margin:8px 0 0}
+.secao-inicio-topo p{margin:10px 0 0;color:var(--texto-2);font-size:17px}
+
+/* Como funciona */
+.passos-inicio{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;counter-reset:none}
+.passo-inicio{position:relative;padding:0 22px 24px;background:var(--superficie);border:2px solid var(--borda);border-radius:18px;box-shadow:var(--sombra-2d)}
+.passo-desenho{height:150px;margin:0 -22px 0;display:grid;place-items:center;border-bottom:2px solid var(--borda);
+  border-radius:16px 16px 0 0;background:radial-gradient(circle at 50% 70%,rgba(0,179,18,.13),transparent 65%),var(--superficie-2)}
+.passo-numero{display:grid;place-items:center;width:38px;height:38px;margin:-19px 0 10px;border-radius:10px;position:relative;
+  background:var(--verde);color:#fff;font:700 18px var(--fonte-titulo);box-shadow:0 3px 0 var(--verde-escuro)}
+.passo-inicio h3{margin:0;font:700 20px var(--fonte-titulo)}
+.passo-inicio p{margin:6px 0 0;color:var(--texto-2);font-size:15px;line-height:1.5}
+.passo-codigo{margin:0;padding:14px 18px;border-radius:10px;background:#0e1116;border:2px solid var(--borda);
+  font:500 16px/1.6 var(--fonte-codigo);color:var(--texto)}
+.cod-fn{color:#7cc4ff}.cod-str{color:var(--dourado)}.cod-saida{color:var(--verde-claro)}
+.passo-ovo svg{width:104px;height:auto}
+.passo-duelo{display:flex;align-items:center;gap:6px}
+.passo-duelo-bicho svg{width:130px;height:auto;margin:-20px -18px}
+.passo-duelo-vs{display:grid;place-items:center}
+
+/* Criaturas */
+.cartoes-criatura{list-style:none;margin:0 0 48px;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+.cartao-criatura{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 12px 18px;background:var(--superficie);
+  border:2px solid var(--borda);border-radius:18px;box-shadow:var(--sombra-2d);transition:transform .2s cubic-bezier(.3,1.6,.5,1),border-color .2s}
+.cartao-criatura-desenho{width:100%;aspect-ratio:1;display:grid;place-items:center;border-radius:12px;
+  background:radial-gradient(circle at 50% 75%,color-mix(in srgb,var(--cor) 28%,transparent),transparent 62%)}
+.cartao-criatura-desenho{overflow:hidden;position:relative}
+.cartao-criatura-desenho svg{position:absolute;left:50%;bottom:2%;width:120%;height:auto;translate:-50% 0}
+.cartao-criatura strong{font:700 17px var(--fonte-titulo)}
+.cartao-criatura-dias{font:700 13px var(--fonte-texto);color:var(--texto-2)}
+.chip-tipo{padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;color:var(--cor);
+  background:color-mix(in srgb,var(--cor) 16%,transparent);border:1px solid color-mix(in srgb,var(--cor) 45%,transparent)}
+.cartao-criatura:hover{transform:translateY(-6px);border-color:var(--cor)}
+
+@media (prefers-reduced-motion:reduce){.cartao-criatura{transition:none}.cartao-criatura:hover{transform:none}}
+
+@media (max-width:900px){
+  .heroi{grid-template-columns:1fr}
+  .secao-inicio{margin-top:64px}
+  .passos-inicio{grid-template-columns:1fr}
+  .cartoes-criatura{display:flex;flex-wrap:wrap;justify-content:center}
+  .cartao-criatura{flex:0 0 calc(50% - 8px);max-width:200px}
+}
