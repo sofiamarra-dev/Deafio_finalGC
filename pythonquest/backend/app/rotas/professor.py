@@ -80,4 +80,5 @@ def aluno_da_turma(turma_id: int, aluno_id: int, professor: Usuario = Depends(ex
     dados = aluno_no_painel(sessao, turma.id, aluno_id)
     if dados is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Aluno não encontrado nesta turma.")
-    return dados
+    from app.servicos.tentativas import aluno_nas_publicacoes
+    return {**dados, "publicacoes": aluno_nas_publicacoes(sessao, turma.id, aluno_id)}

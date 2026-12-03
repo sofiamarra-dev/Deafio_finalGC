@@ -12,6 +12,7 @@ import { criarMultiplaEscolha } from '../exercicios/multipla-escolha.js';
 import { criarCompletar } from '../exercicios/completar.js';
 import { criarMontar } from '../exercicios/montar.js';
 import { criarEditor } from '../exercicios/editor.js';
+import { confirmar } from './professor/comum.js';
 
 const FRASES_404 = [
   'O que você está fazendo aqui, espertinho?',
@@ -60,24 +61,49 @@ async function paginaLista() {
     conteudo), { ativo: 'extras' });
 }
 
-function componenteDaQuestao(q, aoMudar) {
+const DE_CODIGO = ['programa', 'achar_erro'];
+const chaveRascunho = (pubId, itemId) => `pq-extra-${pubId}-${itemId}`;
+
+function componenteDaQuestao(q, pubId, aoMudar) {
   if (q.tipo === 'multipla_escolha') return criarMultiplaEscolha(q, aoMudar, { teclas: false });
   if (q.tipo === 'completar') return criarCompletar(q, aoMudar);
   if (q.tipo === 'montar') return criarMontar(q, aoMudar);
-  return criarEditor(q, aoMudar); // programa e achar_erro: o aluno escreve (ou conserta) o código
+  // programa e achar_erro: o que o aluno digitou fica guardado no navegador até ele verificar (só para não perder)
+  const rascunho = localStorage.getItem(chaveRascunho(pubId, q.id));
+  return criarEditor(rascunho === null ? q : { ...q, codigo_inicial: rascunho }, aoMudar);
 }
 
 function retornoDoVerificar(r) {
   const falhou = (r.casos || []).filter(c => !c.passou);
+  const restantes = r.correto || r.verificar_restantes === null || r.verificar_restantes === undefined ? null
+    : r.verificar_restantes > 0 ? `Você ainda pode verificar ${plural(r.verificar_restantes, 'vez', 'vezes')} nesta tentativa.`
+      : 'Acabaram os "Verificar" desta questão nesta tentativa.';
   return el('div', { className: `batalha-retorno ${r.correto ? 'retorno-certo' : 'retorno-errado'}` },
     el('p', {}, el('strong', {}, r.correto ? 'Certo!' : 'Ainda não.')),
     r.total ? el('p', {}, `${r.passados} de ${r.total} testes passaram.`) : null,
     r.mensagem && !r.correto ? el('p', {}, r.mensagem) : null,
     r.aviso ? el('p', {}, r.aviso) : null,
     r.explicacao ? el('p', {}, r.explicacao) : null,
+    restantes ? el('p', { className: 'jogador-legenda' }, restantes) : null,
     ...falhou.map(c => el('p', { className: 'jogador-legenda' }, c.visivel === false
       ? `Um teste escondido falhou${c.erro ? ` (${c.erro})` : ''}.`
       : `Com a entrada "${c.entrada}" era para sair "${c.esperado}", saiu "${c.obtido || c.erro || '(nada)'}".`)));
+}
+
+function gabaritoDaQuestao(q) {
+  const g = q.gabarito;
+  if (!g) return null;
+  const partes = [el('p', {}, el('strong', {}, 'Gabarito'))];
+  if (q.tipo === 'multipla_escolha') {
+    const certa = q.alternativas.find(a => a.id === g.alternativa);
+    partes.push(el('p', {}, 'Resposta certa: ', el('strong', {}, certa ? certa.texto : '(sem alternativa certa)')));
+    const explicacao = g.explicacoes?.[Number(g.alternativa)];
+    if (explicacao) partes.push(el('p', {}, explicacao));
+  } else if (g.solucao) {
+    partes.push(el('p', {}, 'Uma solução:'), el('pre', { className: 'codigo-bloco' }, el('code', {}, g.solucao)));
+  }
+  if (g.explicacao) partes.push(el('p', {}, g.explicacao));
+  return el('div', { className: 'extra-gabarito' }, partes);
 }
 
 function cartaoMaterial(m, pubId) {
@@ -89,11 +115,34 @@ function cartaoMaterial(m, pubId) {
     m.texto ? el('div', { className: 'extra-material' }, textoRico(m.texto)) : null);
 }
 
-function cartaoQuestao(q, pub, numero) {
+function cartaoQuestao(q, pub, numero, redesenhar) {
+  const respondendo = pub.pode_mais && !q.fechada && ['comecar', 'em_andamento'].includes(pub.momento);
+  const cabecalho = [
+    el('p', { className: 'faixa-rotulo' }, `Questão ${numero} · ${q.nome_tipo} · ${q.xp} XP`,
+      q.certa ? el('span', { className: 'selo-certa' }, icone('certo', { tamanho: 16 }), 'Certa') : null),
+    el('h2', {}, q.titulo),
+    textoRico(q.enunciado),
+    q.exemplos?.length ? el('div', { className: 'exemplos' }, q.exemplos.map(x => el('div', { className: 'exemplo' },
+      el('p', { className: 'jogador-legenda' }, 'Entrada'), el('pre', { className: 'codigo-bloco' }, el('code', {}, x.entrada || '(nada)')),
+      el('p', { className: 'jogador-legenda' }, 'Saída esperada'), el('pre', { className: 'codigo-bloco' }, el('code', {}, x.saida))))) : null,
+    q.casos_escondidos ? el('p', { className: 'jogador-legenda' }, `E mais ${plural(q.casos_escondidos, 'teste escondido', 'testes escondidos')}.`) : null];
+
+  if (!respondendo) {
+    const nota = q.certa ? null
+      : pub.momento === 'em_andamento' ? 'Acabaram os "Verificar" desta questão nesta tentativa.'
+        : pub.momento === 'resumo' ? 'Você refaz esta questão se tentar de novo.' : null;
+    return el('article', { className: `cartao extra-atividade${q.certa ? ' extra-certa' : ''}` }, ...cabecalho,
+      nota ? el('p', { className: 'jogador-legenda' }, nota) : null, gabaritoDaQuestao(q));
+  }
+
   const verificar = el('button', { type: 'button', className: 'botao', disabled: true }, 'Verificar');
-  const resposta = componenteDaQuestao(q, () => { verificar.disabled = !resposta.pronta(); });
+  const pronta = () => DE_CODIGO.includes(q.tipo) ? resposta.resposta().trim() !== '' : resposta.pronta();
+  const resposta = componenteDaQuestao(q, pub.id, () => {
+    verificar.disabled = !pronta();
+    if (DE_CODIGO.includes(q.tipo)) localStorage.setItem(chaveRascunho(pub.id, q.id), resposta.resposta());
+  });
+  verificar.disabled = !pronta();
   const retorno = el('div', { className: 'extra-retorno', 'aria-live': 'polite' });
-  const selo = el('span', { className: 'selo-certa', hidden: !q.certa }, icone('certo', { tamanho: 16 }), 'Você já acertou');
 
   const listaDicas = el('ol', { className: 'dicas', 'aria-live': 'polite' }, q.dicas.map(d => el('li', {}, d)));
   const botaoDica = q.total_dicas ? el('button', { type: 'button', className: 'botao secundario pequeno' }) : null;
@@ -106,36 +155,52 @@ function cartaoQuestao(q, pub, numero) {
   botaoDica?.addEventListener('click', async () => {
     botaoDica.disabled = true;
     try { listaDicas.append(el('li', { className: 'dica-nova' }, (await api.dicaExtra(pub.id, q.id)).texto)); }
-    catch (e) { retorno.replaceChildren(el('p', { className: 'aviso erro' }, e.message)); }
+    catch (e) { trocar(retorno, el('p', { className: 'aviso erro' }, e.message)); }
     desenharDica();
   });
   desenharDica();
 
   verificar.addEventListener('click', async () => {
-    verificar.disabled = true; verificar.textContent = 'Verificando…';
+    verificar.disabled = true; verificar.textContent = DE_CODIGO.includes(q.tipo) ? 'Corrigindo…' : 'Verificando…';
     try {
       const r = await api.verificarExtra(pub.id, q.id, resposta.resposta() ?? '');
       tocar(r.correto ? 'golpe' : 'dano');
-      if (r.correto) selo.hidden = false;
-      trocar(retorno, retornoDoVerificar(r));
+      if (r.correto) localStorage.removeItem(chaveRascunho(pub.id, q.id)); // errou: o código continua lá para consertar
+      await redesenhar(q.id, r);
+      return;
     } catch (e) {
       trocar(retorno, el('p', { className: 'aviso erro' }, e.message));
     }
-    verificar.textContent = 'Verificar'; verificar.disabled = !resposta.pronta();
+    verificar.textContent = 'Verificar'; verificar.disabled = !pronta();
   });
 
-  return el('article', { className: 'cartao extra-atividade' },
-    el('p', { className: 'faixa-rotulo' }, `Questão ${numero} · ${q.nome_tipo}`, selo),
-    el('h2', {}, q.titulo),
-    textoRico(q.enunciado),
-    q.exemplos?.length ? el('div', { className: 'exemplos' }, q.exemplos.map(x => el('div', { className: 'exemplo' },
-      el('p', { className: 'jogador-legenda' }, 'Entrada'), el('pre', { className: 'codigo-bloco' }, el('code', {}, x.entrada || '(nada)')),
-      el('p', { className: 'jogador-legenda' }, 'Saída esperada'), el('pre', { className: 'codigo-bloco' }, el('code', {}, x.saida))))) : null,
-    q.casos_escondidos ? el('p', { className: 'jogador-legenda' }, `E mais ${plural(q.casos_escondidos, 'teste escondido', 'testes escondidos')}.`) : null,
-    resposta.elemento,
-    listaDicas,
+  return el('article', { className: 'cartao extra-atividade' }, ...cabecalho,
+    resposta.elemento, listaDicas,
     el('div', { className: 'licao-acoes' }, botaoDica, verificar),
     retorno);
+}
+
+function regrasEmPalavras(pub) {
+  const partes = [];
+  partes.push(pub.tentativas_permitidas === null ? 'Tentativas sem limite' : `${plural(pub.tentativas_permitidas, 'tentativa', 'tentativas')} ao todo`);
+  if (!pub.tentar_na_hora) partes.push('um "Verificar" por questão em cada tentativa');
+  else if (pub.limite_verificar) partes.push(`até ${pub.limite_verificar} "Verificar" por questão em cada tentativa`);
+  return partes.join(' · ');
+}
+
+function cartaoResumo(pub, aoTentarDeNovo) {
+  const r = pub.resumo;
+  const podeDeNovo = pub.pode_mais && !pub.todas_certas;
+  return el('section', { className: 'cartao extra-resumo' },
+    el('h2', {}, `Resumo da tentativa ${r.numero}`),
+    el('p', {}, el('strong', {}, `${r.acertos} de ${r.total}`), ' questões certas.'),
+    el('ul', {}, r.questoes.map(q => el('li', {}, `${q.certa ? '✓' : '✗'} ${q.titulo}`,
+      q.certa_antes ? ' (já estava certa)' : q.verificacoes ? ` (${plural(q.verificacoes, '"Verificar"', '"Verificar"')})` : ' (não respondida)'))),
+    pub.todas_certas ? el('p', {}, 'Você acertou todas!')
+      : podeDeNovo ? el('p', {}, pub.tentativas_sobrando === null ? 'Você pode tentar de novo as que errou.'
+        : `Você ainda tem ${plural(pub.tentativas_sobrando, 'tentativa', 'tentativas')}. Na próxima, refaz só as que errou.`)
+        : null,
+    podeDeNovo ? el('button', { type: 'button', className: 'botao', onclick: aoTentarDeNovo }, 'Tentar de novo') : null);
 }
 
 async function paginaAtividade(id) {
@@ -145,13 +210,52 @@ async function paginaAtividade(id) {
     return layoutApp(el('div', {}, el('p', { className: 'aviso erro' }, e.message),
       el('a', { className: 'botao', href: '#extras' }, 'Voltar')), { ativo: 'extras' });
   }
-  let numero = 0;
-  const cartoes = pub.itens.map(i => i.tipo === 'material' ? cartaoMaterial(i, pub.id) : cartaoQuestao(i, pub, ++numero));
-  return layoutApp(el('div', { className: 'pagina-extras' },
-    el('p', {}, el('a', { href: '#extras' }, '← Atividades da turma')),
-    el('h1', {}, pub.titulo),
-    el('p', { className: 'texto-2' }, prazo(pub)),
-    ...cartoes), { ativo: 'extras' });
+  const raiz = el('div', { className: 'pagina-extras' });
+  const aviso = el('div', { className: 'aviso erro', role: 'alert', hidden: true });
+
+  async function acao(chamada) {
+    aviso.hidden = true;
+    try { pub = await chamada(); desenhar(); }
+    catch (e) { aviso.textContent = e.message; aviso.hidden = false; }
+  }
+  async function redesenhar(itemId, r) {
+    pub = await api.extra(id);
+    desenhar();
+    const cartao = raiz.querySelector(`[data-item="${itemId}"]`);
+    if (cartao && r) cartao.append(retornoDoVerificar(r));
+    if (r?.tentativa_terminou) raiz.querySelector('.extra-resumo')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function desenhar() {
+    let numero = 0;
+    const cartoes = pub.itens.map(i => {
+      const c = i.tipo === 'material' ? cartaoMaterial(i, pub.id) : cartaoQuestao(i, pub, ++numero, redesenhar);
+      c.dataset.item = i.id;
+      return c;
+    });
+    const terminar = pub.momento === 'em_andamento' ? el('button', { type: 'button', className: 'botao secundario', onclick: async () => {
+      const ok = await confirmar({ titulo: 'Terminar esta tentativa?', rotulo: 'Terminar',
+        texto: 'As questões que você não verificou contam como não feitas nesta tentativa.' });
+      if (ok) await acao(() => api.terminarTentativa(id));
+    } }, 'Terminar tentativa') : null;
+    const gabarito = pub.pode_mais && !pub.todas_certas ? el('button', { type: 'button', className: 'botao secundario', onclick: async () => {
+      const ok = await confirmar({ titulo: 'Ver o gabarito?', rotulo: 'Ver gabarito', perigo: true,
+        texto: 'Se você ver o gabarito, não vai poder enviar esta atividade de novo. O XP que você já ganhou continua seu.' });
+      if (ok) await acao(() => api.verGabarito(id));
+    } }, 'Ver gabarito') : null;
+    trocar(raiz,
+      el('p', {}, el('a', { href: '#extras' }, '← Atividades da turma')),
+      el('h1', {}, pub.titulo),
+      el('p', { className: 'texto-2' }, prazo(pub), ' · ', regrasEmPalavras(pub),
+        pub.tentativa ? ` · você está na tentativa ${pub.tentativa}` : ''),
+      aviso,
+      pub.motivo ? el('p', { className: 'aviso' }, pub.motivo, ' As respostas certas aparecem em cada questão.') : null,
+      pub.resumo && pub.momento !== 'em_andamento' ? cartaoResumo(pub, () => acao(() => api.tentarDeNovo(id))) : null,
+      ...cartoes,
+      terminar || gabarito ? el('div', { className: 'licao-acoes extra-rodape' }, terminar, gabarito) : null);
+  }
+  desenhar();
+  return layoutApp(raiz, { ativo: 'extras' });
 }
 
 export function paginaExtras(id) {

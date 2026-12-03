@@ -160,9 +160,12 @@ def test_trocar_o_gabarito_sobe_a_versao_e_respostas_antigas_mantem_a_nota(fabri
     r = prof.put(f"/api/professor/publicacoes/{pub['id']}/conteudo", json={"conteudo": conteudo}).json()
     assert r["novas_versoes"] == [{"item_id": item, "titulo": "Soma", "versao": 2, "alunos_que_responderam": 1}]
     assert r["itens"][0]["versao"] == 2
-    _, tres = _alternativa(ana, pub["id"], "3")
-    assert ana.post(f"/api/extras/{pub['id']}/itens/{item}/verificar", json={"resposta": tres}).json()["correto"] is True
-    assert ana.post(f"/api/extras/{pub['id']}/itens/{item}/verificar", json={"resposta": dois}).json()["correto"] is False
+    # (fase 6: questão certa fica fechada, então a resposta nova vem de outros alunos)
+    rui = _aluno("Rui Melo", "rui@x.com", "ABC234")
+    _, tres = _alternativa(rui, pub["id"], "3")
+    assert rui.post(f"/api/extras/{pub['id']}/itens/{item}/verificar", json={"resposta": tres}).json()["correto"] is True
+    bia = _aluno("Bia Lima", "bia@x.com", "ABC234")
+    assert bia.post(f"/api/extras/{pub['id']}/itens/{item}/verificar", json={"resposta": dois}).json()["correto"] is False
     with fabrica() as s:
         notas = [(v.versao, v.correto) for v in s.query(Verificacao).order_by(Verificacao.id)]
     assert notas == [(1, True), (2, True), (2, False)]  # a primeira resposta continua certa

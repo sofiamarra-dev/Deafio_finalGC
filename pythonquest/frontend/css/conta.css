@@ -188,3 +188,14 @@
 .extra-404{text-align:center;padding:40px 20px;display:grid;justify-items:center;gap:14px}
 .extra-404 h1{font-size:22px;max-width:520px}
 .pagina-extras .extra-atividade{margin-top:16px}
+.extra-resumo{margin-top:16px;border-color:var(--verde)}
+.extra-resumo ul{margin:8px 0 12px;padding-left:18px}
+.extra-gabarito{margin-top:12px;padding:10px 12px;border-left:4px solid var(--verde);background:var(--superficie-2);border-radius:8px}
+.extra-certa{border-color:var(--verde)}
+.extra-rodape{margin-top:16px}
+.tabela-respostas{width:100%;border-collapse:collapse;font-size:14px}
+.tabela-respostas th,.tabela-respostas td{padding:6px 8px;border-bottom:1px solid var(--borda);text-align:left;vertical-align:middle}
+.tabela-respostas td.num{text-align:center}
+.tabela-respostas .certa{color:var(--verde-claro);font-weight:700}
+.chip-verificar{display:inline-block;margin:2px 4px 2px 0;padding:1px 6px;border:1px solid var(--borda);border-radius:6px;font-size:12px}
+.chip-verificar.certa{border-color:var(--verde);color:var(--verde-claro)}

@@ -4,6 +4,24 @@ import { el, irPara, plural, NOME_TIPO } from '../../util.js';
 import { api } from '../../api.js';
 import { graficoAtividade, barrasPorcentagem } from '../../componentes/graficos.js';
 import { confirmar, numero, quando, secao, vazio } from './comum.js';
+import { botaoTranca, situacaoDoAluno, tentativasEmTexto } from './publicacao.js';
+
+/* Em cada publicação da turma: certas, tentativas, quantos "Verificar" em cada questão (proteção contra chute) e trancar. */
+function tabelaPublicacoes(d, depois) {
+  if (!d.publicacoes.length) return vazio('Nenhuma atividade publicada nesta turma ainda.');
+  return el('div', { className: 'tabela-rolagem' }, el('table', { className: 'tabela-respostas' },
+    el('thead', {}, el('tr', {}, el('th', {}, 'Atividade'), el('th', {}, 'Certas'), el('th', {}, 'Tentativas'),
+      el('th', {}, '"Verificar" por questão'), el('th', {}, 'Situação'), el('th', {}, ''))),
+    el('tbody', {}, d.publicacoes.map(p => el('tr', {},
+      el('td', {}, p.titulo, el('div', { className: 'campo-ajuda' }, p.rotulo_status)),
+      el('td', { className: 'num' }, `${p.acertos}/${p.questoes}`),
+      el('td', { className: 'num' }, tentativasEmTexto(p)),
+      el('td', {}, p.verificar_por_questao.map((v, i) => el('span', { className: 'chip-verificar' + (v.certa ? ' certa' : ''), title: v.titulo },
+        `Q${i + 1}: ${v.verificacoes}${v.certa ? ' ✓' : ''}`))),
+      el('td', {}, situacaoDoAluno({ ...p, em_tentativa: false })),
+      el('td', {}, botaoTranca({ ...p, nome: d.aluno.nome }, { trancar: () => api.trancarAluno(p.id, d.aluno.id),
+        destrancar: () => api.destrancarAluno(p.id, d.aluno.id), depois })))))));
+}
 
 function botaoTirar(turma, aluno, depois) {
   return el('button', { type: 'button', className: 'botao secundario pequeno', onclick: async evento => {
@@ -59,6 +77,8 @@ function tabelaHistorico(historico) {
 async function detalheDoAluno(turma, alunoId) {
   const d = await api.alunoDaTurma(turma.id, alunoId);
   const ev = d.evolucao;
+  const totalQuestoes = d.publicacoes.reduce((t, p) => t + p.questoes, 0);
+  const totalCertas = d.publicacoes.reduce((t, p) => t + p.acertos, 0);
   const voltar = el('a', { className: 'voltar', href: `#professor/turma/${turma.id}/alunos` }, '← Todos os alunos');
   const topo = el('header', { className: 'prof-topo' },
     el('div', {}, el('h2', { className: 'titulo-aluno' }, d.aluno.nome),
@@ -68,7 +88,7 @@ async function detalheDoAluno(turma, alunoId) {
     el('div', { className: 'numeros-perfil' },
       numero(d.aluno.nivel, 'nível'), numero(d.aluno.xp, 'XP da trilha'),
       numero(`${d.trilha.salas}/${d.trilha.total_salas}`, 'salas concluídas'),
-      numero(d.extras.total ? `${d.extras.feitas}/${d.extras.total}` : '–', 'extras certas'))];
+      numero(totalQuestoes ? `${totalCertas}/${totalQuestoes}` : '–', 'questões certas nas atividades'))];
   if (!ev.total_envios) {
     partes.push(el('div', { className: 'cartao vazio secao-painel' }, el('p', {}, 'Ainda não há dados: este aluno não enviou nenhuma resposta.')));
   } else {
@@ -87,6 +107,7 @@ async function detalheDoAluno(turma, alunoId) {
   partes.push(
     secao('Progresso na trilha', barrasPorcentagem(d.trilha.salas_lista, { rotulo: s => s.titulo + (s.concluida ? ' ✓' : ''),
       valor: s => s.total ? Math.round(100 * s.feitos / s.total) : 0, detalhe: s => `${s.feitos} de ${plural(s.total, 'exercício')}` })),
+    secao('Atividades da turma', tabelaPublicacoes(d, () => irPara(`professor/turma/${turma.id}/alunos/${alunoId}`))),
     secao(`Histórico de questões (${d.historico.length})`, tabelaHistorico(d.historico),
       el('p', { className: 'campo-ajuda' }, 'Tempo até acertar: da abertura do exercício até o envio certo. "Acertou no": em qual envio acertou.')));
   return el('div', { className: 'painel-turma' }, partes);

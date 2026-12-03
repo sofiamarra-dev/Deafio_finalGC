@@ -96,7 +96,9 @@ function secaoConteudo(pub, redesenhar) {
       const mensagem = versoes.length
         ? el('div', {}, el('strong', {}, 'Salvo. A correção mudou nestas questões:'),
           el('ul', {}, versoes.map(v => el('li', {}, `${v.titulo}: versão ${v.versao}`,
-            v.alunos_que_responderam ? ` (${plural(v.alunos_que_responderam, 'aluno já respondeu', 'alunos já responderam')}; as respostas antigas mantêm a nota)` : ''))))
+            v.alunos_que_responderam ? ` (${plural(v.alunos_que_responderam, 'aluno já respondeu', 'alunos já responderam')}; as respostas antigas mantêm a nota)` : ''))),
+          versoes.some(v => v.alunos_que_responderam) ? (() => { const a = el('div', { className: 'aviso', hidden: true });
+            return el('div', {}, botaoLiberar(pub, versoes.map(v => v.item_id), a), a); })() : null)
         : 'Salvo. Vale na hora para a turma.';
       if (pub.atividade_id && await confirmar({ titulo: 'Aplicar esta correção também na biblioteca?', rotulo: 'Aplicar na biblioteca',
         texto: 'A atividade da biblioteca fica igual a esta publicação. Outras turmas não mudam.' })) {
@@ -185,10 +187,73 @@ export async function telaPublicacao(id, { turma }) {
           + (pub.fecha_em ? ` · prazo ${dataHora(pub.fecha_em)}` : ' · sem prazo'))),
       aviso,
       secaoAcoes(pub, base, desenhar),
+      await secaoRespostas(pub),
       pub.estado === 'publicada' ? secaoDatas(pub, desenhar) : null,
       secaoConteudo(pub, desenhar),
       areaDePerigo(pub, base));
   }
   await desenhar();
   return raiz;
+}
+
+/* ---------- Respostas dos alunos (fase 6) ---------- */
+
+export function botaoTranca(linha, { trancar, destrancar, depois }) {
+  if (!linha.trancada) {
+    return el('button', { type: 'button', className: 'botao secundario pequeno', onclick: async () => {
+      if (!await confirmar({ titulo: `Trancar ${linha.nome || 'este aluno'}?`, rotulo: 'Trancar',
+        texto: 'O aluno não envia mais "Verificar" nesta atividade. A tentativa em andamento termina. Você pode destrancar depois.' })) return;
+      await trancar(); await depois();
+    } }, 'Trancar');
+  }
+  return el('button', { type: 'button', className: 'botao secundario pequeno', onclick: async () => {
+    if (!await confirmar({ titulo: `Destrancar ${linha.nome || 'este aluno'}?`, rotulo: 'Destrancar',
+      texto: (linha.viu_gabarito ? 'Atenção: este aluno já viu o gabarito. ' : '')
+        + 'Destrancar dá ao aluno exatamente uma tentativa a mais.' })) return;
+    await destrancar(); await depois();
+  } }, 'Destrancar');
+}
+
+export function situacaoDoAluno(linha) {
+  if (linha.trancada) return linha.viu_gabarito ? 'Viu o gabarito' : 'Trancado';
+  if (linha.em_tentativa) return 'Fazendo';
+  return linha.tentativas_usadas ? 'Parou' : 'Não começou';
+}
+
+export function tentativasEmTexto(linha) {
+  return linha.tentativas_permitidas === null ? `${linha.tentativas_usadas}` : `${linha.tentativas_usadas} de ${linha.tentativas_permitidas}`;
+}
+
+async function secaoRespostas(pub) {
+  const corpo = el('div', {});
+  async function desenhar(dados) {
+    dados = dados || await api.respostasDaPublicacao(pub.id);
+    if (!dados.alunos.length) { trocar(corpo, el('p', { className: 'texto-2' }, 'A turma ainda não tem alunos.')); return; }
+    trocar(corpo, el('div', { className: 'tabela-rolagem' }, el('table', { className: 'tabela-respostas' },
+      el('thead', {}, el('tr', {}, el('th', {}, 'Aluno'), el('th', {}, 'Certas'), el('th', {}, 'Tentativas'),
+        dados.questoes.map((q, i) => el('th', { title: q.titulo }, `Q${i + 1}`)), el('th', {}, 'Situação'), el('th', {}, ''))),
+      el('tbody', {}, dados.alunos.map(a => el('tr', {},
+        el('td', {}, a.nome), el('td', { className: 'num' }, `${a.acertos}/${dados.questoes.length}`),
+        el('td', { className: 'num' }, tentativasEmTexto(a)),
+        a.verificar_por_questao.map(v => el('td', { className: 'num' + (v.certa ? ' certa' : ''),
+          title: `${v.verificacoes} "Verificar"${v.certa ? ', certa' : ''}` }, v.verificacoes ? `${v.verificacoes}${v.certa ? ' ✓' : ''}` : '–')),
+        el('td', {}, situacaoDoAluno(a)),
+        el('td', {}, botaoTranca(a, { trancar: () => api.trancarAluno(pub.id, a.aluno_id),
+          destrancar: () => api.destrancarAluno(pub.id, a.aluno_id), depois: () => desenhar() }))))))));
+  }
+  await desenhar();
+  return secao('Respostas dos alunos',
+    el('p', { className: 'texto-2' }, 'Cada número é quantos "Verificar" o aluno fez na questão (✓ = acertou). ',
+      'Muitos "Verificar" numa questão de marcar pode ser chute: você pode trancar o aluno.'),
+    corpo);
+}
+
+function botaoLiberar(pub, itemIds, aviso) {
+  return el('button', { type: 'button', className: 'botao secundario', onclick: async evento => {
+    evento.target.disabled = true;
+    try {
+      const r = await api.liberarTentativa(pub.id, itemIds);
+      mostrarOk(aviso, r.alunos ? `${plural(r.alunos, 'aluno ganhou', 'alunos ganharam')} uma tentativa a mais.` : 'Ninguém tinha respondido ainda.');
+    } catch (erro) { mostrarErro(aviso, erro, ''); evento.target.disabled = false; }
+  } }, 'Liberar nova tentativa para quem já respondeu');
 }

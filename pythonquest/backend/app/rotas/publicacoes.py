@@ -252,3 +252,84 @@ def dica(publicacao_id: int, item_id: int, aluno: Usuario = Depends(exigir_aluno
         raise HTTPException(erro.status, str(erro)) from erro
     sessao.commit()
     return r
+
+
+# ---------- Tentativas (fase 6) ----------
+
+def _acao_do_aluno(publicacao_id: int, aluno: Usuario, sessao: Session, acao) -> dict:
+    from app.servicos import tentativas
+    pub = _do_aluno(sessao, aluno, publicacao_id)
+    with trava_do_aluno(aluno.id):
+        try:
+            r = acao(tentativas, sessao, pub, aluno)
+        except respostas_extras.VerificarRecusado as erro:
+            sessao.rollback()
+            raise HTTPException(erro.status, str(erro)) from erro
+        sessao.commit()
+    return r
+
+
+@rotas.post("/extras/{publicacao_id}/tentativas")
+def tentar_de_novo(publicacao_id: int, aluno: Usuario = Depends(exigir_aluno), sessao: Session = Depends(obter_sessao)) -> dict:
+    return _acao_do_aluno(publicacao_id, aluno, sessao, lambda t, s, p, a: t.comecar_tentativa(s, p, a))
+
+
+@rotas.post("/extras/{publicacao_id}/terminar")
+def terminar(publicacao_id: int, aluno: Usuario = Depends(exigir_aluno), sessao: Session = Depends(obter_sessao)) -> dict:
+    return _acao_do_aluno(publicacao_id, aluno, sessao, lambda t, s, p, a: t.terminar_tentativa(s, p, a))
+
+
+@rotas.post("/extras/{publicacao_id}/gabarito")
+def ver_gabarito(publicacao_id: int, aluno: Usuario = Depends(exigir_aluno), sessao: Session = Depends(obter_sessao)) -> dict:
+    return _acao_do_aluno(publicacao_id, aluno, sessao, lambda t, s, p, a: t.ver_gabarito(s, p, a))
+
+
+@rotas.get("/professor/publicacoes/{publicacao_id}/respostas")
+def respostas(publicacao_id: int, professor: Usuario = Depends(exigir_professor), sessao: Session = Depends(obter_sessao)) -> dict:
+    from app.servicos import tentativas
+    return tentativas.respostas_da_publicacao(sessao, _minha(sessao, professor, publicacao_id))
+
+
+def _aluno_da_publicacao(sessao: Session, pub: Publicacao, aluno_id: int) -> None:
+    from app.modelos import Verificacao
+    from app.servicos.turmas import alunos_da_turma
+    respondeu = sessao.query(Verificacao.id).filter_by(publicacao_id=pub.id, aluno_id=aluno_id).first() is not None
+    if aluno_id not in alunos_da_turma(sessao, pub.turma_id) and not respondeu:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Aluno não encontrado nesta turma.")
+
+
+@rotas.post("/professor/publicacoes/{publicacao_id}/alunos/{aluno_id}/trancar")
+def trancar(publicacao_id: int, aluno_id: int, professor: Usuario = Depends(exigir_professor),
+            sessao: Session = Depends(obter_sessao)) -> dict:
+    from app.servicos import tentativas
+    pub = _minha(sessao, professor, publicacao_id)
+    _aluno_da_publicacao(sessao, pub, aluno_id)
+    with trava_do_aluno(aluno_id):
+        tentativas.trancar(sessao, pub, aluno_id)
+        sessao.commit()
+    return tentativas.respostas_da_publicacao(sessao, pub)
+
+
+@rotas.post("/professor/publicacoes/{publicacao_id}/alunos/{aluno_id}/destrancar")
+def destrancar(publicacao_id: int, aluno_id: int, professor: Usuario = Depends(exigir_professor),
+               sessao: Session = Depends(obter_sessao)) -> dict:
+    from app.servicos import tentativas
+    pub = _minha(sessao, professor, publicacao_id)
+    _aluno_da_publicacao(sessao, pub, aluno_id)
+    with trava_do_aluno(aluno_id):
+        tentativas.destrancar(sessao, pub, aluno_id)
+        sessao.commit()
+    return tentativas.respostas_da_publicacao(sessao, pub)
+
+
+class Liberar(BaseModel):
+    item_ids: list[int] = Field(default_factory=list, max_length=100)
+
+
+@rotas.post("/professor/publicacoes/{publicacao_id}/liberar-tentativa")
+def liberar(publicacao_id: int, dados: Liberar, professor: Usuario = Depends(exigir_professor),
+            sessao: Session = Depends(obter_sessao)) -> dict:
+    from app.servicos import tentativas
+    n = tentativas.liberar_tentativa(sessao, _minha(sessao, professor, publicacao_id), dados.item_ids or None)
+    sessao.commit()
+    return {"alunos": n}

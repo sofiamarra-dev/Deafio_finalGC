@@ -244,3 +244,55 @@ Testes: 133 passando.
 7. Área de perigo → "Excluir de vez…": mostra quantos alunos perdem respostas; o botão só libera com o nome exato.
 
 Testes: 146 passando.
+
+## Fase 6: Tentativas
+
+**O que foi feito**
+- "Verificar" por questão com as regras da seção 8: número de tentativas (ou sem limite), "tentar de novo na hora"
+  (sim/não) e limite de "Verificar" por questão em cada tentativa.
+- Questão certa fica certa e fechada (não verifica de novo). Na tentativa nova, só as erradas abrem.
+- A tentativa termina sozinha quando todas as questões ficam fechadas, ou pelo botão "Terminar tentativa".
+  Aparece o **resumo** (certas, "Verificar" de cada questão) e, se sobrar tentativa, o botão **Tentar de novo**.
+- **Gabarito**: só aparece quando o aluno não pode mais tentar (sem tentativas, prazo fechado sem atraso, trancado ou
+  "Ver gabarito"). "Ver gabarito" pede confirmação com a frase da seção 8.4 e tranca.
+- Prazo: depois do prazo, se a publicação não aceita atrasadas, o "Verificar" é recusado (o aluno vê o gabarito).
+- A tentativa em andamento fica no servidor (fechar a página e voltar continua de onde parou). O código digitado e
+  ainda não verificado fica no navegador (`localStorage`), só nas questões de escrever código.
+- Professor: na tela da publicação, tabela **Respostas dos alunos** (certas, tentativas, nº de "Verificar" por questão,
+  situação, Trancar/Destrancar). Na aba **Alunos**, cada aluno ganhou "Atividades da turma" com o mesmo.
+  Destrancar dá exatamente 1 tentativa a mais (avisa se o aluno viu o gabarito).
+- Depois de mudar a correção de uma questão que já tinha respostas, a tela oferece
+  **Liberar nova tentativa para quem já respondeu** (+1 tentativa para quem respondeu aquelas questões).
+
+**Decisões [TÉCNICO]**
+- A primeira tentativa começa sozinha no primeiro "Verificar"; as seguintes, só pelo "Tentar de novo"
+  (é assim que "a nova só começa depois do resumo" fica garantido no servidor).
+- "Ver gabarito" e "Trancar" terminam a tentativa em andamento. Trancar não paga bônus (gancho de fim de tentativa
+  não roda); "Ver gabarito" e "Terminar tentativa" rodam.
+- Ganchos `AO_ACERTAR` e `AO_TERMINAR` em `servicos/tentativas.py`, para as fases 7 (XP) e 8 (conquistas).
+- Sem migração nova (as tabelas entraram na fase 5).
+
+**Testes antigos que mudaram (a regra mudou)**
+- `test_publicacoes.py::test_trocar_o_gabarito_sobe_a_versao...` (escrito na fase 5): a mesma aluna verificava de novo
+  uma questão que já tinha acertado. Na fase 6, questão certa fica fechada (seção 8.2: "as certas continuam certas").
+  Agora quem responde depois da troca do gabarito são outros dois alunos. O que o teste confere não mudou.
+
+**Corrigido de fase anterior**
+- A tela de um aluno (aba Alunos) ainda lia o "progresso nas extras" antigas, que saiu na fase 4: a tela quebrava.
+  Agora o número é "questões certas nas atividades".
+
+**DÚVIDA PARA A PESSOA**
+- "Destrancar" depois de "Ver gabarito" libera o aluno a responder de novo, mas mantive a marca "viu o gabarito"
+  (na fase 7, ela vai impedir XP nessa publicação, como diz a seção 8.4). Confirme se é isso.
+- Uma questão já certa não pode ser verificada de novo (nem para treinar). Parece o que a seção 8.2 quer.
+
+**Como testar no navegador**
+A tela de regras ao publicar chega na fase 7. Até lá, publique pela tela normal (sem limite de tentativas) ou,
+para testar limites, no console do navegador logado como professor:
+`fetch('/api/professor/atividades/ID/publicar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({turma_id:TURMA,regras:{tentativas:2,tentar_na_hora:false}})})`
+1. Aluno → Atividades → abra a atividade. Erre uma, acerte outra: aparece o resumo e "Tentar de novo".
+2. Tentar de novo: só a errada abre. Clique em "Ver gabarito" → confirme → aparecem as respostas certas.
+3. Professor → a publicação → "Respostas dos alunos": veja os "Verificar" e clique em Destrancar.
+4. Professor → Alunos → o aluno → "Atividades da turma".
+
+Testes: 160 passando.
