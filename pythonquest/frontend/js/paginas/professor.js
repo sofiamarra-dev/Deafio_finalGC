@@ -9,11 +9,15 @@ import { icone } from '../componentes/icones.js';
 import { abaTurmas } from './professor/turmas.js';
 import { abaVisao } from './professor/visao.js';
 import { abaExtrasAntigas } from './professor/extras-antigas.js';
+import { abaGraficos } from './professor/graficos.js';
+import { abaAlunos } from './professor/alunos.js';
 
 /* [id na URL, nome, ícone, precisa de turma?, desenhar({ turmas, turma, parametros })] */
 const ABAS = [
   ['turmas', 'Turmas', 'casa', false, abaTurmas],
   ['visao', 'Visão da turma', 'estrela', true, abaVisao],
+  ['graficos', 'Gráficos', 'grafico', true, abaGraficos],
+  ['alunos', 'Alunos', 'pessoa', true, abaAlunos],
   ['extras', 'Atividades extras', 'prancheta', true, abaExtrasAntigas],
 ];
 const ABA_PADRAO = 'visao';

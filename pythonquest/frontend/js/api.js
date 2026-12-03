@@ -73,6 +73,7 @@ export const api = {
   responderExtra: (id, resposta) => pedir(`/extras/${id}/responder`, { metodo: 'POST', corpo: { resposta } }),
   criarTurma: nome => pedir('/professor/turmas', { metodo: 'POST', corpo: { nome } }),
   encerrarTurma: id => pedir(`/professor/turmas/${id}/encerrar`, { metodo: 'POST' }),
+  alunoDaTurma: (turmaId, alunoId) => pedir(`/professor/turmas/${turmaId}/alunos/${alunoId}`),
   tirarDaTurma: (turmaId, alunoId) => pedir(`/professor/turmas/${turmaId}/alunos/${alunoId}`, { metodo: 'DELETE' }),
   guia: moduloId => pedir(`/modulos/${encodeURIComponent(moduloId)}/guia`),
   exercicio: id => pedir(`/exercicios/${encodeURIComponent(id)}`),

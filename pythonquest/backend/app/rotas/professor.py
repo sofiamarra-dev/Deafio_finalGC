@@ -9,7 +9,7 @@ from app.esquemas.contas import NovaTurma
 from app.modelos import Matricula, Turma, Usuario
 from app.servicos.autenticacao import exigir_professor
 from app.servicos.criatura import ovo_da_turma
-from app.servicos.painel import painel_da_turma
+from app.servicos.painel import aluno_no_painel, painel_da_turma
 from app.servicos.turmas import criar_turma, encerrar_turma, tirar_da_turma, turma_do_professor
 
 rotas = APIRouter(prefix="/api/professor", tags=["professor"])
@@ -70,3 +70,14 @@ def tirar_aluno(turma_id: int, aluno_id: int, professor: Usuario = Depends(exigi
 def painel(turma_id: int, professor: Usuario = Depends(exigir_professor), sessao: Session = Depends(obter_sessao)) -> dict:
     turma = _turma_ou_404(sessao, professor, turma_id)
     return {"turma": _dados_turma(turma), "ovo": ovo_da_turma(sessao, turma.id), **painel_da_turma(sessao, turma.id)}
+
+
+@rotas.get("/turmas/{turma_id}/alunos/{aluno_id}")
+def aluno_da_turma(turma_id: int, aluno_id: int, professor: Usuario = Depends(exigir_professor),
+                   sessao: Session = Depends(obter_sessao)) -> dict:
+    """Visão detalhada de um aluno. O professor só vê alunos das próprias turmas."""
+    turma = _turma_ou_404(sessao, professor, turma_id)
+    dados = aluno_no_painel(sessao, turma.id, aluno_id)
+    if dados is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Aluno não encontrado nesta turma.")
+    return dados

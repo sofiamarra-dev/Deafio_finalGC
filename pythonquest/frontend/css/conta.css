@@ -128,3 +128,6 @@
 }
 .turma-encerrada{opacity:.75}
 .selo-encerrada{margin-left:8px;padding:2px 8px;border-radius:999px;border:1px solid var(--borda);font:600 11px var(--fonte-texto);color:var(--texto-2);text-transform:uppercase;vertical-align:middle}
+.ranking-prof a,.painel-atencao a,.tabela-alunos a{color:inherit}
+.titulo-aluno{font-family:var(--fonte-titulo);font-weight:500;font-size:24px;margin:0}
+.tabela-historico td small{display:block}

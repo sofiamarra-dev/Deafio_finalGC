@@ -176,4 +176,89 @@ def painel_da_turma(sessao: Session, turma_id: int) -> dict:
         "ativos_7_dias": sum(1 for l in linhas if l["ultimo_envio"] and l["ultimo_envio"] >= limite_inativo.isoformat()),
         "assuntos": por_assunto(envios, _assuntos(sessao)), "erros_comuns": erros_comuns(envios),
         "exercicios_dificeis": exercicios_dificeis(sessao, ids), "atividade": atividade(envios),
+        "trilha": progresso_na_trilha(sessao, ids),
+        # ranking da turma visto pelo professor: por enquanto só o XP da trilha (o XP da turma entra na fase 7)
+        "ranking": [{"posicao": i, "id": l["id"], "nome": l["nome"], "apelido": l["apelido"], "xp": l["xp"]}
+                    for i, l in enumerate(sorted(linhas, key=lambda l: (-l["xp"], l["nome"])), start=1)],
     }
+
+
+# ---------- Painel do professor: gráficos e visão por aluno ----------
+
+def progresso_na_trilha(sessao: Session, alunos: list[int]) -> list[dict]:
+    """Quantos alunos da turma já concluíram cada sala, na ordem da trilha."""
+    modulos = sessao.scalars(select(Modulo).order_by(Modulo.ordem)).all()
+    feitas = Counter(sessao.scalars(select(ProgressoModulo.modulo_id).where(ProgressoModulo.aluno_id.in_(alunos)))) \
+        if alunos else Counter()
+    return [{"id": m.id, "titulo": m.titulo, "ordem": m.ordem, "concluiram": feitas[m.id], "alunos": len(alunos),
+             "porcentagem": round(100 * feitas[m.id] / len(alunos)) if alunos else 0} for m in modulos]
+
+
+def historico_do_aluno(sessao: Session, aluno_id: int) -> list[dict]:
+    """Uma linha por exercício da trilha que o aluno já tentou: tentativas, acertos, erros, tipo de erro,
+    dicas abertas e o tempo até acertar (da abertura do exercício até o primeiro acerto)."""
+    exercicios = {e.id: e for e in sessao.scalars(select(Exercicio))}
+    modulos = {m.id: m for m in sessao.scalars(select(Modulo))}
+    envios = sessao.scalars(select(Envio).where(Envio.aluno_id == aluno_id).order_by(Envio.criado_em, Envio.id)).all()
+    dicas = Counter(sessao.scalars(select(DicaVista.exercicio_id).where(DicaVista.aluno_id == aluno_id)))
+    por_exercicio = defaultdict(list)
+    for e in envios:
+        por_exercicio[e.exercicio_id].append(e)
+    linhas = []
+    for exercicio_id, lista in por_exercicio.items():
+        ex = exercicios.get(exercicio_id)
+        if ex is None:
+            continue
+        acerto = next((e for e in lista if e.correto), None)
+        erros = [e for e in lista if not e.correto]
+        tipos = Counter(e.tipo_erro for e in erros if e.tipo_erro)
+        modulo = modulos.get(ex.modulo_id)
+        linhas.append({
+            "id": ex.id, "titulo": ex.titulo, "sala": modulo.titulo if modulo else "", "ordem_sala": modulo.ordem if modulo else 0,
+            "ordem": ex.ordem, "tipo": ex.tipo, "envios": len(lista), "acertos": len(lista) - len(erros), "erros": len(erros),
+            "concluido": acerto is not None,
+            "envios_ate_acertar": lista.index(acerto) + 1 if acerto else None,
+            "tipos_de_erro": [{"tipo": t, "nome": NOME_ERRO.get(t, t), "vezes": n} for t, n in tipos.most_common()],
+            "dicas": dicas[ex.id],
+            "segundos_ate_acertar": round(acerto.duracao_ms / 1000) if acerto and acerto.duracao_ms is not None else None,
+            "ultimo_envio": lista[-1].criado_em.isoformat() + "Z",
+        })
+    return sorted(linhas, key=lambda l: (l["ordem_sala"], l["ordem"]))
+
+
+def progresso_nas_extras(sessao: Session, aluno_id: int, turma_id: int) -> dict:
+    """Atividades extras da turma: quantas existem com correção e quantas o aluno já acertou."""
+    from app.modelos import AtividadeExtra, EnvioExtra
+    corrigidas = list(sessao.scalars(select(AtividadeExtra.id).where(AtividadeExtra.turma_id == turma_id,
+                                                                      AtividadeExtra.tipo != "material")))
+    feitas = set(sessao.scalars(select(EnvioExtra.atividade_id).where(EnvioExtra.aluno_id == aluno_id, EnvioExtra.correto,
+                                                                     EnvioExtra.atividade_id.in_(corrigidas)))) if corrigidas else set()
+    return {"total": len(corrigidas), "feitas": len(feitas)}
+
+
+def aluno_no_painel(sessao: Session, turma_id: int, aluno_id: int) -> dict | None:
+    """Tudo sobre um aluno da turma, para a aba Alunos. None se ele não está na turma."""
+    if aluno_id not in set(sessao.scalars(select(Matricula.aluno_id).where(Matricula.turma_id == turma_id))):
+        return None
+    aluno = sessao.get(Usuario, aluno_id)
+    xp = xp_total(sessao, aluno_id)
+    total_salas = sessao.query(Modulo).count()
+    salas = sessao.query(ProgressoModulo).filter(ProgressoModulo.aluno_id == aluno_id).count()
+    return {
+        "aluno": {"id": aluno.id, "nome": aluno.nome, "apelido": nome_exibido(aluno), "xp": xp, "nivel": nivel_de(xp)},
+        "trilha": {"salas": salas, "total_salas": total_salas,
+                   "salas_lista": progresso_na_trilha_do_aluno(sessao, aluno_id)},
+        "extras": progresso_nas_extras(sessao, aluno_id, turma_id),
+        "evolucao": evolucao_do_aluno(sessao, aluno_id),
+        "historico": historico_do_aluno(sessao, aluno_id),
+    }
+
+
+def progresso_na_trilha_do_aluno(sessao: Session, aluno_id: int) -> list[dict]:
+    modulos = sessao.scalars(select(Modulo).order_by(Modulo.ordem)).all()
+    feitos = Counter(sessao.scalars(select(Exercicio.modulo_id).join(ProgressoExercicio, ProgressoExercicio.exercicio_id == Exercicio.id)
+                                    .where(ProgressoExercicio.aluno_id == aluno_id, ProgressoExercicio.concluido_em.is_not(None))))
+    totais = Counter(sessao.scalars(select(Exercicio.modulo_id)))
+    concluidas = set(sessao.scalars(select(ProgressoModulo.modulo_id).where(ProgressoModulo.aluno_id == aluno_id)))
+    return [{"id": m.id, "titulo": m.titulo, "feitos": feitos[m.id], "total": totais[m.id], "concluida": m.id in concluidas}
+            for m in modulos]

@@ -86,9 +86,44 @@ Testes: 116 passando (nenhum teste novo: a fase só reorganiza o frontend).
 **Como testar no navegador**
 1. Rode de novo o `rodar/windows.bat` (tem migração nova).
 2. Como `aluno@teste.com`: no Perfil, a turma aparece sem o botão de sair.
-3. Crie outro aluno com o código de outra turma e tente, no perfil do aluno de teste... (ou na Arena) entrar com um
-   código de outra turma: aparece o aviso "Você já está na turma...".
+3. No Perfil do aluno de teste, em "Entrar em outra turma", digite o código de outra turma (crie uma como professor):
+   aparece o aviso "Você já está na turma...".
 4. Como `professor@teste.com`, em "Visão da turma", clique em "Tirar da turma" num aluno: ele some da lista e fica
    livre. Na aba Turmas, "Encerrar turma" marca a turma como encerrada e esconde o código.
 
 Testes: 125 passando.
+
+---
+
+## Fase 3: Gráficos e alunos
+
+**O que foi feito**
+- Aba **Gráficos** (`js/paginas/professor/graficos.js`): atividade da turma em 14 dias, taxa de acerto por assunto,
+  erros mais comuns e **progresso na trilha** (porcentagem da turma que concluiu cada sala). Usa as barras que já
+  existem em `componentes/graficos.js`, sem biblioteca. Sem envios, diz que ainda não há dados.
+- Aba **Alunos** (`js/paginas/professor/alunos.js`): a lista da turma (ordenável) e, clicando no nome,
+  `#professor/turma/3/alunos/ID` com: nível, XP da trilha, salas, extras certas, envios/certos/erros/dicas, atividade de
+  14 dias, assuntos fracos, erros comuns, progresso por sala e o **histórico de questões** (envios, certos, erros, em
+  qual envio acertou, tipos de erro, dicas abertas e tempo até acertar). O botão "Tirar da turma" mudou para cá.
+- Aba **Visão da turma** ficou como o documento pede: números, "precisam de atenção", **ranking da turma**
+  (por enquanto só XP da trilha; o XP da turma entra na fase 7) e "exercícios em que a turma mais trava".
+- Backend: `GET /api/professor/turmas/{id}/alunos/{aluno_id}`; o painel da turma ganhou `trilha` e `ranking`.
+  Funções novas em `servicos/painel.py`: `progresso_na_trilha`, `historico_do_aluno`, `progresso_nas_extras`,
+  `aluno_no_painel`, `progresso_na_trilha_do_aluno`.
+- Testes novos: `backend/testes/test_painel_professor.py`.
+- Correção da fase 2 que entrou neste commit: o campo "Entrar em outra turma" voltou ao perfil de quem já tem turma,
+  porque o documento pede que a tela mostre o aviso "Você já está na turma X..." (sem o campo, o aviso nunca aparecia).
+
+**Decisões [TÉCNICO]**
+- "Tempo até acertar" = tempo da abertura do exercício até o envio certo (o `duracao_ms` que o servidor já grava,
+  com o teto que já existia). Sem abertura registrada, mostra "–".
+- "Progresso nas extras" do aluno usa as extras de hoje (antigas). Na fase 4/6 passa a usar as publicações novas.
+
+**O que ficou faltando**: extrato do XP da turma e nº de "Verificar" por questão na aba Alunos (precisam das fases 6 e 7).
+
+**Como testar no navegador**
+1. Como `aluno@teste.com`, resolva e erre alguns exercícios na trilha.
+2. Como `professor@teste.com`: aba **Gráficos** mostra a atividade, os assuntos, os erros e o progresso na trilha;
+   aba **Alunos** → clique no nome do aluno para ver o histórico. "Tirar da turma" fica lá.
+
+Testes: 129 passando.

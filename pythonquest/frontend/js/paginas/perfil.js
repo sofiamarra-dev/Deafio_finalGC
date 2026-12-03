@@ -79,11 +79,11 @@ function secaoTurmas(perfil, recarregar) {
     aviso.hidden = true;
     try { sessao.definir(await api.entrarNaTurma(campo.value)); await recarregar(); } catch (erro) { falhou(erro); }
   } },
-    el('label', { htmlFor: 'perfil-codigo-turma' }, 'Entrar em uma turma'),
+    el('label', { htmlFor: 'perfil-codigo-turma' }, perfil.turmas.length ? 'Entrar em outra turma' : 'Entrar em uma turma'),
     el('div', { className: 'arena-turma-linha' }, campo, el('button', { className: 'botao', type: 'submit' }, 'Entrar')),
     el('p', { className: 'campo-ajuda' }, 'Peça o código ao professor. Os duelos da Arena são com os colegas da sua turma.'));
   return el('section', { className: 'secao-perfil' }, el('h2', {}, 'Sua turma'),
-    el('div', { className: 'cartao' }, lista, perfil.turmas.length ? null : form, aviso));
+    el('div', { className: 'cartao' }, lista, form, aviso));
 }
 
 function secaoCriatura(c, proprio, pintura = null) {
