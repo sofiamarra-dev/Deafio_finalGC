@@ -119,10 +119,8 @@ function paginaSaguao() {
         ? (d.colegas.length
           ? [el('h2', { className: 'arena-subtitulo' }, `Sua turma · ${d.colegas.filter(c => c.online).length} na Arena agora`),
             el('ul', { className: 'lista-colegas' }, d.colegas.map(c => cartaoColega(c, d, agir))),
-            el('p', { className: 'jogador-legenda' }, 'Aparece como "na Arena" quem está com esta página aberta. ',
-              el('a', { href: '#perfil' }, 'Trocar de turma'))]
-          : el('p', { className: 'aviso' }, 'Você é o primeiro da turma por aqui. Quando os colegas entrarem, eles aparecem nesta lista. ',
-            el('a', { href: '#perfil' }, 'Trocar de turma')))
+            el('p', { className: 'jogador-legenda' }, 'Aparece como "na Arena" quem está com esta página aberta.')]
+          : el('p', { className: 'aviso' }, 'Você é o primeiro da turma por aqui. Quando os colegas entrarem, eles aparecem nesta lista.'))
         : formularioTurma(() => atualizar(true))].flat().filter(Boolean));
   }
 
