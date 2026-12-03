@@ -1,7 +1,7 @@
 /* Alternativas como cartões 2D. Teclas 1 a 4 escolhem. */
 import { el } from '../util.js';
 
-export function criarMultiplaEscolha(exercicio, aoMudar) {
+export function criarMultiplaEscolha(exercicio, aoMudar, { teclas: usarTeclas = true } = {}) {
   let escolhida = null;
   const opcoes = exercicio.alternativas.map((alt, i) => {
     const botao = el('button', { type: 'button', className: 'alternativa', role: 'radio', 'aria-checked': 'false',
@@ -25,7 +25,7 @@ export function criarMultiplaEscolha(exercicio, aoMudar) {
       if (alt) escolher(alt.id);
     }
   }
-  document.addEventListener('keydown', teclas);
+  if (usarTeclas) document.addEventListener('keydown', teclas); // várias questões na mesma tela: sem atalho
 
   return { elemento: grupo, resposta: () => escolhida, pronta: () => escolhida !== null, tipo: 'escolha' };
 }

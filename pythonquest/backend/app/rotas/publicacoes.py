@@ -1,0 +1,254 @@
+"""Publicações: o professor publica uma atividade da biblioteca numa turma e cuida dela; o aluno vê e responde.
+
+Toda rota de aluno filtra: publicação da turma dele, publicada e já aberta. Qualquer outra (rascunho, agendada,
+arquivada, de outra turma) responde 404 com a mesma mensagem de um id que não existe."""
+import re
+
+from fastapi import APIRouter, Depends, HTTPException, Response, status
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+
+from app.correcao.corretor import RespostaInvalida
+from app.correcao.sandbox import CorretorIndisponivel
+from app.db import obter_sessao
+from app.modelos import Publicacao, Turma, Usuario
+from app.servicos import biblioteca, publicacoes as servico
+from app.servicos import respostas_extras
+from app.servicos.autenticacao import exigir_aluno, exigir_professor, trava_do_aluno
+
+rotas = APIRouter(prefix="/api", tags=["publicações"])
+NAO_ENCONTRADA = "Atividade não encontrada."
+
+
+def _recusa(erro: servico.PublicacaoRecusada) -> HTTPException:
+    if len(erro.problemas) == 1 and erro.problemas[0] == str(erro):
+        return HTTPException(erro.status, str(erro))
+    return HTTPException(erro.status, [{"msg": p} for p in erro.problemas])
+
+
+def _minha(sessao: Session, professor: Usuario, publicacao_id: int) -> Publicacao:
+    pub = servico.do_professor(sessao, professor, publicacao_id)
+    if pub is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Publicação não encontrada.")
+    return pub
+
+
+# ---------- Professor ----------
+
+class NovaPublicacao(BaseModel):
+    turma_id: int
+    abre_em: str | None = None
+    fecha_em: str | None = None
+    regras: dict = Field(default_factory=dict)
+
+
+class Datas(BaseModel):
+    model_config = {"extra": "forbid"}
+    abre_em: str | None = None
+    fecha_em: str | None = None
+
+
+class Conteudo(BaseModel):
+    conteudo: dict
+
+
+class Confirmacao(BaseModel):
+    confirmacao: str = Field(max_length=200)
+
+
+@rotas.post("/professor/atividades/{atividade_id}/publicar", status_code=status.HTTP_201_CREATED)
+def publicar(atividade_id: int, dados: NovaPublicacao, professor: Usuario = Depends(exigir_professor),
+             sessao: Session = Depends(obter_sessao)) -> dict:
+    atividade = biblioteca.da_biblioteca(sessao, professor, atividade_id)
+    if atividade is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Atividade não encontrada.")
+    try:
+        pub = servico.publicar(sessao, professor, atividade, sessao.get(Turma, dados.turma_id), dados.abre_em,
+                               dados.fecha_em, dados.regras)
+    except servico.PublicacaoRecusada as erro:
+        sessao.rollback()
+        raise _recusa(erro) from erro
+    sessao.commit()
+    return servico.detalhe_professor(sessao, pub)
+
+
+@rotas.get("/professor/turmas/{turma_id}/publicacoes")
+def da_turma(turma_id: int, professor: Usuario = Depends(exigir_professor), sessao: Session = Depends(obter_sessao)) -> list[dict]:
+    turma = sessao.get(Turma, turma_id)
+    if turma is None or turma.professor_id != professor.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Turma não encontrada.")
+    return servico.publicacoes_da_turma(sessao, turma)
+
+
+@rotas.get("/professor/publicacoes/{publicacao_id}")
+def detalhe(publicacao_id: int, professor: Usuario = Depends(exigir_professor), sessao: Session = Depends(obter_sessao)) -> dict:
+    return servico.detalhe_professor(sessao, _minha(sessao, professor, publicacao_id))
+
+
+@rotas.patch("/professor/publicacoes/{publicacao_id}/datas")
+def mudar_datas(publicacao_id: int, dados: Datas, professor: Usuario = Depends(exigir_professor),
+                sessao: Session = Depends(obter_sessao)) -> dict:
+    pub = _minha(sessao, professor, publicacao_id)
+    try:
+        servico.editar_datas(pub, dados.model_dump(exclude_unset=True))
+    except servico.PublicacaoRecusada as erro:
+        sessao.rollback()
+        raise _recusa(erro) from erro
+    sessao.commit()
+    return servico.detalhe_professor(sessao, pub)
+
+
+@rotas.patch("/professor/publicacoes/{publicacao_id}/regras")
+def mudar_regras(publicacao_id: int, dados: dict, professor: Usuario = Depends(exigir_professor),
+                 sessao: Session = Depends(obter_sessao)) -> dict:
+    pub = _minha(sessao, professor, publicacao_id)
+    try:
+        servico.editar_regras(pub, dados)
+    except servico.PublicacaoRecusada as erro:
+        sessao.rollback()
+        raise _recusa(erro) from erro
+    sessao.commit()
+    return servico.detalhe_professor(sessao, pub)
+
+
+@rotas.put("/professor/publicacoes/{publicacao_id}/conteudo")
+def mudar_conteudo(publicacao_id: int, dados: Conteudo, professor: Usuario = Depends(exigir_professor),
+                   sessao: Session = Depends(obter_sessao)) -> dict:
+    pub = _minha(sessao, professor, publicacao_id)
+    try:
+        mudancas = servico.editar_conteudo(sessao, pub, dados.conteudo)
+    except servico.PublicacaoRecusada as erro:
+        sessao.rollback()
+        raise _recusa(erro) from erro
+    sessao.commit()
+    return {**servico.detalhe_professor(sessao, pub), **mudancas}
+
+
+@rotas.post("/professor/publicacoes/{publicacao_id}/para-biblioteca")
+def para_biblioteca(publicacao_id: int, professor: Usuario = Depends(exigir_professor),
+                    sessao: Session = Depends(obter_sessao)) -> dict:
+    atividade = servico.copiar_para_biblioteca(sessao, professor, _minha(sessao, professor, publicacao_id))
+    sessao.commit()
+    return biblioteca.resumo(atividade)
+
+
+@rotas.post("/professor/publicacoes/{publicacao_id}/arquivar")
+def arquivar(publicacao_id: int, professor: Usuario = Depends(exigir_professor), sessao: Session = Depends(obter_sessao)) -> dict:
+    pub = _minha(sessao, professor, publicacao_id)
+    servico.arquivar(pub)
+    sessao.commit()
+    return servico.detalhe_professor(sessao, pub)
+
+
+@rotas.delete("/professor/publicacoes/{publicacao_id}", status_code=status.HTTP_204_NO_CONTENT)
+def cancelar(publicacao_id: int, professor: Usuario = Depends(exigir_professor), sessao: Session = Depends(obter_sessao)) -> None:
+    try:
+        servico.cancelar(sessao, _minha(sessao, professor, publicacao_id))
+    except servico.PublicacaoRecusada as erro:
+        sessao.rollback()
+        raise _recusa(erro) from erro
+    sessao.commit()
+
+
+@rotas.get("/professor/publicacoes/{publicacao_id}/exclusao")
+def previa_exclusao(publicacao_id: int, professor: Usuario = Depends(exigir_professor),
+                    sessao: Session = Depends(obter_sessao)) -> dict:
+    return servico.previa_da_exclusao(sessao, _minha(sessao, professor, publicacao_id))
+
+
+@rotas.post("/professor/publicacoes/{publicacao_id}/excluir", status_code=status.HTTP_204_NO_CONTENT)
+def excluir(publicacao_id: int, dados: Confirmacao, professor: Usuario = Depends(exigir_professor),
+            sessao: Session = Depends(obter_sessao)) -> None:
+    try:
+        servico.excluir_de_vez(sessao, _minha(sessao, professor, publicacao_id), dados.confirmacao)
+    except servico.PublicacaoRecusada as erro:
+        sessao.rollback()
+        raise _recusa(erro) from erro
+    sessao.commit()
+
+
+@rotas.get("/professor/publicacoes/{publicacao_id}/pdf")
+def pdf_professor(publicacao_id: int, professor: Usuario = Depends(exigir_professor),
+                  sessao: Session = Depends(obter_sessao)) -> Response:
+    return _pdf(_minha(sessao, professor, publicacao_id))
+
+
+# ---------- Aluno ----------
+
+def _do_aluno(sessao: Session, aluno: Usuario, publicacao_id: int) -> Publicacao:
+    pub = servico.do_aluno(sessao, aluno, publicacao_id)
+    if pub is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, NAO_ENCONTRADA)
+    return pub
+
+
+def _pdf(pub: Publicacao) -> Response:
+    if pub.arquivo is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "PDF não encontrado.")
+    nome = re.sub(r"[^A-Za-z0-9.\-]+", "_", pub.arquivo_nome or "material.pdf")
+    return Response(pub.arquivo, media_type="application/pdf",
+                    headers={"Content-Disposition": f'inline; filename="{nome}"', "X-Content-Type-Options": "nosniff"})
+
+
+@rotas.get("/extras")
+def lista_do_aluno(aluno: Usuario = Depends(exigir_aluno), sessao: Session = Depends(obter_sessao)) -> list[dict]:
+    return servico.lista_do_aluno(sessao, aluno)
+
+
+@rotas.get("/extras/{publicacao_id}")
+def abrir(publicacao_id: int, aluno: Usuario = Depends(exigir_aluno), sessao: Session = Depends(obter_sessao)) -> dict:
+    from app.servicos import tentativas  # fase 6: tentativa, situação e resumo
+    pub = _do_aluno(sessao, aluno, publicacao_id)
+    servico.marcar_vista(sessao, pub, aluno)
+    dados = tentativas.tela_do_aluno(sessao, pub, aluno)
+    sessao.commit()
+    return dados
+
+
+@rotas.get("/extras/{publicacao_id}/pdf")
+def pdf_aluno(publicacao_id: int, aluno: Usuario = Depends(exigir_aluno), sessao: Session = Depends(obter_sessao)) -> Response:
+    return _pdf(_do_aluno(sessao, aluno, publicacao_id))
+
+
+class Resposta(BaseModel):
+    resposta: str = Field(default="", max_length=20_000)
+
+
+@rotas.post("/extras/{publicacao_id}/itens/{item_id}/verificar")
+def verificar(publicacao_id: int, item_id: int, dados: Resposta, aluno: Usuario = Depends(exigir_aluno),
+              sessao: Session = Depends(obter_sessao)) -> dict:
+    from app.servicos import tentativas
+    pub = _do_aluno(sessao, aluno, publicacao_id)
+    item = respostas_extras.item_da_publicacao(sessao, pub, item_id)
+    if item is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Questão não encontrada.")
+    with trava_do_aluno(aluno.id):  # dois "Verificar" juntos não podem pagar duas vezes
+        try:
+            r = tentativas.verificar(sessao, pub, item, aluno, dados.resposta)
+        except respostas_extras.VerificarRecusado as erro:
+            sessao.rollback()
+            raise HTTPException(erro.status, str(erro)) from erro
+        except RespostaInvalida as erro:
+            sessao.rollback()
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(erro)) from erro
+        except CorretorIndisponivel as erro:
+            sessao.rollback()
+            raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE,
+                                "O corretor está fora do ar agora (o Docker está aberto?). Sua resposta não foi contada.") from erro
+        sessao.commit()
+    return r
+
+
+@rotas.post("/extras/{publicacao_id}/itens/{item_id}/dica")
+def dica(publicacao_id: int, item_id: int, aluno: Usuario = Depends(exigir_aluno), sessao: Session = Depends(obter_sessao)) -> dict:
+    from app.servicos import tentativas
+    pub = _do_aluno(sessao, aluno, publicacao_id)
+    item = respostas_extras.item_da_publicacao(sessao, pub, item_id)
+    if item is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Questão não encontrada.")
+    try:
+        r = tentativas.abrir_dica(sessao, pub, item, aluno)
+    except respostas_extras.VerificarRecusado as erro:
+        raise HTTPException(erro.status, str(erro)) from erro
+    sessao.commit()
+    return r

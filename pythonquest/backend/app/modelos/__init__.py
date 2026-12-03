@@ -9,3 +9,6 @@ from app.modelos.atividades import Atividade  # noqa: F401
 from app.modelos.progresso import (  # noqa: F401
     Abertura, DicaVista, Envio, ProgressoExercicio, ProgressoModulo, ResultadoTeste,
 )
+from app.modelos.publicacoes import (  # noqa: F401
+    DicaExtraVista, ItemPublicacao, Publicacao, SituacaoNaPublicacao, TentativaExtra, Verificacao,
+)

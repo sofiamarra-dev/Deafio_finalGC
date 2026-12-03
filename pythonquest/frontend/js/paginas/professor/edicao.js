@@ -4,14 +4,19 @@
 import { el, irPara, trocar } from '../../util.js';
 import { api } from '../../api.js';
 import { montarEditor } from './editor-itens.js';
-import { confirmar, quando } from './comum.js';
+import { confirmar, quando, secao } from './comum.js';
+import { formularioPublicar, telaPublicacao } from './publicacao.js';
 
 const ESPERA_SALVAR_MS = 1500;
 const NOME_ESTADO = { rascunho: 'Rascunho', pronta: 'Pronta' };
 
-export async function abaEdicao({ turma, parametros }) {
-  const id = Number(parametros[0]);
+export async function abaEdicao({ turmas, turma, parametros }) {
   const base = turma ? `professor/turma/${turma.id}` : 'professor';
+  if (parametros[0] === 'publicacao') { // acompanhar uma publicação (fase 5)
+    if (!turma) return el('div', { className: 'cartao vazio' }, el('p', {}, 'Escolha uma turma no seletor do topo.'));
+    return telaPublicacao(Number(parametros[1]), { turma });
+  }
+  const id = Number(parametros[0]);
   if (!id) {
     return el('div', { className: 'cartao vazio' },
       el('p', {}, 'Escolha uma atividade na aba Atividades para editar, ou crie uma nova lá.'),
@@ -23,7 +28,11 @@ export async function abaEdicao({ turma, parametros }) {
 
   const selo = el('span', { className: 'selo-estado' });
   const situacao = el('span', { className: 'texto-2 situacao-salvar', role: 'status' }, `Salvo ${quando(a.atualizada_em)}`);
-  const desenharSelo = () => { selo.textContent = NOME_ESTADO[estado]; selo.dataset.estado = estado; };
+  const publicar = el('div', {});
+  const desenharSelo = () => {
+    selo.textContent = NOME_ESTADO[estado]; selo.dataset.estado = estado;
+    trocar(publicar, estado === 'pronta' ? secao('Publicar numa turma', formularioPublicar(id, turmas, turma)) : null);
+  };
 
   async function salvar() {
     clearTimeout(timer);
@@ -79,5 +88,5 @@ export async function abaEdicao({ turma, parametros }) {
 
   return el('div', { className: 'pagina-edicao' },
     el('a', { className: 'voltar', href: `#${base}/atividades` }, '← Biblioteca'),
-    acoes, aviso, editor.elemento);
+    acoes, aviso, editor.elemento, publicar);
 }

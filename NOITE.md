@@ -189,3 +189,58 @@ Testes: 129 passando.
 4. Importe um PDF com questões no formato "1) ... a) ... Resposta: b".
 
 Testes: 133 passando.
+
+## Fase 5: Publicação
+
+**O que foi feito**
+- Publicar é copiar: `POST /api/professor/atividades/{id}/publicar` copia os itens da atividade (só se estiver
+  **pronta**) para uma publicação na turma. Mudar a biblioteca depois não muda a publicação, e vice-versa.
+- Datas: "Abre em" (vazio = agora) e "Prazo" (vazio = sem prazo), digitados no horário de Brasília e guardados em UTC.
+  O status (Agendada para dd/mm às hh:mm, No ar, Encerrada, Arquivada) é calculado na hora, sem cron.
+  Depois que abriu, "Abre em" trava; o prazo pode ser estendido.
+- Recusas: atividade não pronta (mostra a lista do validador), turma encerrada, mesma atividade já ativa na turma
+  ("Arquive a outra primeiro").
+- Editar a publicação (só aquela turma): mudança que muda a correção sobe a **versão** da questão; cada "Verificar"
+  guarda a versão; respostas antigas mantêm a nota. Apagar questão com respostas = esconder. Ao salvar, a tela
+  pergunta "Aplicar esta correção também na biblioteca?".
+- Cancelar (só sem respostas), Arquivar e, na **Área de perigo**, Excluir de vez (prévia com números reais e
+  confirmação digitando o nome exato).
+- Aluno: menu **Atividades** (`#extras`): lista só o que está no ar ou encerrado da turma dele, com selo **nova** até
+  abrir. Dentro, materiais e questões (os mesmos componentes da trilha), cada questão com "Verificar" e dicas.
+  Qualquer id escondido ou que não existe dá o mesmo 404; a tela sorteia uma das 5 frases da seção 7.2.
+- Professor: aba Atividades ganhou "Publicações em <turma>" com filtro de status e "Acompanhar"; o editor da
+  biblioteca mostra "Publicar numa turma" quando a atividade está pronta.
+- Tabelas novas (migração `c3d4e5f6a7b8`): publicacoes, itens_publicacao, situacoes_na_publicacao,
+  tentativas_extras, verificacoes, dicas_extras_vistas. As de tentativa/situação já entram aqui para a fase 6 não
+  precisar de outra migração.
+
+**Decisões [TÉCNICO]**
+- O item publicado guarda o `id` do item da biblioteca como `chave` e ganha um id numérico próprio (o aluno usa esse).
+- "Excluir de vez" usa um registro de ganchos (`servicos/publicacoes_apagar.py`) para as fases 7 e 8 apagarem XP e
+  conquistas da publicação sem mexer no código da fase 5.
+- Na tela do aluno, as teclas 1–9 da múltipla escolha ficam desligadas (várias questões na mesma tela marcariam todas).
+  Mudança pequena e opcional em `exercicios/multipla-escolha.js`; a trilha continua igual.
+- O relógio de teste também vale para publicações (`relogio_das_extras` no conftest), para testar agendamento e prazo
+  sem esperar.
+- Até a fase 6, o "Verificar" não tem limite de tentativas e a explicação só aparece quando acerta.
+
+**Testes antigos que mudaram**
+- Nenhum. O teste "turma encerrada não aceita atividade nova" (tirado na fase 4) voltou em `test_publicacoes.py`
+  como `test_turma_encerrada_nao_aceita_publicacao_nova`.
+
+**DÚVIDA PARA A PESSOA**
+- Valores padrão das regras ao publicar (o documento não fixa todos): sem limite de tentativas, "tentar de novo na hora"
+  ligado, não aceita entrega atrasada, atraso vale 40%, bônus 10%, redução por erro 10%, dicas não tiram XP.
+  A tela de configuração (com "?") vem na fase 7; até lá todo mundo publica com esses padrões.
+
+**Como testar no navegador**
+1. Rode `rodar/windows.bat` de novo (migração nova).
+2. Professor → Atividades → abra uma atividade, "Marcar como pronta" → aparece "Publicar numa turma" no fim do editor.
+   Publique agora (ou preencha "Abre em" para agendar).
+3. Você vai para a tela da publicação: status, datas, editor do conteúdo desta turma, Arquivar/Cancelar e Área de perigo.
+4. Entre como aluno (outra janela anônima): menu **Atividades** → a atividade com selo NOVA → responda e clique em Verificar.
+5. Como aluno, abra `#extras/999`: aparece uma frase sorteada.
+6. Como professor, mude a alternativa certa e salve: a tela lista "versão 2" e quantos alunos já tinham respondido.
+7. Área de perigo → "Excluir de vez…": mostra quantos alunos perdem respostas; o botão só libera com o nome exato.
+
+Testes: 146 passando.

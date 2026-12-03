@@ -65,3 +65,9 @@ export function confirmar({ titulo, texto, rotulo = 'Confirmar', perigo = false 
     nao.addEventListener('click', () => modal.fechar());
   });
 }
+
+/* Para um <input type="datetime-local">: o servidor manda UTC ("...Z"), o campo mostra Brasília (UTC-3, sem horário de verão). */
+export function paraCampoData(iso) {
+  if (!iso) return '';
+  return new Date(new Date(iso).getTime() - 3 * 3600000).toISOString().slice(0, 16);
+}

@@ -72,6 +72,30 @@ function formularioImportar(base) {
       verExemplo, exemplo));
 }
 
+const FILTROS = [['todas', 'Todas'], ['no_ar', 'No ar'], ['agendada', 'Agendadas'], ['encerrada', 'Encerradas'], ['arquivada', 'Arquivadas']];
+
+async function publicacoesDaTurma(turma, base) {
+  const pubs = await api.publicacoesDaTurma(turma.id).catch(() => []);
+  const lista = el('ul', { className: 'lista-extras-professor' });
+  const desenhar = filtro => {
+    const escolhidas = pubs.filter(p => filtro === 'todas' || p.status === filtro);
+    trocar(lista, ...(escolhidas.length ? escolhidas.map(p => el('li', {},
+      el('div', { className: 'turma-dados' },
+        el('a', { href: `#${base}/edicao/publicacao/${p.id}` }, el('strong', {}, p.titulo)),
+        el('span', { className: 'selo-estado', 'data-estado': p.status }, p.rotulo_status),
+        el('div', { className: 'turma-info' }, `${plural(p.questoes, 'questão', 'questões')} · ${p.xp_total} XP · `
+          + plural(p.alunos_que_responderam, 'aluno respondeu', 'alunos responderam'))),
+      el('div', { className: 'turma-codigo' },
+        el('a', { className: 'botao secundario pequeno', href: `#${base}/edicao/publicacao/${p.id}` }, 'Acompanhar'))))
+      : [el('li', { className: 'turma-vazio' }, pubs.length ? 'Nenhuma publicação com este status.'
+        : 'Nada publicado nesta turma ainda. Abra uma atividade pronta da biblioteca e publique.')]));
+  };
+  const filtro = el('select', { 'aria-label': 'Filtrar por status', onchange: () => desenhar(filtro.value) },
+    FILTROS.map(([valor, nome]) => el('option', { value: valor }, nome)));
+  desenhar('todas');
+  return secao(`Publicações em ${turma.nome}`, el('label', { className: 'campo filtro-publicacoes' }, 'Mostrar', filtro), lista);
+}
+
 export async function abaAtividades({ turma }) {
   const base = turma ? `professor/turma/${turma.id}` : 'professor';
   const lista = el('ul', { className: 'lista-extras-professor' });
@@ -87,6 +111,7 @@ export async function abaAtividades({ turma }) {
     catch (erro) { evento.target.disabled = false; alert(erro.message); }
   } }, '+ Criar do zero');
   return el('div', { className: 'painel-turma' },
+    turma ? await publicacoesDaTurma(turma, base) : null,
     secao('Biblioteca', el('p', { className: 'texto-2' }, 'Suas atividades, sem turma. Uma atividade pode ser usada em várias turmas.'),
       el('div', { className: 'acoes-biblioteca' }, criar), lista),
     secao('Importar JSON ou PDF', formularioImportar(base)));

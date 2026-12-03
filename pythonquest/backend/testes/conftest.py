@@ -64,3 +64,13 @@ def relogio_da_batalha(monkeypatch):
     relogio.atual = relogio.Relogio()
     monkeypatch.setattr(batalha, "agora", lambda: relogio.atual())
     return relogio.atual
+
+
+@pytest.fixture(autouse=True)
+def relogio_das_extras(monkeypatch, relogio_da_batalha):
+    """As publicações (status, prazo, agendamento) usam o mesmo relógio de teste: relogio.andar(segundos)."""
+    from app.servicos import publicacoes, respostas_extras, tentativas
+    for modulo in (publicacoes, respostas_extras, tentativas):
+        if hasattr(modulo, "agora"):
+            monkeypatch.setattr(modulo, "agora", lambda: relogio_da_batalha())
+    return relogio_da_batalha
