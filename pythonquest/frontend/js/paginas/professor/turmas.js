@@ -2,23 +2,37 @@
 import { el, irPara, plural } from '../../util.js';
 import { api } from '../../api.js';
 import { criarOvo, ESTAGIOS } from '../../componentes/ovo.js';
-import { botaoCopiar, numero } from './comum.js';
+import { botaoCopiar, confirmar, numero } from './comum.js';
 
 let destacar = null; // turma recém-criada: o cartão dela entra com animação
 
+function botaoEncerrar(turma) {
+  return el('button', { type: 'button', className: 'botao secundario pequeno', onclick: async evento => {
+    const ok = await confirmar({ titulo: `Encerrar a turma ${turma.nome}?`, rotulo: 'Encerrar turma', perigo: true,
+      texto: 'Use no fim do semestre. Os alunos ficam livres para entrar em outra turma e não dá mais para mandar ' +
+        'atividades para esta. Tudo o que foi gravado continua guardado. Não tem como reabrir.' });
+    if (!ok) return;
+    evento.target.disabled = true;
+    try { await api.encerrarTurma(turma.id); irPara(`professor/turma/${turma.id}/turmas`); }
+    catch (erro) { evento.target.disabled = false; alert(erro.message); }
+  } }, 'Encerrar turma');
+}
+
 function cartaoTurma(turma) {
   const estagio = Math.min(turma.ovo?.estagio || 0, 6);
-  return el('li', { className: 'cartao turma-cartao' + (turma.id === destacar ? ' turma-nova' : '') },
+  return el('li', { className: 'cartao turma-cartao' + (turma.id === destacar ? ' turma-nova' : '') + (turma.encerrada ? ' turma-encerrada' : '') },
     el('div', { className: 'turma-cabeca' },
       el('div', { className: 'turma-ovo', title: 'Ovo da turma' }, criarOvo(estagio, { animar: false, cor: 'amarelo', especie: turma.ovo?.especie })),
       el('div', { className: 'turma-dados' },
-        el('strong', {}, turma.nome),
+        el('strong', {}, turma.nome, turma.encerrada ? el('span', { className: 'selo-encerrada' }, 'Encerrada') : null),
         el('div', { className: 'turma-info' }, `${plural(turma.alunos, 'aluno')} · ${plural(turma.ovo?.salas || 0, 'sala concluída', 'salas concluídas')}`),
         el('div', { className: 'turma-info' }, `Ovo: ${ESTAGIOS[estagio].nome}` + (turma.ovo?.nome_especie ? ` · ${turma.ovo.nome_especie}` : '')))),
-    el('div', { className: 'turma-convite' },
-      el('div', {}, el('small', {}, 'Código de convite'), el('code', {}, turma.codigo_convite)),
-      botaoCopiar(turma.codigo_convite)),
-    el('a', { className: 'botao largo', href: `#professor/turma/${turma.id}/visao` }, 'Ver painel da turma'));
+    turma.encerrada ? el('p', { className: 'turma-info' }, 'Turma encerrada: os alunos já podem entrar em outra.')
+      : el('div', { className: 'turma-convite' },
+        el('div', {}, el('small', {}, 'Código de convite'), el('code', {}, turma.codigo_convite)),
+        botaoCopiar(turma.codigo_convite)),
+    el('a', { className: 'botao largo', href: `#professor/turma/${turma.id}/visao` }, 'Ver painel da turma'),
+    turma.encerrada ? null : botaoEncerrar(turma));
 }
 
 function cartaoNovaTurma() {

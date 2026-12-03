@@ -77,7 +77,10 @@ def test_aluno_nao_cria_turma(aluno):
     assert aluno.post("/api/professor/turmas", json={"nome": "Minha"}).status_code == 403
 
 
-def test_aluno_sai_da_turma_e_entra_em_outra(aluno, fabrica):
+def test_aluno_so_troca_de_turma_quando_o_professor_tira(aluno, fabrica, cliente):
+    # Regra nova (PAINEL-PROFESSOR.md, seção 4): o aluno não sai sozinho; o professor tira e ele entra em outra.
+    from fastapi.testclient import TestClient
+    from app.main import app
     from app.modelos import Turma
     with fabrica() as s:
         s.add(Turma(nome="Turma B", codigo_convite="XYZ789", professor_id=1))
@@ -85,17 +88,23 @@ def test_aluno_sai_da_turma_e_entra_em_outra(aluno, fabrica):
     aluno.post("/api/contas/turma", json={"codigo_turma": "ABC234"})
     turmas = aluno.get("/api/perfil").json()["turmas"]
     assert [t["nome"] for t in turmas] == ["Turma A"]
-    r = aluno.delete(f"/api/contas/turma/{turmas[0]['id']}")
-    assert r.status_code == 200 and r.json()["turmas"] == []
+    r = aluno.post("/api/contas/turma", json={"codigo_turma": "xyz789"})
+    assert r.status_code == 409 and "Turma A" in r.json()["detail"]
+    prof = TestClient(app)
+    prof.post("/api/contas/entrar", json={"email": "prof@escola.br", "senha": "senha-prof"})
+    eu = aluno.get("/api/contas/eu").json()["id"]
+    assert prof.delete(f"/api/professor/turmas/{turmas[0]['id']}/alunos/{eu}").status_code == 200
     assert aluno.get("/api/perfil").json()["turmas"] == []
     assert aluno.get("/api/arena").json()["tem_turma"] is False
-    assert aluno.delete(f"/api/contas/turma/{turmas[0]['id']}").status_code == 404  # já saiu
     r = aluno.post("/api/contas/turma", json={"codigo_turma": "xyz789"})
     assert r.status_code == 200 and r.json()["turmas"] == ["Turma B"]
 
 
-def test_sair_da_turma_precisa_estar_logado(cliente):
-    assert cliente.delete("/api/contas/turma/1").status_code == 401
+def test_aluno_nao_tem_mais_rota_para_sair_da_turma(aluno):
+    # Antes o aluno saía sozinho por DELETE /api/contas/turma/{id}. A regra mudou: só o professor tira.
+    aluno.post("/api/contas/turma", json={"codigo_turma": "ABC234"})
+    assert aluno.delete("/api/contas/turma/1").status_code in (404, 405)
+    assert aluno.get("/api/contas/eu").json()["turmas"] == ["Turma A"]
 
 
 def test_perfil_de_colega_nao_mostra_as_turmas(aluno):

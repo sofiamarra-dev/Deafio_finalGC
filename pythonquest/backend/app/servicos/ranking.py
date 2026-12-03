@@ -29,7 +29,9 @@ def inicio_da_semana(momento: datetime | None = None) -> datetime:
 
 
 def turmas_do_aluno(sessao: Session, aluno_id: int) -> list[int]:
-    return list(sessao.scalars(select(Matricula.turma_id).where(Matricula.aluno_id == aluno_id)))
+    """A turma ativa do aluno (no MVP, uma só), numa lista."""
+    from app.servicos.turmas import ids_da_turma_do_aluno
+    return ids_da_turma_do_aluno(sessao, aluno_id)
 
 
 def ranking(sessao: Session, aluno_id: int, escopo: str) -> dict:

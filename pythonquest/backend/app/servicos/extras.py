@@ -177,6 +177,8 @@ def questoes_do_texto(texto: str) -> list[dict]:
 def importar_arquivo(sessao: Session, professor: Usuario, turma_id: int, nome_arquivo: str, conteudo: bytes,
                      titulo: str = "") -> list[AtividadeExtra]:
     turma = _turma_do_professor(sessao, professor, turma_id)
+    if turma.encerrada_em is not None:
+        raise ImportacaoRecusada("Essa turma foi encerrada: não dá para mandar atividades novas para ela.")
     if not conteudo:
         raise ImportacaoRecusada("O arquivo está vazio.")
     if len(conteudo) > TAMANHO_MAXIMO:
@@ -231,9 +233,8 @@ def atividade_do_aluno(sessao: Session, aluno: Usuario, atividade_id: int) -> At
     atividade = sessao.get(AtividadeExtra, atividade_id)
     if atividade is None:
         return None
-    na_turma = sessao.scalar(select(Matricula.id).where(Matricula.aluno_id == aluno.id,
-                                                        Matricula.turma_id == atividade.turma_id).limit(1))
-    return atividade if na_turma else None
+    from app.servicos.turmas import ids_da_turma_do_aluno
+    return atividade if atividade.turma_id in ids_da_turma_do_aluno(sessao, aluno.id) else None
 
 
 def _feitas(sessao: Session, aluno_id: int) -> set[int]:
@@ -241,7 +242,8 @@ def _feitas(sessao: Session, aluno_id: int) -> set[int]:
 
 
 def extras_do_aluno(sessao: Session, aluno: Usuario) -> list[dict]:
-    turmas = select(Matricula.turma_id).where(Matricula.aluno_id == aluno.id)
+    from app.servicos.turmas import ids_da_turma_do_aluno
+    turmas = ids_da_turma_do_aluno(sessao, aluno.id)
     feitas = _feitas(sessao, aluno.id)
     atividades = sessao.scalars(select(AtividadeExtra).where(AtividadeExtra.turma_id.in_(turmas))
                                 .order_by(AtividadeExtra.id.desc()))

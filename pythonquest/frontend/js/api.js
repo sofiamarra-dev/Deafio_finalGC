@@ -58,7 +58,6 @@ export const api = {
   responderBatalha: (moduloId, resposta) =>
     pedir(`/batalha/${encodeURIComponent(moduloId)}/responder`, { metodo: 'POST', corpo: { resposta } }),
   entrarNaTurma: codigo => pedir('/contas/turma', { metodo: 'POST', corpo: { codigo_turma: codigo } }),
-  sairDaTurma: turmaId => pedir(`/contas/turma/${encodeURIComponent(turmaId)}`, { metodo: 'DELETE' }),
   arena: () => pedir('/arena'),
   desafiar: alunoId => pedir('/arena/desafiar', { metodo: 'POST', corpo: { aluno_id: alunoId } }),
   duelo: id => pedir(`/arena/duelos/${id}`),
@@ -73,6 +72,8 @@ export const api = {
   extra: id => pedir(`/extras/${id}`),
   responderExtra: (id, resposta) => pedir(`/extras/${id}/responder`, { metodo: 'POST', corpo: { resposta } }),
   criarTurma: nome => pedir('/professor/turmas', { metodo: 'POST', corpo: { nome } }),
+  encerrarTurma: id => pedir(`/professor/turmas/${id}/encerrar`, { metodo: 'POST' }),
+  tirarDaTurma: (turmaId, alunoId) => pedir(`/professor/turmas/${turmaId}/alunos/${alunoId}`, { metodo: 'DELETE' }),
   guia: moduloId => pedir(`/modulos/${encodeURIComponent(moduloId)}/guia`),
   exercicio: id => pedir(`/exercicios/${encodeURIComponent(id)}`),
   dica: id => pedir(`/exercicios/${encodeURIComponent(id)}/dicas`, { metodo: 'POST' }),

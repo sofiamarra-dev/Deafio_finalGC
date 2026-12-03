@@ -1,5 +1,6 @@
 /* Pedacinhos usados por várias abas do painel do professor. */
 import { el } from '../../util.js';
+import { abrirModal } from '../../componentes/modal.js';
 
 export function botaoCopiar(texto, rotulo = 'Copiar') {
   const botao = el('button', { className: 'botao secundario pequeno', type: 'button', onclick: async () => {
@@ -50,4 +51,17 @@ export function botaoConfirmar(rotulo, aoConfirmar, { classe = 'botao secundario
     try { await aoConfirmar(); } finally { botao.disabled = false; pedindo = false; botao.textContent = rotulo; }
   });
   return botao;
+}
+
+/* Janela de confirmação. Devolve true se a pessoa confirmou. */
+export function confirmar({ titulo, texto, rotulo = 'Confirmar', perigo = false }) {
+  return new Promise(responder => {
+    let respondeu = false;
+    const terminar = valor => { if (!respondeu) { respondeu = true; responder(valor); } };
+    const sim = el('button', { type: 'button', className: 'botao' + (perigo ? ' perigo' : '') }, rotulo);
+    const nao = el('button', { type: 'button', className: 'botao secundario' }, 'Cancelar');
+    const modal = abrirModal({ titulo, conteudo: el('p', {}, texto), acoes: [nao, sim], aoFechar: () => terminar(false) });
+    sim.addEventListener('click', () => { terminar(true); modal.fechar(); });
+    nao.addEventListener('click', () => modal.fechar());
+  });
 }

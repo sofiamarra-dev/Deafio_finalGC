@@ -64,19 +64,13 @@ function formularioEdicao(perfil, aoSalvar) {
   return form;
 }
 
-/* Turmas do aluno: sair de uma e entrar em outra (a Arena e o ranking da turma usam isso). */
+/* Turma do aluno (uma só). Para trocar, o professor tira o aluno da turma; aí ele entra em outra com o código. */
 function secaoTurmas(perfil, recarregar) {
   const aviso = el('p', { className: 'aviso erro', hidden: true, role: 'alert' });
   const falhou = erro => { aviso.textContent = erro.message; aviso.hidden = false; };
   const lista = perfil.turmas.length
-    ? el('ul', { className: 'turmas' }, perfil.turmas.map(t =>
-      el('li', {},
-        el('strong', {}, t.nome),
-        el('button', { type: 'button', className: 'botao secundario pequeno', onclick: async evento => {
-          if (!confirm(`Sair da turma "${t.nome}"? Seu progresso continua. Para voltar, use o código da turma de novo.`)) return;
-          evento.currentTarget.disabled = true;
-          try { sessao.definir(await api.sairDaTurma(t.id)); await recarregar(); } catch (erro) { falhou(erro); }
-        } }, 'Sair da turma'))))
+    ? [el('ul', { className: 'turmas' }, perfil.turmas.map(t => el('li', {}, el('strong', {}, t.nome)))),
+      el('p', { className: 'campo-ajuda' }, 'Para trocar de turma, peça ao professor para te tirar desta.')]
     : el('p', { className: 'texto-2' }, 'Você não está em nenhuma turma.');
   const campo = el('input', { id: 'perfil-codigo-turma', maxLength: 12, autocomplete: 'off', placeholder: 'Ex.: ABC234',
     autocapitalize: 'characters' });
@@ -85,11 +79,11 @@ function secaoTurmas(perfil, recarregar) {
     aviso.hidden = true;
     try { sessao.definir(await api.entrarNaTurma(campo.value)); await recarregar(); } catch (erro) { falhou(erro); }
   } },
-    el('label', { htmlFor: 'perfil-codigo-turma' }, perfil.turmas.length ? 'Entrar em outra turma' : 'Entrar em uma turma'),
+    el('label', { htmlFor: 'perfil-codigo-turma' }, 'Entrar em uma turma'),
     el('div', { className: 'arena-turma-linha' }, campo, el('button', { className: 'botao', type: 'submit' }, 'Entrar')),
-    el('p', { className: 'campo-ajuda' }, 'Peça o código ao professor. Os duelos da Arena são com os colegas das suas turmas.'));
-  return el('section', { className: 'secao-perfil' }, el('h2', {}, perfil.turmas.length > 1 ? 'Suas turmas' : 'Sua turma'),
-    el('div', { className: 'cartao' }, lista, form, aviso));
+    el('p', { className: 'campo-ajuda' }, 'Peça o código ao professor. Os duelos da Arena são com os colegas da sua turma.'));
+  return el('section', { className: 'secao-perfil' }, el('h2', {}, 'Sua turma'),
+    el('div', { className: 'cartao' }, lista, perfil.turmas.length ? null : form, aviso));
 }
 
 function secaoCriatura(c, proprio, pintura = null) {

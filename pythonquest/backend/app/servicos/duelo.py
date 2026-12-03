@@ -27,6 +27,7 @@ from app.servicos.batalha import (LINHAS_BASICAS, MS_MINIMO_POR_CARACTERE, VANTA
 from app.servicos.catalogo import visual
 from app.servicos.progressao import exercicios_concluidos
 from app.servicos.ranking import nome_exibido
+from app.servicos.turmas import turma_do_aluno
 
 SEGUNDOS_RODADA = 20
 PAUSA_SEGUNDOS = 5          # entre uma rodada e outra: a tela mostra os golpes e depois conta 3, 2, 1
@@ -58,8 +59,8 @@ def _ms(delta: timedelta) -> int:
 
 
 def colegas(sessao: Session, aluno: Usuario) -> list[Usuario]:
-    turmas = select(Matricula.turma_id).where(Matricula.aluno_id == aluno.id)
-    ids = select(Matricula.aluno_id).where(Matricula.turma_id.in_(turmas))
+    turma_atual = turma_do_aluno(sessao, aluno.id)
+    ids = select(Matricula.aluno_id).where(Matricula.turma_id == (turma_atual.id if turma_atual else -1))
     return list(sessao.scalars(select(Usuario).where(Usuario.id.in_(ids), Usuario.id != aluno.id,
                                                       Usuario.papel == "aluno").order_by(Usuario.nome)))
 
@@ -305,8 +306,7 @@ def arena(sessao: Session, aluno: Usuario) -> dict:
 
     nomes = {u.id: nome_exibido(u) for u in turma}
     return {
-        "criatura": ficha(aluno), "tem_turma": bool(turma) or bool(sessao.scalar(
-            select(Matricula.id).where(Matricula.aluno_id == aluno.id).limit(1))),
+        "criatura": ficha(aluno), "tem_turma": bool(turma) or turma_do_aluno(sessao, aluno.id) is not None,
         "colegas": sorted(({"id": u.id, "nome": nomes[u.id], "online": esta_online(u.id), "criatura": ficha(u),
                             "ocupado": u.id in ocupados} for u in turma), key=lambda c: (not c["online"], c["nome"])),
         "convites": [{"id": d.id, "de": nomes.get(d.desafiante_id, "Colega"), "expira_em_ms": expira_ms(d)} for d in recebidos],
