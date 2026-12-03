@@ -72,26 +72,35 @@ Seis tipos de exercício:
 
 ### O ovo e a criatura
 - O ovo racha a cada exercício da primeira sala e choca quando ela é concluída.
-- A criatura que nasce depende do **jeito de estudar** do aluno, e não só de quanto ele estudou:
+- A criatura que nasce depende da **sequência**: quantos dias seguidos o aluno estudou quando o ovo choca.
+  Antes de chocar, a criatura "em formação" acompanha a sequência; depois de nascer, a espécie não muda mais.
 
-| Criatura | Traço | Tipo | Habilidade na batalha |
+| Criatura | Dias seguidos | Tipo | Habilidade na batalha |
 |---|---|---|---|
-| Assertinho | Acerta de primeira | Água | Assert Certeiro: golpes críticos a partir do 2º acerto seguido |
-| Whilinho | Persiste depois de errar | Fogo | While True: o primeiro erro não tira vida |
-| Pytinho | Faz os desafios extras | Planta | import antigravity: +30% de dano nas linhas longas |
-| Lambdinha | Resolve sem dica | Sombra | Função Anônima: +20% de dano |
-| Yieldo | Estuda todo dia | Elétrico | Yield Diário: +5% de dano por dia seguido (até +30%) |
+| Assertinho | 1 | Água | Assert Certeiro: golpes críticos a partir do 2º acerto seguido |
+| Whilinho | 2 | Fogo | While True: o primeiro erro não tira vida |
+| Pytinho | 3 | Planta | import antigravity: +30% de dano nas linhas longas |
+| Lambdinha | 4 | Sombra | Função Anônima: +20% de dano |
+| Yieldo | 5 ou mais | Elétrico | Yield Diário: +5% de dano por dia seguido (até +30%) |
 
 - Cada criatura tem 3 formas, com nomes do Python (por exemplo, Pytinho → Pythorn → Pythondra).
-- **Raridade**: a criatura nasce **comum**, fica **rara** com 7 dias de estudo e **épica** com 21 (dias diferentes
-  com pelo menos um acerto; recarregar a página não conta). Rara brilha azul e tem +5% de vida; épica brilha
-  dourado e roxo e tem +10% de vida. O perfil mostra quantos dias faltam.
+- Quando o aluno escolhe uma cor do ovo no perfil, a criatura passa a ser pintada nessa cor, com um brilho em volta.
+  Quem nunca escolheu fica com as cores originais do desenho.
 - A arte é do pacote **MyPixelWorld #01**, de Scarloxy, que permite uso comercial. As criaturas têm animação
   de parado e de ataque.
 
 ### Lojinha
-- O aluno ganha **bytes** (metade do XP + 15 por conquista) e compra ninhos e cascas para o ovo,
-  escudos de sequência (até 2) e as evoluções da criatura (forma 2 e forma final).
+- O aluno ganha **bytes** (metade do XP + 15 por conquista + a primeira vitória contra cada treinador).
+- A loja tem quatro abas:
+  - **Criatura**: elixires que evoluem a criatura (forma 2 e forma final).
+  - **Sequência**: escudo (comprado antes, guarda até 2) e **conserto de sequência** (comprado no dia seguinte,
+    devolve a sequência que quebrou ontem; só vale para um dia pulado).
+  - **Batalhas**: **cenário dos duelos** (deserto, neve, masmorra, oficina, caverna; o padrão é o campo),
+    **efeito do golpe** (estrelas, fogo, raio, binário) e **comemoração de vitória** (uma frase num balão
+    em cima da criatura que venceu, que o rival também vê).
+  - **Perfil**: **títulos** embaixo do nome no ranking e no perfil (alguns pedem uma conquista) e **molduras**
+    (pixel, neon, dourada).
+- Os itens de visual são comprados uma vez; o aluno escolhe qual usar em cada categoria (botões Usar e Tirar).
 - Alguns itens só liberam em níveis mais altos.
 - A loja **não vende XP, dica nem resposta**, então o ranking continua medindo estudo.
 
@@ -147,9 +156,9 @@ Seis tipos de exercício:
 - **Registro completo**: cada envio, resultado por caso de teste, dica aberta, tempo até acertar e conclusão
   de sala ficam no banco. É daí que saem as métricas do aluno e do professor.
 - Página de saúde (`/api/saude`), que avisa quando o banco não está atualizado ou os exercícios não foram importados.
-- Migrações de banco versionadas com Alembic (6 migrações).
+- Migrações de banco versionadas com Alembic (11 migrações).
 - Os exercícios ficam em arquivos YAML, um por módulo, validados na importação. Isso facilita escrever conteúdo novo.
-- **66 testes automáticos** cobrindo contas, permissões, trilha, corretor, jogador (XP), criatura, loja,
+- **116 testes automáticos** cobrindo contas, permissões, trilha, corretor, jogador (XP), criatura, loja,
   ranking e perfil, painel, batalha, duelo e saúde do sistema.
 
 ### Regras de projeto seguidas
@@ -168,9 +177,9 @@ Seis tipos de exercício:
 6. **Página inicial** com cena 2D, "como funciona" e mapa das salas.
 7. **XP, níveis e sequência de dias**, com regras contra farm.
 8. **Ranking e perfil** (apelido, cor do ovo, conquistas).
-9. **Criatura** que nasce do jeito de estudar e **ovo coletivo** da turma.
+9. **Criatura** que nasce da sequência de dias de estudo e **ovo coletivo** da turma.
 10. **Minha evolução** e **painel da turma**.
-11. **Lojinha**: bytes, ninhos, cascas, escudos e evoluções (3 formas por espécie).
+11. **Lojinha**: bytes, elixires de evolução, escudo e conserto de sequência, cenários, golpes, comemorações, títulos e molduras.
 12. **Corretor mais justo**: o texto do `input('...')` não conta na saída, e os erros ganharam explicação.
 13. **Lições de conceitos** com quiz e mais questões fáceis e intermediárias.
 14. **Portas em pixel art** e **cartões de conceitos** antes dos exercícios.

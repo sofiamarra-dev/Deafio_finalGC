@@ -52,7 +52,7 @@ export const api = {
   ranking: escopo => pedir(`/ranking?escopo=${encodeURIComponent(escopo)}`),
   loja: () => pedir('/loja'),
   comprar: itemId => pedir('/loja/comprar', { metodo: 'POST', corpo: { item_id: itemId } }),
-  equipar: (categoria, itemId) => pedir('/loja/equipar', { metodo: 'POST', corpo: { categoria, item_id: itemId } }),
+  usarItem: (categoria, itemId) => pedir('/loja/usar', { metodo: 'POST', corpo: { categoria, item_id: itemId } }),
   batalha: moduloId => pedir(`/batalha/${encodeURIComponent(moduloId)}`),
   iniciarBatalha: moduloId => pedir(`/batalha/${encodeURIComponent(moduloId)}/iniciar`, { metodo: 'POST' }),
   responderBatalha: (moduloId, resposta) =>

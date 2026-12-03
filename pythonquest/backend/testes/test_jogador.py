@@ -76,3 +76,29 @@ def test_escudo_salva_um_dia_pulado(aluno, fabrica):
         seq = sequencia(s, aluno_id, hoje=date(2026, 3, 13))
         assert seq["dias"] == 3 and seq["escudos_usados"] == 1 and seq["escudos"] == 0  # o 12 foi protegido
         assert sequencia(s, aluno_id, hoje=date(2026, 3, 15))["dias"] == 1  # o 14 não tinha escudo: zerou
+
+
+def test_conserto_devolve_a_sequencia_que_quebrou_ontem(aluno, fabrica):
+    from app.modelos import Compra, Envio, Usuario
+    from app.servicos.jogador import dias_para_consertar, sequencia
+    from sqlalchemy import select
+    _resolver(aluno, "fundamentos-c1")
+    _resolver(aluno, "fundamentos-f1")
+    with fabrica() as s:
+        aluno_id = s.scalar(select(Usuario.id).where(Usuario.papel == "aluno"))
+        exercicio = s.scalars(select(Envio.exercicio_id).where(Envio.aluno_id == aluno_id)).first()
+        s.query(Envio).filter(Envio.aluno_id == aluno_id).delete()
+        for dia in (10, 11, 12):  # estudou 10, 11 e 12; pulou o 13
+            s.add(Envio(aluno_id=aluno_id, exercicio_id=exercicio, resposta="x", correto=True, criado_em=datetime(2026, 3, dia, 15)))
+        s.commit()
+        hoje = date(2026, 3, 14)
+        assert sequencia(s, aluno_id, hoje=hoje)["dias"] == 0
+        assert dias_para_consertar(s, aluno_id, hoje=hoje) == 3
+        assert dias_para_consertar(s, aluno_id, hoje=date(2026, 3, 15)) == 0  # pulou dois dias: não dá mais
+        s.add(Compra(aluno_id=aluno_id, item_id="recuperar-sequencia", preco=60, criado_em=datetime(2026, 3, 14, 15)))
+        s.commit()
+        assert sequencia(s, aluno_id, hoje=hoje)["dias"] == 3
+        assert dias_para_consertar(s, aluno_id, hoje=hoje) == 0  # já consertou
+        s.add(Envio(aluno_id=aluno_id, exercicio_id=exercicio, resposta="x", correto=True, criado_em=datetime(2026, 3, 14, 16)))
+        s.commit()
+        assert sequencia(s, aluno_id, hoje=hoje)["dias"] == 4  # estudou hoje: continua de onde parou

@@ -5,7 +5,7 @@ def test_loja_comeca_com_saldo_zero_e_itens_travados(aluno):
     loja = aluno.get("/api/loja").json()
     assert loja["saldo"] == 0
     assert all(not i["pode_comprar"] for i in loja["itens"])
-    assert aluno.post("/api/loja/comprar", json={"item_id": "ninho-palha"}).status_code == 409
+    assert aluno.post("/api/loja/comprar", json={"item_id": "escudo-sequencia"}).status_code == 409
 
 
 def test_bytes_vem_do_xp_e_das_conquistas_e_compras_descontam(aluno):
@@ -13,16 +13,58 @@ def test_bytes_vem_do_xp_e_das_conquistas_e_compras_descontam(aluno):
     _resolver(aluno, "fundamentos-f1")  # 15 + 15 XP -> 15 bytes; conquista "Primeiro passo" -> +15
     loja = aluno.get("/api/loja").json()
     assert loja["ganhos"] == {"do_xp": 15, "das_conquistas": 15, "das_batalhas": 0, "total": 30} and loja["saldo"] == 30
-    depois = aluno.post("/api/loja/comprar", json={"item_id": "ninho-palha"}).json()
-    assert depois["saldo"] == 10 and depois["equipado"]["ninho"] == "ninho-palha"
-    assert aluno.post("/api/loja/comprar", json={"item_id": "ninho-palha"}).json()["detail"] == "Você já tem."
+    depois = aluno.post("/api/loja/comprar", json={"item_id": "escudo-sequencia"}).json()
+    assert depois["saldo"] == 0 and depois["escudos"] == 1
+    assert aluno.post("/api/loja/comprar", json={"item_id": "escudo-sequencia"}).json()["detail"] == "Bytes insuficientes."
     # refazer o exercício não dá mais bytes
     _resolver(aluno, "fundamentos-f1")
-    assert aluno.get("/api/loja").json()["saldo"] == 10
+    assert aluno.get("/api/loja").json()["saldo"] == 0
 
 
-def test_nao_equipa_o_que_nao_tem_e_evolucao_exige_criatura(aluno):
-    assert aluno.post("/api/loja/equipar", json={"categoria": "casca", "item_id": "casca-dourada"}).status_code == 409
+def test_loja_tem_as_categorias_e_nada_que_ajude_a_estudar(aluno):
+    categorias = {i["categoria"] for i in aluno.get("/api/loja").json()["itens"]}
+    assert categorias == {"evolucao", "escudo", "recuperar", "cenario", "golpe", "comemoracao", "titulo", "moldura"}
+    assert aluno.post("/api/loja/comprar", json={"item_id": "ninho-palha"}).json()["detail"] == "Esse item não existe."
+
+
+def test_item_de_visual_compra_uma_vez_e_escolhe_se_usa(aluno, monkeypatch):
+    from app.servicos import loja
+    monkeypatch.setattr(loja, "saldo", lambda sessao, aluno_id: 1000)
+    assert aluno.post("/api/loja/usar", json={"categoria": "golpe", "item_id": "golpe-estrelas"}).json()["detail"] == "Compre o item antes de usar."
+    depois = aluno.post("/api/loja/comprar", json={"item_id": "golpe-estrelas"}).json()
+    item = next(i for i in depois["itens"] if i["id"] == "golpe-estrelas")
+    assert item["possui"] and item["usando"] and item["motivo"] == "Já é seu."
+    assert aluno.post("/api/loja/comprar", json={"item_id": "golpe-estrelas"}).json()["detail"] == "Já é seu."
+    tirou = aluno.post("/api/loja/usar", json={"categoria": "golpe", "item_id": None}).json()
+    assert not next(i for i in tirou["itens"] if i["id"] == "golpe-estrelas")["usando"]
+    assert aluno.post("/api/loja/usar", json={"categoria": "golpe", "item_id": "cenario-neve"}).json()["detail"] == "Esse item não existe."
+    assert aluno.post("/api/loja/usar", json={"categoria": "evolucao", "item_id": None}).status_code == 409
+    # título e moldura aparecem no perfil e no ranking
+    aluno.post("/api/loja/comprar", json={"item_id": "titulo-print"})
+    aluno.post("/api/loja/comprar", json={"item_id": "moldura-pixel"})
+    assert aluno.get("/api/perfil").json()["visual"]["titulo"] == "Lenda do print"
+    eu = aluno.get("/api/ranking").json()["eu"]
+    assert eu["titulo"] == "Lenda do print" and eu["moldura"] == "pixel"
+
+
+def test_titulo_especial_pede_conquista(aluno, monkeypatch):
+    from app.servicos import loja
+    monkeypatch.setattr(loja, "saldo", lambda sessao, aluno_id: 1000)
+    itens = {i["id"]: i for i in aluno.get("/api/loja").json()["itens"]}
+    assert itens["titulo-bugs"]["motivo"] == "Ganhe a conquista Não desisto antes."
+    assert aluno.post("/api/loja/comprar", json={"item_id": "titulo-bugs"}).status_code == 409
+
+
+def test_conserto_so_quando_a_sequencia_quebrou(aluno, monkeypatch):
+    from app.servicos import loja
+    monkeypatch.setattr(loja, "saldo", lambda sessao, aluno_id: 1000)
+    item = next(i for i in aluno.get("/api/loja").json()["itens"] if i["id"] == "recuperar-sequencia")
+    assert item["motivo"] == "Sua sequência não quebrou ontem."
+    monkeypatch.setattr(loja, "dias_para_consertar", lambda sessao, aluno_id: 4)
+    assert aluno.post("/api/loja/comprar", json={"item_id": "recuperar-sequencia"}).status_code == 200
+
+
+def test_evolucao_exige_criatura(aluno):
     itens = {i["id"]: i for i in aluno.get("/api/loja").json()["itens"]}
     assert itens["evolucao-2"]["motivo"] == "Sua criatura ainda não nasceu."
     assert aluno.post("/api/loja/comprar", json={"item_id": "dica-gratis"}).status_code == 409
@@ -87,9 +129,9 @@ def test_compras_simultaneas_nao_deixam_saldo_negativo(aluno):
     resultados = []
     with patch.object(loja, "bytes_ganhos", return_value={"total": 30}):
         def comprar():
-            resultados.append(aluno.post("/api/loja/comprar", json={"item_id": "ninho-palha"}).status_code)
+            resultados.append(aluno.post("/api/loja/comprar", json={"item_id": "escudo-sequencia"}).status_code)
         fios = [threading.Thread(target=comprar) for _ in range(5)]
         [f.start() for f in fios]
         [f.join() for f in fios]
         assert sorted(resultados) == [200, 409, 409, 409, 409]
-        assert aluno.get("/api/loja").json()["saldo"] == 10
+        assert aluno.get("/api/loja").json()["saldo"] == 0

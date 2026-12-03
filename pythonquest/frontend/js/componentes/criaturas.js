@@ -1,9 +1,8 @@
 /* As 5 criaturas do PythonQuest, cada uma com tipo, habilidade e um nome tirado do Python.
-   Qual nasce depende do jeito de estudar do aluno (servicos/criatura.py).
+   Qual nasce depende da sequência de dias de estudo do aluno (servicos/criatura.py).
    A arte é do pacote "MyPixelWorld #01" de Scarloxy (scarloxy.itch.io), que permite uso comercial:
    cada forma tem tiras de 4 quadros de 96 px
    para a animação de parado e a de ataque (img/criaturas/). */
-import { Grade } from './criaturas-pixel.js';
 
 const LADO = 96;   // tamanho de um quadro do pacote
 const PE = 92;     // linha do chão: todo bicho de frente fica com os pés aqui
@@ -49,25 +48,26 @@ function no(tag, attrs, pai) {
   return n;
 }
 
-/* Pedaços de casca no chão, ao lado da criatura que acabou de nascer, no estilo da casca comprada.
-   Desenhados na grade de 64 do motor de pixel e ampliados para o quadro de 96. */
-function casca(pai, corMancha, estilo) {
-  const L = 64;
-  const cor = estilo === 'casca-dourada' ? 'dourada' : 'casca';
-  const g = new Grade({ casca: ['#f3f3f3', '#b9c0c7', '#ffffff'], dourada: ['#f6d365', '#c99a2e', '#fff6cc'] }, L);
-  g.elipse(6, 60, 5.6, 4.4, cor, true);
-  for (let x = 0; x < 13; x++) {   // borda quebrada em zigue-zague
-    const topo = 55 + (x % 3 === 1 ? 3 : x % 3 === 2 ? 1 : 0);
-    for (let y = 54; y < topo; y++) { g.por(x, y, null); g.por(L - 1 - x, y, null); }
-  }
-  if (estilo !== 'casca-dourada') {
-    const enfeite = { 'casca-listras': [[3, 60], [4, 60], [5, 60], [6, 60], [7, 60], [8, 60]],
-      'casca-binaria': [[3, 59], [3, 60], [3, 61], [6, 59], [7, 59], [6, 60], [7, 60], [6, 61], [7, 61]],
-      'casca-estrelas': [[6, 58], [5, 59], [6, 59], [7, 59], [6, 60]] }[estilo];
-    g.pix(enfeite || [[4, 60], [5, 60], [4, 61], [5, 61]], estilo === 'casca-estrelas' ? '#f2b443' : estilo === 'casca-binaria' ? '#1f6f2b' : corMancha, true);
-  }
-  const grupo = no('g', { class: 'criatura-casca', transform: `translate(0 ${PE - 64 * 1.5 + 3}) scale(1.5)`, 'shape-rendering': 'crispEdges' }, pai);
-  for (const [c, pixels] of g.pintar()) no('path', { d: pixels.map(([x, y]) => `M${x} ${y}h1v1h-1z`).join(''), fill: c }, grupo);
+/* Pintura: a criatura inteira nos tons da cor do ovo (sombras escuras, meio na cor, brilhos quase brancos;
+   o contorno preto continua preto) e um brilho dessa cor em volta. Um filtro SVG por desenho. */
+let filtros = 0;
+function pintar(svg, alvo, cor) {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(cor.slice(i, i + 2), 16) / 255);
+  const id = `pintura-${++filtros}`;
+  const defs = no('defs', {}, svg);
+  const f = no('filter', { id, x: '-25%', y: '-25%', width: '150%', height: '150%', 'color-interpolation-filters': 'sRGB' }, defs);
+  no('feColorMatrix', { in: 'SourceGraphic', type: 'saturate', values: '0', result: 'cinza' }, f);
+  const tinta = no('feComponentTransfer', { in: 'cinza', result: 'tinta' }, f);
+  [['feFuncR', r], ['feFuncG', g], ['feFuncB', b]].forEach(([canal, v]) =>
+    no(canal, { type: 'table', tableValues: `0.03 ${(v * 0.55).toFixed(3)} ${v.toFixed(3)} ${(0.55 + v * 0.45).toFixed(3)} 1` }, tinta));
+  no('feGaussianBlur', { in: 'SourceAlpha', stdDeviation: '2.2', result: 'borrado' }, f);
+  no('feFlood', { 'flood-color': cor, 'flood-opacity': '0.85' }, f);
+  no('feComposite', { in2: 'borrado', operator: 'in', result: 'brilho' }, f);
+  const juntar = no('feMerge', {}, f);
+  no('feMergeNode', { in: 'brilho' }, juntar);
+  no('feMergeNode', { in: 'tinta' }, juntar);
+  alvo.setAttribute('filter', `url(#${id})`);
+  svg.classList.add('criatura-pintada');
 }
 
 /* forma: 1 = acabou de nascer, 2 e 3 = evoluções compradas na lojinha (o servidor diz qual). */
@@ -94,7 +94,7 @@ function tira(pai, arquivo, classe, animada) {
 }
 
 /* virado: true espelha o bicho para olhar para a direita (o do aluno, na batalha). */
-export function criarCriatura(especie, { silhueta = false, comCasca = false, corMancha = '#00b312', estiloCasca = null, rotulo, forma: nivelForma = 1, virado = false, raridade = null } = {}) {
+export function criarCriatura(especie, { silhueta = false, rotulo, forma: nivelForma = 1, virado = false, pintura = null } = {}) {
   const criatura = CRIATURAS[especie] || CRIATURAS.exploradora;
   const nivel = Math.min(Math.max(nivelForma, 1), 3);
   const [arquivo, pe, de, ate] = criatura.arte[Math.min(nivel, criatura.arte.length) - 1];
@@ -106,21 +106,23 @@ export function criarCriatura(especie, { silhueta = false, comCasca = false, cor
   svg.style.imageRendering = 'pixelated';
   svg.classList.add('criatura', 'criatura-pixel', `criatura-forma-${nivel}`);
   if (silhueta) svg.classList.add('silhueta');
-  else if (raridade === 'raro' || raridade === 'epico') svg.classList.add(`raridade-${raridade}`); // brilho de rara/épica
 
   no('ellipse', { cx: LADO / 2, cy: PE, rx: Math.min(((ate - de) / 2) * escala * 0.8, 44), ry: 3.5, fill: PRETO, opacity: 0.3 }, svg);
 
   const corpo = no('g', { class: 'criatura-corpo' }, svg);
-  if (nivel === 3 && !silhueta) { // brilho da forma final, na cor do tipo
-    no('circle', { cx: 48, cy: 50, r: 44, fill: criatura.corTipo, opacity: 0.13 }, corpo);
+  const pintada = Boolean(pintura) && !silhueta;
+  const corAura = pintada ? pintura : criatura.corTipo;
+  if (nivel === 3 && !silhueta) { // brilho da forma final, na cor do tipo (ou na cor do ovo, se a criatura é pintada)
+    no('circle', { cx: 48, cy: 50, r: 44, fill: corAura, opacity: 0.13 }, corpo);
     const brilho = (x, y) => `M${x} ${y - 3}h1v2h2v1h-2v2h-1v-2h-2v-1h2z`;
-    no('path', { d: brilho(8, 12) + brilho(88, 8) + brilho(90, 70), fill: criatura.corTipo, opacity: 0.9 }, corpo);
+    no('path', { d: brilho(8, 12) + brilho(88, 8) + brilho(90, 70), fill: corAura, opacity: 0.9 }, corpo);
   }
+  const tinta = pintada ? no('g', { class: 'criatura-tinta' }, corpo) : corpo;
+  if (pintada) pintar(svg, tinta, pintura);
   // virado: o bicho de frente espelhado, olhando para a direita (o do aluno, na batalha)
-  const arte = no('g', { class: 'criatura-arte', transform: `translate(48 ${PE}) scale(${virado ? -escala : escala} ${escala}) translate(${-meio} ${-pe})` }, corpo);
+  const arte = no('g', { class: 'criatura-arte', transform: `translate(48 ${PE}) scale(${virado ? -escala : escala} ${escala}) translate(${-meio} ${-pe})` }, tinta);
   tira(arte, `${arquivo}-parado`, 'criatura-parado', true);
   tira(arte, `${arquivo}-ataque`, 'criatura-ataque', false).style.display = 'none';
-  if (comCasca) casca(svg, corMancha, estiloCasca);
   return svg;
 }
 

@@ -6,12 +6,13 @@ import { api } from '../api.js';
 import { sessao } from '../estado.js';
 import { layoutApp } from '../componentes/layout.js';
 import { criarCriatura } from '../componentes/criaturas.js';
+import { CORES_OVO } from '../componentes/ovo.js';
 import { golpear } from '../componentes/golpe.js';
 import { icone } from '../componentes/icones.js';
 import { soltarConfete } from '../componentes/confete.js';
 import { tocar } from '../componentes/som.js';
 import { animar, poucoMovimento } from '../componentes/sentir.js';
-import { lutador } from './batalha.js';
+import { comemorar, lutador } from './batalha.js';
 import { vestirBatalha } from '../componentes/cenario.js';
 
 const esperar = ms => new Promise(ok => setTimeout(ok, poucoMovimento() ? 0 : ms));
@@ -55,7 +56,7 @@ function cartaoColega(c, dados, agir) {
   const podeDesafiar = !motivo && dados.criatura && !dados.enviado && !dados.duelo_em_andamento;
   return el('li', { className: `colega${c.online ? ' colega-online' : ''}` },
     el('div', { className: 'colega-retrato' }, c.criatura
-      ? criarCriatura(c.criatura.especie, { forma: c.criatura.forma, rotulo: c.criatura.nome, raridade: c.criatura.raridade })
+      ? criarCriatura(c.criatura.especie, { forma: c.criatura.forma, rotulo: c.criatura.nome, pintura: CORES_OVO[c.criatura.pintura] })
       : criarCriatura('exploradora', { silhueta: true, rotulo: 'Criatura que ainda não nasceu' })),
     el('div', { className: 'colega-info' },
       el('p', { className: 'colega-nome' }, el('span', { className: 'ponto-online', 'aria-hidden': 'true' }), c.nome),
@@ -97,7 +98,7 @@ function paginaSaguao() {
       el('p', { className: 'texto-2' }, 'Corrida de digitação ao vivo com os colegas da turma: depois de 3, 2, 1, aparece a mesma linha de código ',
         'para os dois. Quem digitar certinho primeiro ataca, e quanto mais rápido, mais forte o golpe. A batalha contra os treinadores fica na trilha.'),
       el('div', { className: 'arena-placar' },
-        d.criatura ? el('div', { className: 'arena-eu' }, criarCriatura(d.criatura.especie, { forma: d.criatura.forma, rotulo: d.criatura.nome, raridade: d.criatura.raridade }),
+        d.criatura ? el('div', { className: 'arena-eu' }, criarCriatura(d.criatura.especie, { forma: d.criatura.forma, rotulo: d.criatura.nome, pintura: CORES_OVO[d.criatura.pintura] }),
           el('div', {}, el('p', { className: 'colega-nome' }, d.criatura.nome), el('p', { className: 'jogador-legenda' }, `Tipo ${d.criatura.tipo}`))) : null,
         el('p', {}, el('b', {}, `${p.vitorias}`), ' vitórias · ', el('b', {}, `${p.derrotas}`), ' derrotas · ', el('b', {}, `${p.empates}`), ' empates')),
       erro,
@@ -144,12 +145,12 @@ function paginaDuelo(id) {
   }
 
   function montar(d) {
-    eu = lutador('eu', { nome: d.eu.criatura.nome, sub: `${d.eu.nome} (você) · ${d.eu.criatura.tipo}`, tipo: d.eu.criatura.tipo, especie: d.eu.criatura.especie, forma: d.eu.criatura.forma, raridade: d.eu.criatura.raridade });
-    rival = lutador('ele', { nome: d.rival.criatura.nome, sub: `${d.rival.nome} · ${d.rival.criatura.tipo}`, tipo: d.rival.criatura.tipo, especie: d.rival.criatura.especie, forma: d.rival.criatura.forma, raridade: d.rival.criatura.raridade });
+    eu = lutador('eu', { nome: d.eu.criatura.nome, sub: `${d.eu.nome} (você) · ${d.eu.criatura.tipo}`, tipo: d.eu.criatura.tipo, especie: d.eu.criatura.especie, forma: d.eu.criatura.forma, pintura: CORES_OVO[d.eu.criatura.pintura], golpe: d.eu.criatura.golpe, comemoracao: d.eu.criatura.comemoracao });
+    rival = lutador('ele', { nome: d.rival.criatura.nome, sub: `${d.rival.nome} · ${d.rival.criatura.tipo}`, tipo: d.rival.criatura.tipo, especie: d.rival.criatura.especie, forma: d.rival.criatura.forma, pintura: CORES_OVO[d.rival.criatura.pintura], golpe: d.rival.criatura.golpe, comemoracao: d.rival.criatura.comemoracao });
     fala = el('p', { className: 'batalha-fala', 'aria-live': 'polite' });
     contagem = el('div', { className: 'contagem', 'aria-live': 'assertive', hidden: true });
     arena = el('section', { className: 'batalha-arena' }, rival.caixa, eu.caixa, fala, contagem);
-    vestirBatalha(arena, 1); // duelo: o campo gramado
+    vestirBatalha(arena, d.eu.cenario || 1); // o cenário que você escolheu na loja (sem nenhum: o campo gramado)
     painel = el('section', { className: 'batalha-painel', 'aria-live': 'polite' });
     sair = el('button', { type: 'button', className: 'botao secundario pequeno', onclick: desistir }, 'Desistir');
     tela.replaceChildren(
@@ -289,6 +290,7 @@ function paginaDuelo(id) {
     const perdedor = venceu ? rival : empate ? null : eu;
     if (perdedor) { animar(perdedor.corpo, 'desmaiou', 5000); perdedor.corpo.classList.add('fora-de-combate'); }
     if (venceu) { animar(eu.corpo, 'comemora', 5000); soltarConfete(90); }
+    if (!empate && !d.desistencia) comemorar(venceu ? eu : rival);
     tocar(venceu ? 'vitoria' : empate ? 'moeda' : 'derrota');
     const titulo = venceu ? 'Você venceu o duelo!' : empate ? 'Empate!' : `${d.rival.nome} venceu o duelo`;
     const texto = d.desistencia === 'rival' ? `${d.rival.nome} desistiu.`

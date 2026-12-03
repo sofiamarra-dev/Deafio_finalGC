@@ -1,10 +1,12 @@
 /* Fundo das telas de conta (Entrar, Criar conta, senha): uma cena calma em pixel art que ocupa a tela toda.
    Céu de entardecer, lua, poucas estrelas piscando, morros ao longe e o ovo num ninho no alto de uma colina.
    O desenho é feito no tamanho da janela (1 pixel de pixel art = ESCALA pixels da tela) e refeito quando ela muda.
-   Nada vem de imagem externa; o ovo é o mesmo SVG do resto do site. */
+   Nada vem de imagem externa; o ovo é o mesmo SVG do resto do site.
+   Versão limpa (página inicial): só o céu e as estrelas, num degradê que termina no grafite da página. */
 import { el } from '../util.js';
 import { criarOvo } from './ovo.js';
 
+const LIMPO = ['#1c1d44', '#1a1b3a', '#181a30', '#171927', '#16181f', '#15181b'];  // céu que some no grafite
 const CEU = ['#121530', '#191c3f', '#22224d', '#2e275a', '#432d66', '#5e3569', '#7d406b'];
 const LONGE = ['#2a2350', '#30285a'];
 const PERTO = ['#355a3a', '#2c4d33'];
@@ -43,10 +45,12 @@ function medidas(L, A, estreita) {
   };
 }
 
-function pintarFundo(ctx, L, A, m) {
+function pintarFundo(ctx, L, A, m, limpa) {
   const pinta = (x, y, cor) => { ctx.fillStyle = cor; ctx.fillRect(x, y, 1, 1); };
-  for (let y = 0; y < m.horizonte + 4; y++) for (let x = 0; x < L; x++) pinta(x, y, faixa(CEU, y / m.horizonte, x, y));
+  const ceu = limpa ? LIMPO : CEU;
+  for (let y = 0; y < (limpa ? A : m.horizonte + 4); y++) for (let x = 0; x < L; x++) pinta(x, y, faixa(ceu, y / (limpa ? A : m.horizonte), x, y));
 
+  if (limpa) return;                                   // versão limpa: só o céu (as estrelas vêm depois)
   const [lx, ly] = m.lua;                              // lua crescente: um círculo claro com outro, da cor do céu, comendo um lado
   for (let y = ly - 10; y < ly + 10; y++) for (let x = lx - 10; x < lx + 10; x++) {
     const dentro = (x - lx) ** 2 + (y - ly) ** 2 <= 64;
@@ -98,11 +102,11 @@ function pintarEstrelas(ctx, estrelas, t) {
   }
 }
 
-export function criarCenaLogin() {
+export function criarCenaLogin({ limpa = false } = {}) {
   const tela = el('canvas', { className: 'cena-login-tela' });
   const ctx = tela.getContext('2d');
-  const ovo = el('div', { className: 'cena-login-ovo' }, criarOvo(0));
-  const cena = el('div', { className: 'cena-login', 'aria-hidden': 'true' }, tela, ovo);
+  const ovo = el('div', { className: 'cena-login-ovo', hidden: limpa }, criarOvo(0));
+  const cena = el('div', { className: limpa ? 'cena-login cena-limpa' : 'cena-login', 'aria-hidden': 'true' }, tela, ovo);
   const fundo = document.createElement('canvas');
   let estrelas = [];
 
@@ -113,8 +117,9 @@ export function criarCenaLogin() {
     const m = medidas(L, A, largura < 900);
     tela.width = fundo.width = L; tela.height = fundo.height = A;
     tela.style.width = `${L * escala}px`; tela.style.height = `${A * escala}px`;   // ampliação inteira: pixels iguais
-    pintarFundo(fundo.getContext('2d'), L, A, m);
-    estrelas = sortearEstrelas(L, m);
+    if (limpa) m.lua = [-999, -999];                 // sem lua: nenhuma estrela é afastada
+    pintarFundo(fundo.getContext('2d'), L, A, m, limpa);
+    estrelas = sortearEstrelas(L, limpa ? { ...m, horizonte: Math.round(A * 0.75) } : m);
     Object.assign(ovo.style, {
       left: `${(m.colinaX - 9.5) * escala}px`, top: `${(m.colinaTopo - 20) * escala}px`, width: `${19 * escala}px`
     });
