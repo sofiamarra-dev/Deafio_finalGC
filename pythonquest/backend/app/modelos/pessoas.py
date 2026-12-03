@@ -33,7 +33,7 @@ class Sessao(Base):
     token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
     usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), index=True)
     criada_em: Mapped[datetime] = mapped_column(default=agora)
-    expira_em: Mapped[datetime]
+    expira_em: Mapped[datetime] = mapped_column(index=True)  # índice: as vencidas são apagadas no login
 
 
 class RecuperacaoSenha(Base):

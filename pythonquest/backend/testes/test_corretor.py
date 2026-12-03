@@ -124,3 +124,45 @@ def test_destaque_sem_fechar_e_acusado(monkeypatch):
     modulos = [{"exercicios": [{"id": "x-1", "tipo": "conceito", "enunciado": "Mostre **só o número."}]}]
     monkeypatch.setattr(validar, "ler_modulos", lambda: modulos)
     assert validar.validar_tudo() == ["x-1: o enunciado tem um ** de destaque sem fechar"]
+
+
+def _rodar(codigo: str) -> dict:
+    """Roda um código direto no sandbox (o mesmo do corretor) e devolve o resultado cru."""
+    from app.correcao.sandbox import executar
+    return executar([{"codigo": codigo, "modo": "stdin", "entrada": ""}])[0]
+
+
+def test_sandbox_nao_deixa_ler_arquivos_do_servidor():
+    from app.config import PASTA_BACKEND
+    for alvo in (PASTA_BACKEND / ".env", PASTA_BACKEND / "pythonquest.db", PASTA_BACKEND / "app" / "config.py"):
+        r = _rodar(f"print(open({str(alvo)!r}).read()[:50])")
+        assert r["saida"] == "" and "PermissionError" in r["erro"], alvo
+    r = _rodar("import os\nprint(os.listdir('..'))")
+    assert "PermissionError" in r["erro"]
+
+
+def test_sandbox_nao_deixa_gravar_usar_rede_nem_criar_processos():
+    for codigo in ("open('x.txt', 'w').write('oi')",
+                   "import socket\nsocket.create_connection(('example.com', 80), timeout=1)",
+                   "import subprocess\nsubprocess.run(['python', '-c', 'print(1)'])",
+                   "import os\nos.system('echo invadiu')",
+                   "import ctypes",
+                   "import gc\ngc.get_objects()"):
+        r = _rodar(codigo)
+        assert "invadiu" not in r["saida"] and r["codigo_saida"] != 0, codigo
+
+
+def test_sandbox_nao_ve_variaveis_de_ambiente_do_servidor(monkeypatch):
+    monkeypatch.setenv("SEGREDO_DO_SERVIDOR", "nao-pode-vazar")
+    r = _rodar("import os\nprint(os.environ.get('SEGREDO_DO_SERVIDOR'))")
+    assert "nao-pode-vazar" not in r["saida"]
+
+
+def test_sandbox_continua_aceitando_python_comum():
+    r = _rodar("import math, random, collections, string, json, re, datetime\nprint(math.sqrt(16), 'olá', sep='|')")
+    assert r["saida"] == "4.0|olá\n" and r["codigo_saida"] == 0
+
+
+def test_saida_gigante_e_cortada():
+    r = _rodar("print('x' * 5_000_000)")
+    assert len(r["saida"]) <= 64 * 1024

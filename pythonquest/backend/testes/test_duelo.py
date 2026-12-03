@@ -163,3 +163,69 @@ def test_so_o_mais_rapido_ataca(fabrica, relogio):
     res = d["ultimo_resultado"]
     assert res["eu"]["venceu"] and res["eu"]["dano"] > 0 and res["rival"]["dano"] == 0
     assert d["rival"]["vida"] == vida_ana - res["eu"]["dano"] and d["eu"]["vida"] == vida_bia
+
+
+def _duelo_comecado(relogio, ana, bia):
+    bia.get("/api/arena")
+    ana.get("/api/arena")
+    bia_id = next(c["id"] for c in ana.get("/api/arena").json()["colegas"] if c["nome"] == "Bia R.")
+    duelo_id = ana.post("/api/arena/desafiar", json={"aluno_id": bia_id}).json()["id"]
+    assert bia.post(f"/api/arena/duelos/{duelo_id}/aceitar").json()["estado"] == "andamento"
+    relogio.andar(servico.PAUSA_SEGUNDOS)
+    return duelo_id
+
+
+def test_quem_some_por_tres_rodadas_perde_por_abandono(fabrica, relogio):
+    ana, bia = _aluno("Ana Souza", "ana@x.com"), _aluno("Bia Reis", "bia@x.com")
+    duelo_id = _duelo_comecado(relogio, ana, bia)
+    for rodada in range(servico.RODADAS_PARA_ABANDONO):
+        relogio.andar(DIGITANDO)
+        d = ana.post(f"/api/arena/duelos/{duelo_id}/responder", json={"rodada": rodada, "resposta": "linha errada"}).json()
+        assert d["estado"] == "andamento"  # errar não fecha a rodada; o tempo fecha
+        relogio.andar(servico.SEGUNDOS_RODADA + servico.PAUSA_SEGUNDOS)
+        d = ana.get(f"/api/arena/duelos/{duelo_id}").json()
+    assert d["estado"] == "terminado" and d["vencedor"] == "eu" and d["abandono"] == "rival"
+    assert bia.get(f"/api/arena/duelos/{duelo_id}").json()["abandono"] == "eu"
+    assert ana.get("/api/arena").json()["duelo_em_andamento"] is None
+
+
+def test_duelo_esquecido_pelos_dois_termina_sozinho(fabrica, relogio):
+    ana, bia = _aluno("Ana Souza", "ana@x.com"), _aluno("Bia Reis", "bia@x.com")
+    duelo_id = _duelo_comecado(relogio, ana, bia)
+    relogio.andar(3600)  # os dois fecharam o navegador
+    arena = ana.get("/api/arena").json()
+    assert arena["duelo_em_andamento"] is None  # abrir a Arena não puxa mais para um duelo abandonado
+    assert all(not c["ocupado"] for c in arena["colegas"])
+    d = bia.get(f"/api/arena/duelos/{duelo_id}").json()
+    assert d["estado"] == "terminado" and d["abandono"] == "ambos"
+
+
+def test_nada_muda_depois_que_o_duelo_acaba(fabrica, relogio):
+    ana, bia = _aluno("Ana Souza", "ana@x.com"), _aluno("Bia Reis", "bia@x.com")
+    duelo_id = _duelo_comecado(relogio, ana, bia)
+    d = bia.post(f"/api/arena/duelos/{duelo_id}/desistir").json()
+    assert d["estado"] == "terminado" and d["vencedor"] == "rival"
+    # a Ana tenta desistir depois: não pode virar o resultado
+    assert ana.post(f"/api/arena/duelos/{duelo_id}/desistir").status_code == 409
+    assert ana.post(f"/api/arena/duelos/{duelo_id}/responder", json={"rodada": 0, "resposta": "x"}).status_code == 409
+    assert ana.get(f"/api/arena/duelos/{duelo_id}").json()["vencedor"] == "eu"
+    assert ana.get("/api/arena").json()["placar"]["vitorias"] == 1
+
+
+def test_aceitar_dois_convites_ao_mesmo_tempo_abre_so_um_duelo(fabrica, relogio):
+    import threading
+    ana, caio, bia = _aluno("Ana Souza", "ana@x.com"), _aluno("Caio Lima", "caio@x.com"), _aluno("Bia Reis", "bia@x.com")
+    bia.get("/api/arena")
+    convites = []
+    for quem in (ana, caio):
+        bia_id = next(c["id"] for c in quem.get("/api/arena").json()["colegas"] if c["nome"] == "Bia R.")
+        convites.append(quem.post("/api/arena/desafiar", json={"aluno_id": bia_id}).json()["id"])
+    resultados = []
+    fios = [threading.Thread(target=lambda i=i: resultados.append(bia.post(f"/api/arena/duelos/{i}/aceitar").status_code))
+            for i in convites]
+    [f.start() for f in fios]
+    [f.join() for f in fios]
+    assert sorted(resultados) == [200, 409]
+    from app.modelos import Duelo
+    with fabrica() as s:
+        assert s.query(Duelo).filter(Duelo.estado == "andamento").count() == 1

@@ -13,6 +13,16 @@ def gerar_hash(senha: str) -> str:
     return f"scrypt${N}${R}${P}${sal.hex()}${chave.hex()}"
 
 
+_HASH_FALSO = gerar_hash(secrets.token_urlsafe(16))
+
+
+def conferir_sem_conta(senha: str) -> bool:
+    """Gasta o mesmo tempo de uma conferência de verdade quando o e-mail não existe. Sem isso, a demora da resposta
+    contaria a quem tenta adivinhar quais e-mails têm conta."""
+    conferir(senha, _HASH_FALSO)
+    return False
+
+
 def conferir(senha: str, guardado: str) -> bool:
     try:
         _, n, r, p, sal, esperado = guardado.split("$")

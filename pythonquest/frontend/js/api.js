@@ -1,23 +1,32 @@
-/* Único lugar que fala com o servidor. As páginas chamam estas funções e nunca usam fetch direto. */
+/* Único lugar que fala com o servidor. As páginas chamam estas funções e nunca usam fetch direto.
+   Consultas (GET) ficam presas à página que as pediu: se o usuário troca de página antes da resposta chegar,
+   o pedido é cancelado e a promessa falha com erro.cancelado = true (veja ciclo.js). Pedidos que mudam algo
+   (POST, PUT...) não são cancelados: uma resposta que o aluno mandou não pode sumir no meio do caminho. */
+import { paginaAtual } from './ciclo.js';
 
 export class ErroApi extends Error {
-  constructor(status, mensagem, problemas = []) { super(mensagem); this.status = status; this.problemas = problemas; }
+  constructor(status, mensagem, problemas = [], cancelado = false) {
+    super(mensagem); this.status = status; this.problemas = problemas; this.cancelado = cancelado;
+  }
 }
 
-async function pedir(caminho, { metodo = 'GET', corpo } = {}) {
+async function pedir(caminho, { metodo = 'GET', corpo, sinal = metodo === 'GET' ? paginaAtual().sinal : undefined } = {}) {
   let resposta;
   try {
     resposta = await fetch('/api' + caminho, {
       method: metodo,
       credentials: 'same-origin',
       headers: corpo === undefined ? {} : { 'Content-Type': 'application/json' },
-      body: corpo === undefined ? undefined : JSON.stringify(corpo)
+      body: corpo === undefined ? undefined : JSON.stringify(corpo),
+      signal: sinal
     });
-  } catch {
+  } catch (erro) {
+    if (sinal?.aborted || erro?.name === 'AbortError') throw new ErroApi(0, 'Pedido cancelado: a página mudou.', [], true);
     throw new ErroApi(0, 'Sem conexão com o servidor. Ele está ligado?');
   }
   if (resposta.status === 204) return null;
   const dados = await resposta.json().catch(() => ({}));
+  if (sinal?.aborted) throw new ErroApi(0, 'Pedido cancelado: a página mudou.', [], true);
   if (!resposta.ok) throw new ErroApi(resposta.status, mensagemDeErro(dados, resposta.status), problemasDoErro(dados));
   return dados;
 }

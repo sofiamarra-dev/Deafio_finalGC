@@ -15,7 +15,7 @@ Este documento resume tudo o que já está pronto e funcionando.
 | **Público** | Alunos iniciantes em Python e seus professores |
 | **Trilha** | 6 módulos (salas); os módulos 1 e 2 já têm conteúdo completo |
 | **Exercícios prontos** | 32 (16 por módulo), em 6 tipos diferentes |
-| **Testes automáticos** | 66 testes no backend (pytest) |
+| **Testes automáticos** | 236 testes no backend (pytest) e testes do frontend (Node) |
 | **Backend** | Python, FastAPI, SQLAlchemy, Alembic, SQLite (PostgreSQL em produção) |
 | **Frontend** | HTML, CSS e JavaScript puro, sem build; Python no navegador com Skulpt |
 | **Correção** | Código do aluno roda em contêiner Docker descartável e isolado |
@@ -131,6 +131,11 @@ Seis tipos de exercício:
   e a rodada fecha na hora.
 - Quanto mais rápido, mais dano: de ×1,5 logo no começo até ×0,75 no fim do tempo. Muito rápido vira golpe relâmpago.
   Colar não funciona. São até 15 rodadas de 20 s cada.
+- **Abandono**: quem fecha a página e some por 3 rodadas seguidas perde o duelo, e o outro vê "seu colega saiu".
+  Se os dois somem, o duelo termina sozinho e vence quem tinha mais vida. Assim nenhum duelo fica "em andamento"
+  para sempre e ninguém fica marcado como ocupado.
+- Sair da tela no meio do duelo (ir para a loja, a trilha etc.) para tudo o que a tela do duelo fazia:
+  consultas ao servidor, contagem, golpes e sons. A Arena não puxa mais o aluno de volta.
 
 ### Minha evolução
 - Onde o aluno pode melhorar, os erros mais comuns dele e a atividade dos últimos 14 dias.
@@ -165,10 +170,26 @@ Seis tipos de exercício:
 - **Registro completo**: cada envio, resultado por caso de teste, dica aberta, tempo até acertar e conclusão
   de sala ficam no banco. É daí que saem as métricas do aluno e do professor.
 - Página de saúde (`/api/saude`), que avisa quando o banco não está atualizado ou os exercícios não foram importados.
-- Migrações de banco versionadas com Alembic (11 migrações).
+- Migrações de banco versionadas com Alembic (18 migrações).
+- **Banco**: as chaves estrangeiras do SQLite ficam ligadas (antes o "apagar em cascata" não valia), com modo WAL
+  e espera em vez de erro quando duas gravações chegam juntas. Índices para as consultas que mais se repetem.
+- **Contas**: senha com hash, cookie `HttpOnly` e `SameSite`, sessões vencidas apagadas, limite de tentativas de login
+  por e-mail **e** por computador, limite de contas novas por computador, e o login demora o mesmo tempo
+  com e sem conta (não dá para descobrir e-mails pelo tempo de resposta).
+- **Servidor**: cabeçalhos de segurança em toda resposta (CSP, `nosniff`, `X-Frame-Options`), pedidos acima de 16 MB
+  recusados antes de serem lidos e documentação da API desligada em produção.
+- **Corretor sem Docker** (`CORRETOR=local`): o código do aluno roda com um guarda que impede ler arquivos do servidor,
+  gravar, abrir rede, criar processos e ver as variáveis de ambiente. O processo e os filhos dele são encerrados
+  no fim. O Docker continua sendo o modo mais seguro e é o indicado para produção.
+- **Arena**: as ações que mudam um duelo passam uma de cada vez. Dois cliques ou duas respostas ao mesmo tempo
+  nunca contam duas vezes.
+- **Telas**: cada página tem um ciclo de vida (`frontend/js/ciclo.js`). Ao sair dela, as consultas em andamento são
+  canceladas e os temporizadores e eventos param. Se uma página falha ao abrir, a tela explica o que houve e oferece
+  "Tentar de novo", em vez de ficar em branco.
 - Os exercícios ficam em arquivos YAML, um por módulo, validados na importação. Isso facilita escrever conteúdo novo.
-- **116 testes automáticos** cobrindo contas, permissões, trilha, corretor, jogador (XP), criatura, loja,
-  ranking e perfil, painel, batalha, duelo e saúde do sistema.
+- **236 testes automáticos** cobrindo contas, segurança, permissões, trilha, corretor (inclusive tentativas de
+  escapar do guarda), jogador (XP), criatura, loja, ranking e perfil, painel, batalha, duelo (abandono e cliques ao
+  mesmo tempo) e saúde do sistema.
 
 ### Regras de projeto seguidas
 - Nenhuma tela mostra número inventado.
@@ -197,6 +218,7 @@ Seis tipos de exercício:
 17. **Sons 8-bit**, **tour de boas-vindas** e **Revisar meus erros**.
 18. **Criaturas** com a arte do MyPixelWorld #01, centradas nas plataformas e viradas para o inimigo.
 19. Remoção da versão antiga (CodeQuest), que foi substituída pelo PythonQuest.
+20. **Auditoria de segurança, banco e Arena** (03/12/2026): veja a seção 4.
 
 ---
 

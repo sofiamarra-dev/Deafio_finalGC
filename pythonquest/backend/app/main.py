@@ -21,6 +21,23 @@ log = logging.getLogger("uvicorn.error")
 COOKIE_CACHE = "pq_cache"
 VERSAO_CACHE = "1"
 
+# Maior pedido aceito. O maior uso legítimo é importar um PDF de 10 MB, que chega em base64 (~13,4 MB).
+TAMANHO_MAXIMO_PEDIDO = 16 * 1024 * 1024
+
+# Cabeçalhos de segurança de todas as respostas.
+# - CSP: só roda script deste site. 'unsafe-eval' é exigido pelo Skulpt (o Python do botão "Executar" compila para JS);
+#   as fontes vêm do Google Fonts. Estilos inline são usados pelos desenhos (cores das criaturas, posições).
+# - frame-ancestors 'none' / X-Frame-Options: o site não pode ser aberto dentro de outro (clickjacking).
+CSP = ("default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+       "font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; "
+       "base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
+CABECALHOS_SEGURANCA = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "same-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+}
+
 
 class FrontendSempreAtual(StaticFiles):
     """Arquivos do frontend com "no-cache": o navegador pode guardar, mas confere com o servidor (pelo ETag)
@@ -56,9 +73,27 @@ async def ciclo_de_vida(_app: FastAPI):
 
 
 def criar_app() -> FastAPI:
-    app = FastAPI(title="PythonQuest", docs_url="/api/docs", openapi_url="/api/openapi.json", lifespan=ciclo_de_vida)
+    producao = obter_configuracao().ambiente == "producao"
+    # Em produção a documentação automática da API fica desligada: ela lista todas as rotas para qualquer visitante.
+    app = FastAPI(title="PythonQuest", docs_url=None if producao else "/api/docs",
+                  openapi_url=None if producao else "/api/openapi.json", lifespan=ciclo_de_vida)
     for modulo in (saude, contas, trilha, exercicios, conquistas, perfil, loja, batalha, arena, professor, atividades, publicacoes):
         app.include_router(modulo.rotas)
+
+    @app.middleware("http")
+    async def protecoes(request: Request, chamar_proximo):
+        """Recusa pedidos grandes demais antes de ler o corpo e põe os cabeçalhos de segurança em toda resposta."""
+        tamanho = request.headers.get("content-length")
+        if tamanho and (not tamanho.isdigit() or int(tamanho) > TAMANHO_MAXIMO_PEDIDO):
+            return JSONResponse(status_code=413, content={"detail": "O envio é grande demais."})
+        resposta = await chamar_proximo(request)
+        for nome, valor in CABECALHOS_SEGURANCA.items():
+            resposta.headers.setdefault(nome, valor)
+        if not request.url.path.startswith("/api/docs"):  # a página de documentação carrega scripts de fora
+            resposta.headers.setdefault("Content-Security-Policy", CSP)
+        if producao:
+            resposta.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
+        return resposta
 
     @app.middleware("http")
     async def limpar_cache_antigo(request: Request, chamar_proximo):

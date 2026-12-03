@@ -2,6 +2,7 @@
    A batalha é o desafio final de cada sala. Vida, dano e respostas vêm do servidor; aqui só desenhamos e animamos. */
 import { el, irPara } from '../util.js';
 import { api } from '../api.js';
+import { paginaAtual } from '../ciclo.js';
 import { layoutApp } from '../componentes/layout.js';
 import { criarCriatura } from '../componentes/criaturas.js';
 import { CORES_OVO } from '../componentes/ovo.js';
@@ -11,8 +12,6 @@ import { soltarConfete } from '../componentes/confete.js';
 import { vestirBatalha } from '../componentes/cenario.js';
 import { tocar } from '../componentes/som.js';
 import { animar, numeroFlutuante, poucoMovimento } from '../componentes/sentir.js';
-
-const esperar = ms => new Promise(ok => setTimeout(ok, poucoMovimento() ? 0 : ms));
 
 /* ---------- A batalha ---------- */
 
@@ -58,6 +57,8 @@ function telaDeAviso(titulo, texto, acoes) {
 }
 
 async function paginaDaBatalha(moduloId) {
+  const ciclo = paginaAtual();   // ao sair da tela, contagem, cronômetro e animações param (ciclo.js)
+  const esperar = ms => ciclo.esperar(poucoMovimento() ? 0 : ms);
   let s;
   try { s = await api.batalha(moduloId); } catch (erro) {
     if (erro.status === 401) { irPara('entrar'); return el('div'); }
@@ -117,9 +118,10 @@ async function paginaDaBatalha(moduloId) {
   async function comecar(evento) {
     evento.currentTarget.disabled = true;
     try { s = await api.iniciarBatalha(moduloId); } catch (erro) {
-      painel.append(el('p', { className: 'aviso erro' }, erro.message));
+      if (ciclo.ativo) painel.append(el('p', { className: 'aviso erro' }, erro.message));
       return;
     }
+    if (!ciclo.ativo) return;
     animar(eu.corpo, 'entra-na-arena', 600);
     animar(ele.corpo, 'entra-na-arena', 600);
     turno();
@@ -129,10 +131,7 @@ async function paginaDaBatalha(moduloId) {
   async function turno() {
     const b = s.batalha;
     if (!b || b.estado !== 'andamento') return;
-    // Ao voltar para uma batalha em andamento, o turno começa antes de a tela entrar na página:
-    // espera ela aparecer, senão a conferência "a tela ainda está aberta?" lá embaixo desiste na hora.
-    for (let i = 0; !tela.isConnected && i < 50; i++) await new Promise(ok => setTimeout(ok, 40));
-    if (!tela.isConnected) return;
+    if (!ciclo.ativo) return;
     mostrarVidas(b);
     const id = b.turno;
     turnoMostrado = id;
@@ -142,7 +141,7 @@ async function paginaDaBatalha(moduloId) {
     falar(`Turno ${b.turno}. Prepare-se, ${s.criatura.nome}!`);
     let falta = b.pergunta.comeca_em_ms;
     const fimDaContagem = Date.now() + falta;
-    while (falta > 0 && tela.isConnected && turnoMostrado === id) {
+    while (falta > 0 && ciclo.ativo && turnoMostrado === id) {
       const n = String(Math.ceil(falta / 1000));
       if (contagem.hidden || contagem.textContent !== n) {
         contagem.hidden = false;
@@ -150,21 +149,22 @@ async function paginaDaBatalha(moduloId) {
         animar(contagem, 'contagem-pula', 500);
         tocar('tique');
       }
-      await new Promise(ok => setTimeout(ok, Math.min(falta, 100)));
+      await ciclo.esperar(Math.min(falta, 100));
       falta = fimDaContagem - Date.now();
     }
-    if (!tela.isConnected || turnoMostrado !== id) return;
+    if (!ciclo.ativo || turnoMostrado !== id) return;
     let pergunta = b.pergunta.codigo ? b.pergunta : null;
     for (let i = 0; !pergunta && i < 20; i++) {
-      try { s = await api.batalha(moduloId); } catch { /* sem conexão por um instante */ }
+      try { s = await api.batalha(moduloId); } catch { /* sem conexão por um instante (ou a página saiu) */ }
+      if (!ciclo.ativo) return;
       if (s.batalha?.pergunta?.codigo) pergunta = s.batalha.pergunta;
-      else await new Promise(ok => setTimeout(ok, 150));
+      else await ciclo.esperar(150);
     }
     if (!contagem.hidden) {
       contagem.textContent = 'Já!';
       animar(contagem, 'contagem-pula', 500);
       tocar('ja');
-      setTimeout(() => { contagem.hidden = true; }, 500);
+      ciclo.depois(500, () => { contagem.hidden = true; });
     }
     if (pergunta) mostrarLinha(pergunta);
   }
@@ -209,7 +209,7 @@ async function paginaDaBatalha(moduloId) {
     requestAnimationFrame(() => requestAnimationFrame(() => { barra.style.width = '100%'; }));
     clearTimeout(cronometro);
     // o treinador terminou: manda o que tiver digitado (o servidor decide quem ataca)
-    cronometro = setTimeout(() => { if (!enviado && campo.isConnected) enviar(); }, resta + 250);
+    cronometro = ciclo.depois(resta + 250, () => { if (!enviado) enviar(); });
     campo.focus({ preventScroll: true });
   }
 
@@ -223,12 +223,14 @@ async function paginaDaBatalha(moduloId) {
     let r;
     try { r = await api.responderBatalha(moduloId, resposta); } catch (erro) {
       ocupado = false;
+      if (!ciclo.ativo) return;
       const aviso = painel.querySelector('.duelo-status');
       if (aviso) aviso.textContent = erro.message;
       if (/colar|Rápido demais/.test(erro.message)) { campo.value = ''; campo.dispatchEvent(new Event('input')); }
       campo.disabled = false; liberar(); campo.focus();
       return;
     }
+    if (!ciclo.ativo) return;   // o resultado já está gravado no servidor; a tela é que não existe mais
     clearTimeout(cronometro);
     const barra = painel.querySelector('.barra-treinador i');
     if (barra) barra.style.width = getComputedStyle(barra).width; // congela a barra onde o treinador estava
@@ -299,7 +301,8 @@ async function paginaDaBatalha(moduloId) {
         } }, 'Tentar de novo'))));
   }
 
-  if (s.batalha && s.batalha.estado === 'andamento') turno();
+  // voltando para uma batalha em andamento (ou recarregando a página): retoma depois que a tela entrar na página
+  if (s.batalha && s.batalha.estado === 'andamento') ciclo.depois(0, turno);
   else telaInicial();
   return tela;
 }

@@ -1,8 +1,11 @@
 /* Arena: duelos ao vivo entre colegas da turma.
    #arena          → colegas online, convites recebidos e enviado
-   #arena/<duelo>  → o duelo. A tela pergunta o estado ao servidor a cada instante; quem decide tudo é o servidor. */
-import { el, irPara } from '../util.js';
+   #arena/<duelo>  → o duelo. A tela pergunta o estado ao servidor a cada instante; quem decide tudo é o servidor.
+   As consultas, esperas e navegações usam o ciclo da página (ciclo.js): ao sair da Arena, tudo para na hora
+   e nenhuma resposta atrasada leva o aluno de volta para o duelo. */
+import { el } from '../util.js';
 import { api } from '../api.js';
+import { paginaAtual } from '../ciclo.js';
 import { sessao } from '../estado.js';
 import { layoutApp } from '../componentes/layout.js';
 import { criarCriatura } from '../componentes/criaturas.js';
@@ -15,20 +18,7 @@ import { animar, poucoMovimento } from '../componentes/sentir.js';
 import { comemorar, lutador } from './batalha.js';
 import { vestirBatalha } from '../componentes/cenario.js';
 
-const esperar = ms => new Promise(ok => setTimeout(ok, poucoMovimento() ? 0 : ms));
 const segundos = ms => Math.max(0, Math.ceil(ms / 1000));
-
-/* Repete uma consulta enquanto a página estiver na tela. */
-function repetir(raiz, intervaloMs, funcao) {
-  let parado = false;
-  async function passo() {
-    if (parado || !raiz.isConnected) return;
-    try { await funcao(); } catch { /* sem conexão por um instante: tenta de novo no próximo passo */ }
-    if (!parado && raiz.isConnected) setTimeout(passo, intervaloMs);
-  }
-  setTimeout(passo, 0);
-  return () => { parado = true; };
-}
 
 /* ---------- Saguão ---------- */
 
@@ -68,6 +58,7 @@ function cartaoColega(c, dados, agir) {
 }
 
 function paginaSaguao() {
+  const ciclo = paginaAtual();
   const corpo = el('div', { className: 'pagina-arena' }, el('p', { className: 'carregando' }, 'Abrindo a Arena…'));
   const erro = el('p', { className: 'aviso erro', hidden: true, role: 'alert' });
   let ultimo = '';
@@ -76,14 +67,15 @@ function paginaSaguao() {
     erro.hidden = true;
     try {
       const r = await acao();
-      if (r && r.estado === 'andamento') { irPara('arena/' + r.id); return; }
+      if (r && r.estado === 'andamento') { ciclo.irPara('arena/' + r.id); return; }
       await atualizar(true);
-    } catch (e) { erro.textContent = e.message; erro.hidden = false; }
+    } catch (e) { if (!e.cancelado && ciclo.ativo) { erro.textContent = e.message; erro.hidden = false; } }
   }
 
   async function atualizar(forcar = false) {
     const d = await api.arena();
-    if (d.duelo_em_andamento) { irPara('arena/' + d.duelo_em_andamento); return; }
+    if (!ciclo.ativo) return;
+    if (d.duelo_em_andamento) { ciclo.irPara('arena/' + d.duelo_em_andamento); return; }
     const chave = JSON.stringify({ ...d, convites: d.convites.map(c => c.id), enviado: d.enviado?.id || null });
     if (!forcar && chave === ultimo) {
       // só os relógios dos convites mudam: atualiza sem redesenhar (o foco não pula)
@@ -125,13 +117,15 @@ function paginaSaguao() {
   }
 
   const pagina = layoutApp(corpo, { ativo: 'arena' });
-  repetir(corpo, 2000, () => atualizar());
+  ciclo.repetir(2000, () => atualizar());
   return pagina;
 }
 
 /* ---------- Duelo ---------- */
 
 function paginaDuelo(id) {
+  const ciclo = paginaAtual();
+  const esperar = ms => ciclo.esperar(poucoMovimento() ? 0 : ms);
   const tela = el('div', { className: 'tela-batalha' }, el('p', { className: 'carregando' }, 'Entrando no duelo…'));
   let eu, rival, arena, painel, fala, contagem, relogio, sair;
   let rodadaMostrada = -1, resultadoMostrado = -1, animando = false, fim = false, ultimoEstado = null;
@@ -165,7 +159,7 @@ function paginaDuelo(id) {
 
   async function desistir() {
     if (!confirmarDesistencia()) return;
-    try { mostrar(await api.acaoDuelo(id, 'desistir')); } catch (e) { painel.prepend(el('p', { className: 'aviso erro' }, e.message)); }
+    try { mostrar(await api.acaoDuelo(id, 'desistir')); } catch (e) { if (ciclo.ativo) painel.prepend(el('p', { className: 'aviso erro' }, e.message)); }
   }
   let pedindo = false;
   function confirmarDesistencia() {
@@ -173,7 +167,7 @@ function paginaDuelo(id) {
     if (pedindo) return true;
     pedindo = true;
     sair.textContent = 'Tocar de novo para desistir';
-    setTimeout(() => { pedindo = false; if (sair.isConnected) sair.textContent = 'Desistir'; }, 3000);
+    ciclo.depois(3000, () => { pedindo = false; sair.textContent = 'Desistir'; });
     return false;
   }
 
@@ -275,6 +269,7 @@ function paginaDuelo(id) {
 
   async function responder(rodada, resposta) {
     try { mostrar(await api.responderDuelo(id, rodada, resposta)); } catch (e) {
+      if (!ciclo.ativo) return;
       painel.querySelector('.duelo-status')?.replaceChildren(e.message);
       const campo = painel.querySelector('.digitar-campo');
       if (campo && /colar|Rápido demais/.test(e.message)) { campo.disabled = false; campo.value = ''; campo.dispatchEvent(new Event('input')); campo.focus(); }
@@ -283,16 +278,20 @@ function paginaDuelo(id) {
 
   function telaFinal(d) {
     fim = true;
+    pararConsulta();  // acabou: não precisa mais perguntar ao servidor
     sair.hidden = true;
     const venceu = d.vencedor === 'eu', empate = d.vencedor === 'empate';
     const perdedor = venceu ? rival : empate ? null : eu;
     if (perdedor) { animar(perdedor.corpo, 'desmaiou', 5000); perdedor.corpo.classList.add('fora-de-combate'); }
     if (venceu) { animar(eu.corpo, 'comemora', 5000); soltarConfete(90); }
-    if (!empate && !d.desistencia) comemorar(venceu ? eu : rival);
+    if (!empate && !d.desistencia && !d.abandono) comemorar(venceu ? eu : rival);
     tocar(venceu ? 'vitoria' : empate ? 'moeda' : 'derrota');
     const titulo = venceu ? 'Você venceu o duelo!' : empate ? 'Empate!' : `${d.rival.nome} venceu o duelo`;
     const texto = d.desistencia === 'rival' ? `${d.rival.nome} desistiu.`
       : d.desistencia === 'eu' ? 'Você desistiu deste duelo.'
+      : d.abandono === 'rival' ? `${d.rival.nome} ficou 3 rodadas sem responder e saiu do duelo.`
+      : d.abandono === 'eu' ? 'Você ficou 3 rodadas sem responder e perdeu por abandono.'
+      : d.abandono === 'ambos' ? 'Ninguém respondeu por 3 rodadas seguidas: o duelo acabou.'
       : venceu ? `${d.eu.criatura.nome} foi mais rápido e mais certeiro.`
       : empate ? 'As duas criaturas terminaram com a mesma vida.' : 'Revise os exercícios e chame para uma revanche!';
     falar(titulo, venceu ? 'fala-critico' : empate ? '' : 'fala-erro');
@@ -303,6 +302,7 @@ function paginaDuelo(id) {
   }
 
   async function mostrar(d) {
+    if (!ciclo.ativo) return;
     ultimoEstado = d;
     if (animando || fim) return;
     if (!eu) montar(d);
@@ -313,7 +313,7 @@ function paginaDuelo(id) {
     }
     vidas(d);
     if (d.estado === 'terminado') return telaFinal(d);
-    if (d.estado !== 'andamento') { irPara('arena'); return; }
+    if (d.estado !== 'andamento') { ciclo.irPara('arena'); return; }
     if (d.comeca_em_ms > 0) {
       contagem.hidden = false;
       const n = String(segundos(d.comeca_em_ms));
@@ -321,18 +321,20 @@ function paginaDuelo(id) {
       if (rodadaMostrada === -1 && !d.ultimo_resultado) falar(`Duelo contra ${d.rival.nome}! Prepare-se…`);
       return;
     }
-    if (!contagem.hidden) { contagem.textContent = 'Já!'; animar(contagem, 'contagem-pula', 500); tocar('ja'); setTimeout(() => { contagem.hidden = true; }, 500); }
+    if (!contagem.hidden) { contagem.textContent = 'Já!'; animar(contagem, 'contagem-pula', 500); tocar('ja'); ciclo.depois(500, () => { contagem.hidden = true; }); }
     if (d.pergunta && d.rodada !== rodadaMostrada) mostrarPergunta(d);
     else atualizarStatus(d);
   }
 
-  repetir(tela, 700, async () => {
+  const pararConsulta = ciclo.repetir(700, async () => {
     let d;
     try { d = await api.duelo(id); } catch (e) {
       if (e.status === 404 || e.status === 403) {
         tela.replaceChildren(el('main', { className: 'batalha-aviso cartao' }, el('h1', {}, 'Duelo não encontrado'),
           el('a', { className: 'botao', href: '#arena' }, 'Voltar para a Arena')));
         fim = true;
+        pararConsulta();
+        return;
       }
       throw e;
     }

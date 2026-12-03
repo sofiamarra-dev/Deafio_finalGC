@@ -21,7 +21,8 @@ def migrar_offline() -> None:
 
 
 def migrar_online() -> None:
-    with criar_motor(URL).connect() as conexao:
+    # chaves estrangeiras desligadas: veja criar_motor (o Alembic recria tabelas e não pode apagar em cascata)
+    with criar_motor(URL, chaves_estrangeiras=False).connect() as conexao:
         # render_as_batch: o SQLite não altera colunas direto; o Alembic recria a tabela por baixo.
         context.configure(connection=conexao, target_metadata=alvo, render_as_batch=True)
         with context.begin_transaction():

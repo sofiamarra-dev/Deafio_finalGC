@@ -97,10 +97,12 @@ export async function golpear({ arena, atacante, alvo, dano, critico = false, re
     { translate: '0 0', scale: '1 1' }
   ], { duration: 900, easing: 'cubic-bezier(.45,0,.25,1)' });
   await esperar(270);
+  if (!arena.isConnected) return;   // o aluno saiu da tela no meio do golpe: não toca som nem desenha mais nada
   await projetil(arena, [inicio[0] + dx * 0.3, inicio[1] + dy * 0.3], fim, cor, luz, critico, estilo);
 
   // 3: impacto
   await pausaDeImpacto(arena, critico ? 150 : 80);
+  if (!arena.isConnected) return;
   som();
   efeito(arena, 'golpe-impacto', fim[0], fim[1], cor, luz, 600);
   efeito(arena, 'golpe-onda', fim[0], fim[1], cor, luz, 500);

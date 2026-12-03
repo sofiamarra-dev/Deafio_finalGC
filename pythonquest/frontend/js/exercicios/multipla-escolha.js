@@ -1,5 +1,6 @@
 /* Alternativas como cartões 2D. Teclas 1 a 4 escolhem. */
 import { el } from '../util.js';
+import { paginaAtual } from '../ciclo.js';
 
 export function criarMultiplaEscolha(exercicio, aoMudar, { teclas: usarTeclas = true } = {}) {
   let escolhida = null;
@@ -25,7 +26,7 @@ export function criarMultiplaEscolha(exercicio, aoMudar, { teclas: usarTeclas = 
       if (alt) escolher(alt.id);
     }
   }
-  if (usarTeclas) document.addEventListener('keydown', teclas); // várias questões na mesma tela: sem atalho
+  if (usarTeclas) paginaAtual().ouvir(document, 'keydown', teclas); // várias questões na mesma tela: sem atalho
 
   return { elemento: grupo, resposta: () => escolhida, pronta: () => escolhida !== null, tipo: 'escolha' };
 }
