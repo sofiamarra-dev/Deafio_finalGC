@@ -79,6 +79,7 @@ pip install -r requirements.txt          # só na primeira vez (e quando mudar o
 cp .env.exemplo .env                     # só na primeira vez; depois edite o .env (passo 5)
 python -m alembic upgrade head           # cria/atualiza o banco
 python -m app.conteudo.importar          # carrega os módulos e exercícios
+python -m app.contas_teste               # contas de teste (aluno@teste.com e professor@teste.com, senha teste1234)
 python -m uvicorn app.main:app --reload  # liga o servidor
 ```
 
@@ -124,10 +125,11 @@ Na primeira vez ele faz tudo sozinho:
 1. procura o Python;
 2. cria o ambiente virtual (`backend\.venv`) e instala as dependências;
 3. cria o arquivo de configuração `backend\.env`, com um **código de professor** novo, que aparece na tela (anote);
-4. cria o banco de dados e carrega os exercícios;
+4. cria o banco de dados, carrega os exercícios e prepara as **contas de teste** (veja o passo 6);
 5. liga o servidor e abre o site no navegador: **http://127.0.0.1:8000**.
 
-Nas outras vezes ele só confere e liga o servidor. Para **desligar**, feche a janela ou aperte **Ctrl+C** nela.
+Nas outras vezes ele só confere e liga o servidor. Para **desligar**, aperte **Ctrl+C** na janela (ou feche a janela:
+se sobrar um servidor antigo escondido segurando a porta, o `windows.bat` desliga ele sozinho na próxima vez).
 
 Pelo terminal do VS Code, o mesmo script é:
 
@@ -152,6 +154,7 @@ pip install -r requirements.txt          # só na primeira vez (e quando mudar o
 copy .env.exemplo .env                   # só na primeira vez; depois edite o .env (passo 5)
 python -m alembic upgrade head           # cria/atualiza o banco
 python -m app.conteudo.importar          # carrega os módulos e exercícios
+python -m app.contas_teste               # contas de teste (aluno@teste.com e professor@teste.com, senha teste1234)
 python -m uvicorn app.main:app --reload  # liga o servidor
 ```
 
@@ -181,10 +184,37 @@ Com `CORRETOR=docker`, baixe uma vez a imagem do corretor: `docker pull python:3
 
 ## 6. Primeiro uso
 
-O banco começa **vazio** em cada computador: as contas de um PC não aparecem no outro.
+Cada computador tem o **seu banco**: as contas criadas num PC não existem no outro.
+
+**Para testar, use as contas de teste.** Na tela **Entrar** aparecem os botões **Entrar como aluno** e
+**Entrar como professor** (só em desenvolvimento). Não precisa lembrar senha nenhuma:
+
+| Conta | E-mail | Senha |
+|---|---|---|
+| Aluno de teste | `aluno@teste.com` | `teste1234` |
+| Professor de teste | `professor@teste.com` | `teste1234` |
+
+Os dois já estão na **Turma de teste** (código `TESTE2`). Toda vez que o `windows.bat` roda, as contas de teste são
+conferidas: se alguém trocou a senha delas, volta a ser `teste1234`.
+
+Contas de verdade:
 
 - **Aluno:** clique em **Começar agora** e crie uma conta.
 - **Professor:** em **Criar conta**, escolha **Sou professor** e use o `CODIGO_PROFESSOR` do `.env`. Depois crie uma turma e passe o código dela para os alunos.
+
+### Esqueceu a senha de uma conta?
+
+- **Pelo site:** **Entrar → Esqueci minha senha**. Sem e-mail configurado, o link aparece no terminal do servidor (a janela do `windows.bat`).
+- **Pelo terminal** (na pasta `pythonquest\backend`, com o ambiente ativado):
+  ```powershell
+  python -m app.trocar_senha                     # lista as contas que existem neste banco
+  python -m app.trocar_senha aluna@escola.br     # troca a senha dessa conta
+  ```
+
+Em desenvolvimento, a tela de Entrar diz exatamente o que deu errado: **"Não existe conta com esse e-mail neste servidor"**
+(a conta foi criada em outro computador ou com outro e-mail) ou **"Senha errada"**. O botão **Mostrar** no campo de
+senha ajuda a conferir o que o navegador preencheu sozinho. Em produção a mensagem é sempre "E-mail ou senha incorretos",
+para ninguém descobrir pelo site quais e-mails têm conta.
 
 Para levar as contas de um computador para outro, copie o arquivo `backend\pythonquest.db` (com o servidor desligado).
 
@@ -228,7 +258,9 @@ Testes do frontend (precisa do Node.js, https://nodejs.org/): na pasta do projet
 | Problema | Solução |
 |---|---|
 | "Não achei o Python 3.12" | Instale o Python (passo 1) marcando **Add python.exe to PATH**, feche e abra o terminal. |
-| "Address already in use" / porta em uso | Já tem um servidor ligado. Feche o outro terminal (ou Ctrl+C nele), ou use outra porta: `rodar\windows.ps1 -Porta 8080`. |
+| "Address already in use" / porta em uso | Já tem um servidor ligado. Rode o `rodar\windows.bat` (ele desliga o servidor antigo deste projeto sozinho), feche o outro terminal (ou Ctrl+C nele), ou use outra porta: `rodar\windows.ps1 -Porta 8080`. |
+| Não consigo entrar com a minha senha | Leia a mensagem: "Não existe conta" = a conta é de outro computador/banco; "Senha errada" = use **Esqueci minha senha** ou `python -m app.trocar_senha <e-mail>`. Para testar, use os botões das **contas de teste**. |
+| "Muitas senhas erradas: este e-mail ficou bloqueado" | Depois de 8 senhas erradas o e-mail fica bloqueado por 15 minutos. Para liberar já, desligue e ligue o servidor. |
 | O terminal avisa que o banco está desatualizado | Rode `python -m alembic upgrade head` (ou o `rodar/windows.bat` de novo). |
 | "Não há exercícios no banco" | Rode `python -m app.conteudo.importar`. |
 | "Verificar" diz que o corretor está fora do ar | Abra o Docker Desktop, ou use `CORRETOR=local` no `.env`. |

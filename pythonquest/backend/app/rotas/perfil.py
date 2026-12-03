@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.db import obter_sessao
 from app.modelos import Matricula, Turma, Usuario
 from app.servicos.autenticacao import exigir_aluno
+from app.servicos.catalogo import visual
 from app.servicos.criatura import criatura_do_aluno, ovo_da_turma
 from app.servicos.jogador import resumo_jogador
 from app.servicos.painel import evolucao_do_aluno, revisao_do_aluno
@@ -20,7 +21,7 @@ rotas = APIRouter(prefix="/api", tags=["perfil"])
 
 class EdicaoPerfil(BaseModel):
     apelido: str | None = Field(default=None, max_length=30)
-    cor: Literal[CORES] | None = None  # type: ignore[valid-type]
+    cor: Literal[CORES + ("original",)] | None = None  # type: ignore[valid-type]  # "original": sem cor nenhuma
 
     @field_validator("apelido")
     @classmethod
@@ -36,10 +37,11 @@ class EdicaoPerfil(BaseModel):
 def _perfil(sessao: Session, usuario: Usuario, proprio: bool) -> dict:
     dados = {
         "id": usuario.id, "nome_exibido": nome_exibido(usuario), "cor": usuario.avatar,
-        "ninho": usuario.ninho, "casca": usuario.casca,
+        "pintura": usuario.avatar if usuario.escolheu_cor else None,
         "ovo": estagio_do_ovo(sessao, usuario.id), "jogador": resumo_jogador(sessao, usuario.id),
         "conquistas": conquistas(sessao, usuario.id), "proprio": proprio,
         "criatura": criatura_do_aluno(sessao, usuario),
+        "visual": visual(usuario),  # título e moldura comprados na loja
     }
     if proprio:
         turmas = sessao.scalars(select(Turma).join(Matricula, Matricula.turma_id == Turma.id)
@@ -61,7 +63,9 @@ def editar_perfil(dados: EdicaoPerfil, aluno: Usuario = Depends(exigir_aluno),
     if dados.apelido is not None:
         aluno.apelido = dados.apelido or None
     if dados.cor is not None:
-        aluno.avatar = dados.cor
+        # "original" volta ao padrão: ovo verde e criatura com as cores do desenho
+        aluno.escolheu_cor = dados.cor != "original"
+        aluno.avatar = "verde" if dados.cor == "original" else dados.cor
     sessao.commit()
     return _perfil(sessao, aluno, proprio=True)
 

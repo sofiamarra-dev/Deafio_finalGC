@@ -24,6 +24,7 @@ from app.modelos import Duelo, Matricula, RespostaDuelo, Usuario
 from app.modelos.tempo import agora
 from app.servicos.batalha import (LINHAS_BASICAS, MS_MINIMO_POR_CARACTERE, VANTAGEM, completar_com_basicas,  # noqa: F401
                                   digitou_igual, ficha_da_criatura, linhas_das_solucoes)
+from app.servicos.catalogo import visual
 from app.servicos.progressao import exercicios_concluidos
 from app.servicos.ranking import nome_exibido
 
@@ -260,7 +261,8 @@ def estado_do_duelo(sessao: Session, aluno: Usuario, duelo: Duelo) -> dict:
         "id": duelo.id, "estado": duelo.estado, "rodada": duelo.rodada, "maximo_rodadas": MAXIMO_RODADAS,
         "segundos_rodada": SEGUNDOS_RODADA,
         "eu": {"nome": nome_exibido(aluno), "criatura": ficha_da_criatura(sessao, aluno) if aluno.criatura else None,
-               "vida": vida, "vida_maxima": vida_max},
+               "vida": vida, "vida_maxima": vida_max,
+               "cenario": visual(aluno)["cenario"] or 1},  # cada um vê o duelo no cenário que escolheu na loja
         "rival": {"nome": nome_exibido(rival), "criatura": ficha_da_criatura(sessao, rival) if rival.criatura else None,
                   "vida": vida_rival, "vida_maxima": vida_max_rival, "online": esta_online(rival.id)},
         "pergunta": {"tipo": "digitar", "titulo": "Digite a linha", "codigo": _linha(duelo)} if comecou else None,
@@ -298,7 +300,8 @@ def arena(sessao: Session, aluno: Usuario) -> dict:
         if not u.criatura:
             return None
         f = ficha_da_criatura(sessao, u)
-        return {"especie": f["especie"], "forma": f["forma"], "nome": f["nome"], "tipo": f["tipo"], "raridade": f["raridade"]}
+        return {"especie": f["especie"], "forma": f["forma"], "nome": f["nome"], "tipo": f["tipo"],
+                "pintura": f["pintura"]}
 
     nomes = {u.id: nome_exibido(u) for u in turma}
     return {

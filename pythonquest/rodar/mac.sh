@@ -84,6 +84,8 @@ passo 'Atualizando o banco de dados'
 "$VPY" -m alembic upgrade head || parar 'Falhou a atualização do banco (alembic).'
 passo 'Carregando os módulos e exercícios'
 "$VPY" -m app.conteudo.importar || parar 'Falhou a importação dos exercícios.'
+passo 'Preparando as contas de teste (aluno@teste.com e professor@teste.com, senha teste1234)'
+"$VPY" -m app.contas_teste || aviso 'Não criei as contas de teste (só existem com AMBIENTE=desenvolvimento).'
 
 if [ "$SO_PREPARAR" -eq 1 ]; then passo 'Tudo pronto.'; exit 0; fi
 

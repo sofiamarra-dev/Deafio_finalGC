@@ -25,6 +25,17 @@ function iconeDoNo(exercicio) {
   return icone('estrela', { tamanho: 30 });
 }
 
+/* A sala corta o que passa da borda (overflow: hidden, por causa da pintura). Se o balão não cabe embaixo do nó
+   (o último nó da sala, como a batalha), ele abre para cima. */
+function posicionarBalao(balao) {
+  balao.classList.remove('balao-acima');
+  if (balao.hidden) return;
+  const sala = balao.closest('.sala');
+  if (!sala) return;
+  const limite = sala.getBoundingClientRect().bottom - 8;
+  if (balao.getBoundingClientRect().bottom > limite) balao.classList.add('balao-acima');
+}
+
 function fecharBaloes(exceto) {
   document.querySelectorAll('.balao-no').forEach(b => {
     if (b !== exceto) { b.hidden = true; b.parentElement.classList.remove('passo-aberto'); }
@@ -72,6 +83,7 @@ function criarNo(exercicio, indice, { atual, posicao, total, modulo }) {
     const abrir = balao.hidden;
     fecharBaloes(balao);
     balao.hidden = !abrir;
+    posicionarBalao(balao);
     no.parentElement.classList.toggle('passo-aberto', abrir); // o balão fica por cima dos próximos nós
     no.setAttribute('aria-expanded', String(abrir));
     if (exercicio.estado === 'bloqueado') { animar(no, 'tremer', 450); tremerTela(); tocar('bloqueado'); }
@@ -102,6 +114,7 @@ function criarPorta(modulo, seguinte) {
     const abrir = balao.hidden;
     fecharBaloes(balao);
     balao.hidden = !abrir;
+    posicionarBalao(balao);
     porta.parentElement.classList.toggle('passo-aberto', abrir);
     porta.setAttribute('aria-expanded', String(abrir));
     const r = porta.getBoundingClientRect();
@@ -252,7 +265,7 @@ export function cartaoOvoTurma(ovo) {
 function fraseDaCriatura(criatura) {
   if (criatura.situacao === 'nasceu') return `${criatura.nome}: ${criatura.frase}`;
   if (criatura.situacao === 'formando') return `Lá dentro está se formando algo com cara de ${criatura.nome}. Veja no seu perfil.`;
-  return `Conclua ${plural(criatura.minimo - criatura.feitos, 'exercício')} para descobrir que criatura está se formando.`;
+  return 'Acerte o primeiro exercício para descobrir que criatura está se formando.';
 }
 
 function colunaDireita(dados) {
@@ -267,7 +280,7 @@ function colunaDireita(dados) {
     cartaoJogador(dados.jogador),
     el('section', { className: 'cartao cartao-ovo' },
       el('h2', {}, 'Seu ovo'),
-      el('div', { className: 'ovo-palco' }, criarOvo(ovo.estagio, { cor: sessao.usuario?.avatar, ninho: sessao.usuario?.ninho, casca: sessao.usuario?.casca, especie: dados.criatura.especie, forma: dados.criatura.forma, raridade: dados.criatura.raridade?.id })),
+      el('div', { className: 'ovo-palco' }, criarOvo(ovo.estagio, { cor: sessao.usuario?.avatar, pintura: sessao.usuario?.pintura, especie: dados.criatura.especie, forma: dados.criatura.forma })),
       el('p', { className: 'ovo-nome' }, ESTAGIOS[Math.min(ovo.estagio, ESTAGIOS.length - 1)].nome),
       el('p', { className: 'ovo-frase' }, ESTAGIOS[Math.min(ovo.estagio, ESTAGIOS.length - 1)].frase),
       el('a', { className: 'ovo-criatura', href: '#perfil' }, fraseDaCriatura(dados.criatura)),

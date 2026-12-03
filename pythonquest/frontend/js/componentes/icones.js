@@ -2,9 +2,34 @@
 const SVG = 'http://www.w3.org/2000/svg';
 
 /* Cada ícone é uma grade de texto: cada letra é uma cor da paleta, "." é vazio. */
-const PALETA = { v: '#00b312', V: '#3ddc4f', c: '#f3f3f3', g: '#8a939b', e: '#0b0d0f', d: '#f2b443', D: '#b07b1c', r: '#ff7a59' };
+const PALETA = {
+  v: '#00b312', V: '#3ddc4f', G: '#0a6e18', c: '#f3f3f3', g: '#8a939b', e: '#0b0d0f', d: '#f2b443', D: '#b07b1c',
+  y: '#fff1b8', r: '#ff7a59', R: '#c4452f', a: '#e3e9ee', s: '#8e9aa5', m: '#7a5028', M: '#a8733d', p: '#a855f7', P: '#dcb8ff'
+};
 
 const ICONES = {
+  /* Menu lateral (12 x 12): cada um mostra o que a página tem. */
+  trilha: [ // Aprender: os nós da trilha em zigue-zague, dois feitos e o objetivo dourado no alto
+    '........dd..', '.......dydd.', '.......dddD.', '......c.DD..', '..vv.c......', '.vVvv.......',
+    '.vvvG.......', '..GG.c......', '......c.vv..', '.......vVvv.', '.......vvvG.', '........GG..'
+  ],
+  duelo: [ // Arena: duas espadas cruzadas (duelo ao vivo)
+    'as........sa', '.as......sa.', '..as....sa..', '...as..sa...', '....assa....', '.....aa.....',
+    '..d.saas.d..', '...da..ad...', '...md..dm...', '..m..dd..m..', '.m........m.', 'd..........d'
+  ],
+  prancheta: [ // Extras: as atividades que o professor passou
+    '....ssss....', '.mmmsaasmmm.', '.mccccccccm.', '.mcvcggggcm.', '.mccccccccm.', '.mcvcgggccm.',
+    '.mccccccccm.', '.mcvcggggcm.', '.mccccccccm.', '.mcgcgggccm.', '.mccccccccm.', '.mmmmmmmmmm.'
+  ],
+  evolucao: [ // Evolução: barras subindo e a seta de crescimento
+    '.......ddddd', '..........dd', '.........d.d', '........d..d', '.......d....', '......d.....',
+    '......VV....', '...VV.vG....', '...vG.vG....', 'VV.vG.vG....', 'vG.vG.vG....', 'gggggggggggg'
+  ],
+  lojinha: [ // Loja: a barraquinha, com um elixir e moedas no balcão
+    '.mmmmmmmmmm.', 'rrccrrccrrcc', 'rrccrrccrrcc', 'RR..RR..RR..', '.m........m.', '.m..P.....m.',
+    '.m.ppp.dd.m.', '.m.ppp.dD.m.', 'MMMMMMMMMMMM', 'mmmmmmmmmmmm', 'mMmmmMmmmMmm', 'mmmmmmmmmmmm'
+  ],
+
   casa: [
     '....vv....', '...vVVv...', '..vVVVVv..', '.vVVVVVVv.', 'vvvvvvvvvv',
     '.cccccccc.', '.cc....cc.', '.cc.dd.cc.', '.cc.dd.cc.', '.cccddccc.'
@@ -26,7 +51,7 @@ const ICONES = {
     '.gggggggg.', '.gggeeggg.', '.gggeeggg.', '.gggggggg.', '.gggggggg.'
   ],
   trofeu: [
-    'dddddddddd', 'd.dddddd.d', 'd.dddddd.d', '.ddddddd d', '..dddddd..',
+    'dddddddddd', 'd.dddddd.d', 'd.dddddd.d', '.dddddddd.', '..dddddd..',
     '...dddd...', '....dd....', '....dd....', '..DDDDDD..', '..DDDDDD..'
   ],
   escudo: [

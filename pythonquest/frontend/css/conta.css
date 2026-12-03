@@ -1,6 +1,15 @@
 /* Entrar e criar conta. */
 .conta{display:grid;grid-template-columns:auto minmax(0,440px);gap:48px;align-items:center;justify-content:center;padding-block:24px}
-.conta-ovo svg{width:180px;height:auto}
+/* Telas de conta com a cena em pixel art de fundo (componentes/cena-login.js) */
+.com-cena{position:relative;isolation:isolate}
+.cena-login{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:#121530}
+.cena-login-tela{display:block;image-rendering:pixelated}
+.cena-login-ovo{position:absolute}
+.cena-login-ovo svg{display:block;width:100%;height:auto}
+.com-cena .conta{grid-template-columns:minmax(0,440px)}
+.com-cena .conta-cartao{box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.com-cena .topo{text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.com-cena .rodape{border-top:0;background:rgba(12,16,14,.72);border-radius:12px 12px 0 0;padding-inline:16px}
 .conta-cartao{padding:28px}
 .conta-cartao h1{font-family:var(--fonte-titulo);font-weight:500;font-size:32px;margin:0}
 .conta-sub{color:var(--texto-2);margin:4px 0 20px}
@@ -11,7 +20,7 @@
 .turmas{list-style:none;padding:0;margin:16px 0;display:flex;flex-direction:column;gap:8px}
 .turmas li{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;background:var(--superficie-2);border-radius:10px}
 .turmas code{font-size:18px;color:var(--verde-claro);letter-spacing:2px}
-@media (max-width:760px){.conta{grid-template-columns:1fr;gap:16px}.conta-ovo{display:none}}
+@media (max-width:760px){.conta{grid-template-columns:1fr;gap:16px}}
 
 /* Seletor "Sou aluno / Sou professor" */
 .seletor-papel{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
@@ -36,7 +45,67 @@
 .turma-ovo svg{width:40px;height:auto;display:block}
 .turma-dados{flex:1;min-width:160px}
 
+/* Área do professor: cabeçalho, números, passos e duas colunas (turmas | atividades extras) */
+.prof{display:flex;flex-direction:column;gap:20px}
+.prof-topo{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.prof-topo p{margin:0}
+.numeros-perfil.prof-numeros{grid-template-columns:repeat(3,1fr)}
+.prof-passos{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.prof-passos li{display:flex;gap:12px;align-items:flex-start;padding:14px;border:2px dashed var(--borda);border-radius:14px}
+.prof-passos p{margin:4px 0 0;font-size:14px;color:var(--texto-2)}
+.prof-passo-num{flex:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;
+  background:var(--verde-fundo);color:var(--verde-claro);font:700 15px var(--fonte-codigo)}
+.prof-colunas{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:24px;align-items:start}
+.prof-titulo-secao{font-size:18px;margin:0 0 12px}
+.prof-colunas .extras-professor{margin-top:0}
+.prof-colunas .extras-professor h2{margin-top:0}
+.turmas-grade{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.turma-cartao{display:flex;flex-direction:column;gap:14px;padding:18px}
+.turma-cartao h3{margin:0;font-size:17px}
+.turma-cartao p{margin:0}
+.turma-cabeca{display:flex;gap:14px;align-items:center}
+.turma-cabeca .turma-ovo svg{width:48px}
+.turma-cabeca strong{font-size:17px}
+.turma-convite{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;
+  background:var(--superficie-2);border:2px dashed var(--borda);border-radius:12px}
+.turma-convite small{display:block;font-size:12px;color:var(--texto-2)}
+.turma-convite code{font:700 22px var(--fonte-codigo);letter-spacing:3px;color:var(--verde-claro)}
+.turma-cartao .botao.largo{margin-top:auto;text-align:center}
+.turma-nova-cartao{background:transparent;border-style:dashed;box-shadow:none}
+.turma-nova-cartao .form-turma{flex-direction:column;align-items:stretch;margin:0}
+@media (max-width:900px){.prof-colunas{grid-template-columns:minmax(0,1fr)}}
+.form-extras select,.form-extras input[type=file]{min-width:0;max-width:100%}
+@media (max-width:760px){.prof-passos{grid-template-columns:1fr}}
+
+/* Painel da turma: cada parte num cartão */
+.painel-turma{gap:16px}
+.painel-turma .numeros-perfil{margin-top:0}
+.secao-painel h2{margin-top:0}
+.secao-painel .grafico,.secao-painel .tabela-rolagem{border:0;padding:0;background:transparent}
+.secao-painel .campo-ajuda{margin-top:10px}
+.painel-duas-colunas .secao-painel{height:100%}
+.painel-atencao{border-color:var(--aviso)}
+@media (max-width:760px){.painel-duas-colunas{gap:16px}}
+
 /* Esqueci minha senha */
 .link-esqueci{align-self:flex-end;margin-top:-8px;font-size:14px}
+
+/* Campo de senha: botão "Mostrar" dentro da caixa e aviso de Caps Lock */
+.senha-caixa{position:relative;display:flex}
+.senha-caixa input{flex:1;min-width:0;padding-right:96px}
+.senha-mostrar{position:absolute;right:6px;top:50%;transform:translateY(-50%);font:700 13px var(--fonte-texto);color:var(--verde-claro);
+  background:transparent;border:0;border-radius:8px;padding:8px 10px;cursor:pointer}
+.senha-mostrar:hover{background:var(--verde-fundo)}
+.senha-mostrar:focus-visible{outline:2px solid var(--verde);outline-offset:1px}
+.campo .aviso-caps{color:var(--aviso);font-weight:600}
+
+/* Contas de teste (só em desenvolvimento) */
+.contas-teste{margin-bottom:20px;padding:12px 14px;border:2px dashed var(--borda);border-radius:12px;display:flex;flex-direction:column;gap:10px}
+.contas-teste p{margin:0}
+.contas-teste-titulo{font-weight:700;font-size:14px}
+.contas-teste-titulo small{font-weight:400;color:var(--texto-2)}
+.contas-teste-botoes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.contas-teste-dados{font-size:13px;color:var(--texto-2);overflow-wrap:anywhere}
+@media (max-width:420px){.contas-teste-botoes{grid-template-columns:1fr}}
 .link-enviado{display:flex;flex-direction:column;gap:10px}
 .link-enviado p{margin:0}

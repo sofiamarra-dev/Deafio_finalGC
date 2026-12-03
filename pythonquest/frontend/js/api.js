@@ -38,6 +38,7 @@ export const api = {
   entrar: (email, senha) => pedir('/contas/entrar', { metodo: 'POST', corpo: { email, senha } }),
   cadastrar: dados => pedir('/contas/cadastro', { metodo: 'POST', corpo: dados }),
   sair: () => pedir('/contas/sair', { metodo: 'POST' }),
+  contasTeste: () => pedir('/contas/teste'),
   esqueciSenha: email => pedir('/contas/esqueci-senha', { metodo: 'POST', corpo: { email } }),
   conferirLinkSenha: codigo => pedir(`/contas/nova-senha/${encodeURIComponent(codigo)}`),
   novaSenha: (codigo, senha) => pedir('/contas/nova-senha', { metodo: 'POST', corpo: { codigo, senha } }),
@@ -51,7 +52,7 @@ export const api = {
   ranking: escopo => pedir(`/ranking?escopo=${encodeURIComponent(escopo)}`),
   loja: () => pedir('/loja'),
   comprar: itemId => pedir('/loja/comprar', { metodo: 'POST', corpo: { item_id: itemId } }),
-  equipar: (categoria, itemId) => pedir('/loja/equipar', { metodo: 'POST', corpo: { categoria, item_id: itemId } }),
+  usarItem: (categoria, itemId) => pedir('/loja/usar', { metodo: 'POST', corpo: { categoria, item_id: itemId } }),
   batalha: moduloId => pedir(`/batalha/${encodeURIComponent(moduloId)}`),
   iniciarBatalha: moduloId => pedir(`/batalha/${encodeURIComponent(moduloId)}/iniciar`, { metodo: 'POST' }),
   responderBatalha: (moduloId, resposta) =>

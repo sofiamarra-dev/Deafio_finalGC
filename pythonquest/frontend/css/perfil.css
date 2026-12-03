@@ -63,6 +63,8 @@
 .escolha-cores{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px}
 .cor-ovo{width:40px;height:40px;border-radius:50%;border:3px solid var(--borda);background:var(--cor);cursor:pointer;box-shadow:0 3px 0 #0b0d0f}
 .cor-ovo[aria-checked="true"]{border-color:#fff;outline:3px solid var(--cor);outline-offset:2px}
+/* "Original": sem cor. Um disco cinza cortado na diagonal (o sinal de "nenhuma") */
+.cor-original{--cor:#8a939b;background:linear-gradient(135deg,transparent 45%,#e85d4a 45% 55%,transparent 55%),var(--superficie-2)}
 .form-perfil .botao{align-self:flex-start;margin-top:6px}
 
 @media (max-width:760px){
@@ -85,13 +87,13 @@
 .criatura-info{flex:1;min-width:0}
 .criatura-nome{margin:0 0 4px;font:20px var(--fonte-titulo);color:var(--verde-claro)}
 .criatura-info .texto-2{margin:0 0 6px}
-.tracos{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
-.tracos li{display:grid;grid-template-columns:100px 1fr 32px;gap:10px;align-items:center;font-size:13px;color:var(--texto-2)}
-.tracos .barra{margin:0}
-.traco-forte{color:var(--texto)!important;font-weight:700}
-.traco-forte .barra i{background:var(--verde-claro)}
-.traco-valor{text-align:right}
-@media (max-width:760px){.criatura-cartao{flex-direction:column;text-align:center}.tracos li{text-align:left}}
+.faixas-sequencia{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.faixas-sequencia li{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px 8px;border:2px solid var(--borda);
+  border-radius:10px;font-size:12px;color:var(--texto-2);text-align:center}
+.faixas-sequencia strong{font-size:13px;color:var(--texto)}
+.faixa-desenho svg{width:52px;height:auto;display:block}
+.faixas-sequencia .faixa-atual{border-color:var(--tipo);background:color-mix(in srgb,var(--tipo) 14%,transparent);color:var(--texto)}
+@media (max-width:760px){.criatura-cartao{flex-direction:column;text-align:center}}
 
 /* Gráficos e evolução */
 .grafico{background:var(--superficie);border:2px solid var(--borda);border-radius:14px;padding:14px}
@@ -170,7 +172,6 @@ details summary{cursor:pointer;font-weight:700}
 .secao-loja>.texto-2{margin:0 0 12px;font-size:14px}
 .grade-loja{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
 .item-loja{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:14px;background:var(--superficie);border:2px solid var(--borda)}
-.item-equipado{border-color:var(--verde);background:var(--verde-fundo)}
 .item-travado .loja-previa,.item-travado .loja-icone{opacity:.55}
 .loja-previa,.loja-icone{height:96px;display:grid;place-items:center;background:var(--superficie-2);border-radius:10px}
 .loja-previa svg{height:84px;width:auto}
@@ -200,7 +201,7 @@ details summary{cursor:pointer;font-weight:700}
 .elixir-brilho{animation:elixir-pisca 1.2s steps(2) infinite}
 .elixir-brilho:nth-of-type(2n){animation-delay:.4s}
 @keyframes elixir-pisca{50%{opacity:0}}
-.efeito-elixir{color:var(--verde-claro)}
+.efeito-item{color:var(--verde-claro)}
 
 /* Cena do elixir: o frasco vira sobre a criatura, ela pisca em branco cada vez mais rápido e aparece evoluída */
 .evolucao-palco{position:relative;height:190px;display:grid;place-items:end center;margin:4px 0 10px}
@@ -237,3 +238,45 @@ details summary{cursor:pointer;font-weight:700}
 .podio-ovo svg.criatura{width:96px}
 .lugar-1 .podio-ovo svg.criatura{width:112px}
 .ranking-ovo svg.criatura{width:56px;margin:-10px -8px -4px}
+
+/* Lojinha organizada: resumo no topo, abas com contador e prévias de cada item */
+.loja-resumo{list-style:none;margin:0 0 0 auto;padding:0;display:flex;flex-direction:column;gap:8px;flex:none}
+.loja-resumo li{display:flex;align-items:center;gap:8px;font-weight:700;padding:8px 12px;border-radius:10px;background:var(--superficie-2)}
+.loja-resumo li:first-child{color:#fb923c}
+.loja-resumo li:last-child{color:var(--verde-claro)}
+.abas-loja{margin:0 0 6px}
+.abas-loja .aba{display:inline-flex;align-items:center;gap:8px}
+.aba-contador{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--dourado);color:#1b1408;font:700 12px/20px var(--fonte-texto);text-align:center}
+.painel-loja .secao-loja:first-child{margin-top:16px}
+.item-em-uso{border-color:var(--verde);box-shadow:0 0 0 2px var(--verde-fundo)}
+.loja-icone-conserto{color:#fb923c}
+.loja-previa-cenario{position:relative;overflow:hidden;background:#0b0d0f}
+.loja-previa-nome{padding:0 12px}
+.cartao-nome{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 16px;min-width:70%;border-radius:12px;background:var(--superficie);border:2px solid var(--borda)}
+.cartao-nome strong{font-size:16px}
+.cartao-nome .texto-2{font-size:12px}
+.loja-previa-comemora{position:relative;align-content:end;padding-bottom:4px}
+.loja-previa-comemora svg{height:58px}
+.loja-previa-comemora .balao-comemora{position:absolute;top:8px;left:50%;translate:-50% 0}
+
+/* Título comprado na loja: embaixo do nome no ranking, no pódio e no perfil */
+.titulo-jogador{display:inline-block;width:max-content;max-width:100%;margin-top:2px;padding:1px 8px;border-radius:999px;font:700 11px var(--fonte-codigo);
+  letter-spacing:.3px;color:var(--dourado);background:rgba(250,204,21,.1);border:1px solid rgba(250,204,21,.35);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+p.titulo-jogador{margin:0 0 6px;font-size:13px}
+.ranking-nome{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.ranking-nome > span:first-child{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+
+/* Molduras da loja: no cartão do nome (prévia), na linha do ranking e no topo do perfil */
+.moldura-pixel{border:4px solid #4ade80;border-radius:0;box-shadow:4px 4px 0 #166534,-4px -4px 0 #bbf7d0}
+.moldura-neon{border-color:#e879f9;box-shadow:0 0 10px 1px #e879f9,inset 0 0 10px rgba(232,121,249,.35);animation:neon-pulsa 2.4s ease-in-out infinite}
+@keyframes neon-pulsa{50%{box-shadow:0 0 18px 3px #e879f9,inset 0 0 14px rgba(232,121,249,.5)}}
+.moldura-dourada{border:3px solid transparent;
+  background:linear-gradient(var(--superficie),var(--superficie)) padding-box,linear-gradient(135deg,#fde68a,#b45309 40%,#fde68a 60%,#92400e) border-box;
+  box-shadow:0 0 14px rgba(250,204,21,.35)}
+.linha-eu.moldura-dourada{background:linear-gradient(var(--verde-fundo),var(--verde-fundo)) padding-box,linear-gradient(var(--superficie),var(--superficie)) padding-box,
+  linear-gradient(135deg,#fde68a,#b45309 40%,#fde68a 60%,#92400e) border-box}
+@media (prefers-reduced-motion:reduce){.moldura-neon{animation:none}}
+.abas-loja{flex-wrap:nowrap}
+.abas-loja .aba{flex:1;justify-content:center;padding:10px 8px}
+.loja-previa-comemora svg{height:76px}
+.loja-previa-comemora .balao-comemora{top:6px;font-size:12px;padding:4px 10px}

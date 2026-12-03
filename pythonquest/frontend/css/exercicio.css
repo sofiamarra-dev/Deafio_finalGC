@@ -14,17 +14,37 @@
 
 .exercicio-corpo{flex:1;max-width:860px;width:100%;margin:0 auto;padding:16px 16px 200px}
 .exercicio-corpo h1{font-family:var(--fonte-titulo);font-weight:500;font-size:30px;margin:8px 0 12px}
-.enunciado{font-size:17px}
+.enunciado{font-size:17px;line-height:1.6}
 .enunciado .texto-rico p{margin:0 0 8px}
+.enunciado .texto-rico p:last-child{margin-bottom:0}
 
-.exemplos h2{font-size:15px;text-transform:uppercase;letter-spacing:.8px;color:var(--texto-2);margin:20px 0 10px}
-.exemplos-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
-.exemplo{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:var(--superficie);border:2px solid var(--borda);border-radius:12px;padding:12px}
-.exemplo pre{margin:4px 0 0;font-size:14px;white-space:pre-wrap;word-break:break-word}
+/* O enunciado num cartão, e cada parte da tela com um título pequeno igual */
+.missao{background:var(--superficie);border:2px solid var(--borda);border-radius:14px;padding:18px 20px}
+.como-responder h2,.exemplos h2,.area-resposta-titulo{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;
+  color:var(--texto-2);margin:24px 0 10px}
+
+/* Como responder: três passos numerados lado a lado */
+.como-responder ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.como-responder li{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:2px dashed var(--borda);border-radius:12px;font-size:14px;line-height:1.4}
+.passo-n{flex:none;width:24px;height:24px;border-radius:7px;display:grid;place-items:center;background:var(--verde-fundo);
+  color:var(--verde-claro);font:700 13px var(--fonte-codigo)}
+@media (max-width:640px){.como-responder ol{grid-template-columns:1fr}}
+
+/* Exemplos: "Se digitar 15 → deve aparecer 16" */
+.exemplos-lista{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.exemplo{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:14px;
+  background:var(--superficie);border:2px solid var(--borda);border-radius:12px;padding:10px 14px}
+.exemplo-lado{display:flex;flex-direction:column;gap:4px;min-width:0}
+.exemplo pre{margin:0;padding:6px 10px;background:#0e1013;border-radius:8px;font-size:15px;white-space:pre-wrap;word-break:break-word}
+.exemplo-saida{color:var(--verde-claro)}
+.exemplo-seta{font-size:22px;color:var(--texto-2)}
 .exemplo-rotulo{font-size:12px;color:var(--texto-2)}
 .exemplos-nota{font-size:13px;color:var(--texto-2);margin:8px 0 0}
+@media (max-width:520px){.exemplo{gap:8px;padding:10px}.exemplo-seta{font-size:18px}.exemplo pre{font-size:14px}.so-pc{display:none}}
 
-.area-resposta{margin-top:24px}
+.area-resposta{margin-top:8px}
+.area-resposta-titulo{display:flex;align-items:baseline;gap:8px}
+.area-resposta-titulo small{font-size:12px;font-weight:400;text-transform:none;letter-spacing:0}
 
 .alternativas{display:grid;gap:12px}
 .alternativa{display:flex;align-items:center;gap:14px;text-align:left;font:inherit;font-size:17px;color:var(--texto);cursor:pointer;
