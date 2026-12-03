@@ -9,7 +9,7 @@ function rankingDaTurma(p) {
   if (!p.ranking.length) return vazio('Nenhum aluno entrou nesta turma ainda. Passe o código de convite para eles.');
   return el('ol', { className: 'lista-simples ranking-prof' }, p.ranking.map(r => el('li', {},
     el('span', {}, el('strong', {}, `${r.posicao}º `), el('a', { href: `#professor/turma/${p.turma.id}/alunos/${r.id}` }, r.nome)),
-    el('strong', {}, `${r.xp} XP`))));
+    el('span', {}, el('strong', {}, `${r.xp} XP`), el('small', { className: 'texto-2' }, ` (trilha ${r.xp_trilha} + turma ${r.xp_turma})`)))));
 }
 
 export async function abaVisao({ turma }) {
@@ -35,7 +35,7 @@ export async function abaVisao({ turma }) {
   }
   blocos.push(el('div', { className: 'painel-duas-colunas' },
     secao('Ranking da turma', rankingDaTurma(p),
-      el('p', { className: 'campo-ajuda' }, 'XP da trilha de cada aluno.')),
+      el('p', { className: 'campo-ajuda' }, 'XP da trilha + XP da turma (das atividades publicadas).')),
     secao('Exercícios em que a turma mais trava',
       p.exercicios_dificeis.length ? el('ul', { className: 'lista-simples' }, p.exercicios_dificeis.map(x => el('li', {},
         el('span', {}, el('strong', {}, x.titulo), el('small', {}, ` · ${x.concluiram} de ${x.tentaram} concluíram · ${plural(x.erros, 'erro')}` +

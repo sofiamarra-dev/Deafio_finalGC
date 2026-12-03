@@ -296,3 +296,57 @@ para testar limites, no console do navegador logado como professor:
 4. Professor → Alunos → o aluno → "Atividades da turma".
 
 Testes: 160 passando.
+
+## Fase 7: XP da turma
+
+**O que foi feito**
+- **Conta do XP** (seção 9.1): +50% de primeira, -redução por erro (escolhida ao publicar), -15% por dica só se
+  "dicas tiram XP", mínimo 40%, depois do prazo × % de atraso, arredonda para baixo só no fim. Paga no primeiro acerto.
+- **Bônus** (9.2): % da soma dos valores base, no fim de uma tentativa com todas certas (com "tentar na hora" ligado,
+  só se cada uma saiu certa no 1º "Verificar" daquela tentativa). Atraso vale pela hora do último acerto da tentativa.
+- **Extrato** separado (`extrato_xp_turma`, migração `d4e5f6a7b8c9`), com chave única por publicação+aluno+questão/bônus:
+  o banco impede pagar duas vezes.
+- **Ranking da turma** = XP da trilha + XP da turma (aluno vê "trilha X + turma Y"; o professor também, na Visão da turma).
+  Ranking geral, da semana, nível, bytes e `envios.xp_ganho` não leem o extrato.
+- **Travas** (6.4): o XP de uma questão que já pagou não muda (o editor bloqueia o campo e o servidor recusa); o XP
+  padrão trava se alguma questão que usa o padrão já pagou; o bônus trava (valor e %) no primeiro pagamento.
+- **Painel de configuração ao publicar** (seção 10): tentativas, tentar na hora + limite, bônus, redução por erro,
+  dicas tiram XP, aceita depois do prazo + % (escondidos sem prazo). Cada um com "?" (explicação e exemplo) e, ao lado,
+  a prévia **"Como o aluno vai ver"**, montada pelo servidor a cada mudança, com o total ("385 XP, até 560").
+- Na tela da publicação: seção **XP e tentativas** para mudar as regras depois (vale daqui para a frente).
+- Aluno: **"Como funciona o XP desta atividade"** no topo (montado pelo servidor), "+N XP da turma" depois de cada
+  acerto, o XP em cada questão certa, o total no resumo e **"Seu XP da turma"** com o extrato na lista de atividades.
+- Professor: extrato do XP da turma de cada aluno na aba Alunos. "Excluir de vez" mostra "N alunos perdem X XP da turma"
+  e apaga o extrato daquela publicação.
+- "Ver gabarito": depois dele, a publicação não paga mais XP nem bônus para aquele aluno (mesmo se destrancado).
+
+**Decisões [TÉCNICO]**
+- `jogador.fator_de_xp_pct` é a regra comum em porcentagem inteira (para os números do documento baterem exatos).
+  A trilha continua com a conta em float de sempre: trocar mudaria o XP de 84 combinações em 1 ponto por arredondamento.
+  Um teste compara as duas regras (mesmos constantes).
+- O valor do bônus fica guardado em `regras.bonus_xp_travado` no primeiro pagamento.
+- O "Verificar" grava a hora do servidor de forma explícita (`criado_em=agora()`), e é ela que decide "no prazo".
+- Rota do extrato do aluno: `/api/extras-xp` (não `/api/extras/xp`, para não colidir com `/api/extras/{id}`).
+
+**Testes**
+- `test_xp_turma.py`: tabela de 9.1 (150, 90, 80, 75, 40, 36), 250 → 90, exemplos 9.2 (730) e 9.3 (562) pela API, bônus,
+  pagar uma vez só, atraso 0%, estender prazo, gabarito, travas, limites, separação da trilha, ranking, arquivada,
+  descritivo e prévia, excluir de vez, extrato do professor.
+- O teste de "dois pedidos ao mesmo tempo" chama o pagamento duas vezes direto e confere que o banco recusa uma linha
+  repetida (o servidor já trava "Verificar" por aluno com `trava_do_aluno`). Não fiz teste com duas threads de verdade.
+- Nenhum teste antigo mudou.
+
+**DÚVIDA PARA A PESSOA**
+- O descritivo diz "Vale só se cada uma sair certa no 1º Verificar" quando "tentar na hora" está ligado (regra de 9.2).
+  O exemplo da seção 7.3 não tem essa frase; achei melhor o aluno saber.
+- Material não tem XP. Questões escondidas (apagadas depois de respostas) não contam para o bônus.
+
+**Como testar no navegador**
+1. Rode `rodar/windows.bat` de novo (migração nova).
+2. Professor → abra uma atividade pronta → "Publicar numa turma": mude as opções, clique nos "?" e veja a prévia mudar.
+3. Aluno → Atividades → responda: aparece "+150 XP da turma"; acertando todas, o bônus.
+4. Aluno → Ranking → aba da turma: "trilha X + turma Y". Lista de atividades → "Seu XP da turma".
+5. Professor → a publicação → "XP e tentativas": tente mudar o bônus depois que alguém ganhou (fica travado);
+   no editor, o XP da questão já paga fica bloqueado.
+
+Testes: 187 passando.

@@ -13,6 +13,7 @@ import { criarCompletar } from '../exercicios/completar.js';
 import { criarMontar } from '../exercicios/montar.js';
 import { criarEditor } from '../exercicios/editor.js';
 import { confirmar } from './professor/comum.js';
+import { caixaDescritivo } from './professor/regras.js';
 
 const FRASES_404 = [
   'O que você está fazendo aqui, espertinho?',
@@ -42,8 +43,8 @@ function telaNaoEncontrada() {
 }
 
 async function paginaLista() {
-  let lista;
-  try { lista = await api.extras(); } catch (e) {
+  let lista, xp;
+  try { [lista, xp] = await Promise.all([api.extras(), api.meuXpDaTurma()]); } catch (e) {
     return layoutApp(el('p', { className: 'aviso erro' }, e.message), { ativo: 'extras' });
   }
   const item = a => el('li', {},
@@ -55,8 +56,13 @@ async function paginaLista() {
   const conteudo = lista.length
     ? el('ul', { className: 'lista-extras' }, lista.map(item))
     : el('p', { className: 'aviso' }, 'Ainda não há atividades. Quando o seu professor publicar alguma para a sua turma, ela aparece aqui.');
+  const extrato = xp.linhas.length ? el('details', { className: 'extrato-xp' },
+    el('summary', {}, `Seu XP da turma: ${xp.total} XP`, el('span', { className: 'texto-2' }, ' (de onde veio)')),
+    el('ul', {}, xp.linhas.map(l => el('li', {}, el('strong', {}, `+${l.xp}`), ` ${l.motivo}`))),
+    el('p', { className: 'campo-ajuda' }, 'Esse XP conta só no ranking da sua turma. O nível e os bytes vêm da trilha.')) : null;
   return layoutApp(el('div', { className: 'pagina-extras' },
     el('h1', {}, 'Atividades da turma'),
+    extrato,
     el('p', { className: 'texto-2' }, 'Materiais e exercícios que o seu professor publicou para a sua turma. Eles não mudam a trilha: são para praticar mais.'),
     conteudo), { ativo: 'extras' });
 }
@@ -80,9 +86,12 @@ function retornoDoVerificar(r) {
       : 'Acabaram os "Verificar" desta questão nesta tentativa.';
   return el('div', { className: `batalha-retorno ${r.correto ? 'retorno-certo' : 'retorno-errado'}` },
     el('p', {}, el('strong', {}, r.correto ? 'Certo!' : 'Ainda não.')),
-    r.total ? el('p', {}, `${r.passados} de ${r.total} testes passaram.`) : null,
+    r.total && (r.casos || []).length ? el('p', {}, `${r.passados} de ${r.total} testes passaram.`) : null,
     r.mensagem && !r.correto ? el('p', {}, r.mensagem) : null,
     r.aviso ? el('p', {}, r.aviso) : null,
+    r.xp_turma ? el('p', { className: 'ganho-xp' }, `+${r.xp_turma} XP da turma${r.xp_atrasado ? ' (depois do prazo)' : ''}`) : null,
+    r.bonus_xp ? el('p', { className: 'ganho-xp' }, `+${r.bonus_xp} XP de bônus por acertar todas!`) : null,
+    r.xp_aviso ? el('p', {}, r.xp_aviso) : null,
     r.explicacao ? el('p', {}, r.explicacao) : null,
     restantes ? el('p', { className: 'jogador-legenda' }, restantes) : null,
     ...falhou.map(c => el('p', { className: 'jogador-legenda' }, c.visivel === false
@@ -119,7 +128,8 @@ function cartaoQuestao(q, pub, numero, redesenhar) {
   const respondendo = pub.pode_mais && !q.fechada && ['comecar', 'em_andamento'].includes(pub.momento);
   const cabecalho = [
     el('p', { className: 'faixa-rotulo' }, `Questão ${numero} · ${q.nome_tipo} · ${q.xp} XP`,
-      q.certa ? el('span', { className: 'selo-certa' }, icone('certo', { tamanho: 16 }), 'Certa') : null),
+      q.certa ? el('span', { className: 'selo-certa' }, icone('certo', { tamanho: 16 }),
+        pub.xp_ganho.por_questao[q.id] !== undefined ? `Certa · +${pub.xp_ganho.por_questao[q.id]} XP` : 'Certa') : null),
     el('h2', {}, q.titulo),
     textoRico(q.enunciado),
     q.exemplos?.length ? el('div', { className: 'exemplos' }, q.exemplos.map(x => el('div', { className: 'exemplo' },
@@ -193,7 +203,8 @@ function cartaoResumo(pub, aoTentarDeNovo) {
   const podeDeNovo = pub.pode_mais && !pub.todas_certas;
   return el('section', { className: 'cartao extra-resumo' },
     el('h2', {}, `Resumo da tentativa ${r.numero}`),
-    el('p', {}, el('strong', {}, `${r.acertos} de ${r.total}`), ' questões certas.'),
+    el('p', {}, el('strong', {}, `${r.acertos} de ${r.total}`), ' questões certas.',
+      pub.xp_ganho.total ? ` Nesta atividade você já ganhou ${pub.xp_ganho.total} XP da turma${pub.xp_ganho.bonus ? `, com ${pub.xp_ganho.bonus} de bônus` : ''}.` : ''),
     el('ul', {}, r.questoes.map(q => el('li', {}, `${q.certa ? '✓' : '✗'} ${q.titulo}`,
       q.certa_antes ? ' (já estava certa)' : q.verificacoes ? ` (${plural(q.verificacoes, '"Verificar"', '"Verificar"')})` : ' (não respondida)'))),
     pub.todas_certas ? el('p', {}, 'Você acertou todas!')
@@ -249,6 +260,8 @@ async function paginaAtividade(id) {
       el('p', { className: 'texto-2' }, prazo(pub), ' · ', regrasEmPalavras(pub),
         pub.tentativa ? ` · você está na tentativa ${pub.tentativa}` : ''),
       aviso,
+      el('details', { className: 'descritivo-dobra', open: !pub.tentativas_usadas }, el('summary', {}, 'Como funciona o XP desta atividade'),
+        caixaDescritivo(pub.como_funciona, '')),
       pub.motivo ? el('p', { className: 'aviso' }, pub.motivo, ' As respostas certas aparecem em cada questão.') : null,
       pub.resumo && pub.momento !== 'em_andamento' ? cartaoResumo(pub, () => acao(() => api.tentarDeNovo(id))) : null,
       ...cartoes,

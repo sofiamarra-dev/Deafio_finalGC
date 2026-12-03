@@ -81,4 +81,6 @@ def aluno_da_turma(turma_id: int, aluno_id: int, professor: Usuario = Depends(ex
     if dados is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Aluno não encontrado nesta turma.")
     from app.servicos.tentativas import aluno_nas_publicacoes
-    return {**dados, "publicacoes": aluno_nas_publicacoes(sessao, turma.id, aluno_id)}
+    from app.servicos.xp_turma import extrato
+    return {**dados, "publicacoes": aluno_nas_publicacoes(sessao, turma.id, aluno_id),
+            "xp_turma": extrato(sessao, aluno_id, turma.id)}

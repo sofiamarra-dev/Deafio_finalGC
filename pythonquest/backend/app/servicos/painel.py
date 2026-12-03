@@ -177,10 +177,17 @@ def painel_da_turma(sessao: Session, turma_id: int) -> dict:
         "assuntos": por_assunto(envios, _assuntos(sessao)), "erros_comuns": erros_comuns(envios),
         "exercicios_dificeis": exercicios_dificeis(sessao, ids), "atividade": atividade(envios),
         "trilha": progresso_na_trilha(sessao, ids),
-        # ranking da turma visto pelo professor: por enquanto só o XP da trilha (o XP da turma entra na fase 7)
-        "ranking": [{"posicao": i, "id": l["id"], "nome": l["nome"], "apelido": l["apelido"], "xp": l["xp"]}
-                    for i, l in enumerate(sorted(linhas, key=lambda l: (-l["xp"], l["nome"])), start=1)],
+        # ranking da turma visto pelo professor: XP da trilha + XP da turma (seção 9.6)
+        "ranking": _ranking_da_turma(sessao, turma_id, linhas),
     }
+
+
+def _ranking_da_turma(sessao: Session, turma_id: int, linhas: list[dict]) -> list[dict]:
+    from app.servicos.xp_turma import xp_por_aluno
+    da_turma = xp_por_aluno(sessao, turma_id)
+    com_total = [{"id": l["id"], "nome": l["nome"], "apelido": l["apelido"], "xp_trilha": l["xp"],
+                  "xp_turma": int(da_turma.get(l["id"], 0)), "xp": l["xp"] + int(da_turma.get(l["id"], 0))} for l in linhas]
+    return [{"posicao": i, **l} for i, l in enumerate(sorted(com_total, key=lambda l: (-l["xp"], l["nome"])), start=1)]
 
 
 # ---------- Painel do professor: gráficos e visão por aluno ----------

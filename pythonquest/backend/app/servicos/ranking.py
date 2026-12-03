@@ -1,6 +1,7 @@
 """Ranking geral, da semana e da turma, e o perfil público do aluno.
 
 No ranking aparece o apelido (ou o primeiro nome com a inicial do sobrenome). E-mail nunca aparece."""
+from types import SimpleNamespace
 from datetime import datetime, timedelta
 
 from sqlalchemy import func, select
@@ -48,6 +49,13 @@ def ranking(sessao: Session, aluno_id: int, escopo: str) -> dict:
         colegas = select(Matricula.aluno_id).where(Matricula.turma_id.in_(turmas))
         consulta = consulta.where(Usuario.id.in_(colegas))
     linhas = sessao.execute(consulta).all()
+    # ranking da turma = XP da trilha + XP da turma (seção 9.6). Os outros rankings nunca leem o extrato da turma.
+    da_turma = {}
+    if escopo == "turma":
+        from app.servicos.xp_turma import xp_por_aluno
+        da_turma = xp_por_aluno(sessao, turmas[0])
+        linhas = [SimpleNamespace(Usuario=l.Usuario, xp_trilha=int(l.xp), xp_turma=int(da_turma.get(l.Usuario.id, 0)),
+                                  xp=int(l.xp) + int(da_turma.get(l.Usuario.id, 0))) for l in linhas]
     # quem ainda não ganhou XP (no período) não enche o ranking; só a própria pessoa se vê mesmo com 0
     linhas = [l for l in linhas if l.xp > 0 or l.Usuario.id == aluno_id]
     linhas.sort(key=lambda l: (-l.xp, l.Usuario.id))
@@ -56,7 +64,7 @@ def ranking(sessao: Session, aluno_id: int, escopo: str) -> dict:
     from app.servicos.catalogo import visual
 
     def linha(posicao, l):
-        total = l.xp if escopo != "semana" else xp_total(sessao, l.Usuario.id)
+        total = xp_total(sessao, l.Usuario.id) if escopo != "geral" else l.xp  # o nível é só da trilha
         estilo = visual(l.Usuario)
         return {"posicao": posicao, "id": l.Usuario.id, "nome": nome_exibido(l.Usuario), "cor": l.Usuario.avatar,
                 "pintura": l.Usuario.avatar if l.Usuario.escolheu_cor else None,
@@ -64,7 +72,8 @@ def ranking(sessao: Session, aluno_id: int, escopo: str) -> dict:
                 "especie": l.Usuario.criatura,
                 "forma": forma_da_criatura(sessao, l.Usuario.id) if l.Usuario.criatura else 1,
                 "titulo": estilo["titulo"], "moldura": estilo["moldura"],
-                "eu": l.Usuario.id == aluno_id}
+                "eu": l.Usuario.id == aluno_id,
+                **({"xp_trilha": l.xp_trilha, "xp_turma": l.xp_turma} if escopo == "turma" else {})}
 
     todas = [linha(i, l) for i, l in enumerate(linhas, start=1)]
     eu = next((l for l in todas if l["eu"]), None)

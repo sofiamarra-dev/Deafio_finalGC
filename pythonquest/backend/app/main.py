@@ -11,6 +11,7 @@ from sqlalchemy.exc import OperationalError
 
 from app.config import obter_configuracao
 from app.diagnostico import conferir_banco
+import app.servicos.xp_turma  # noqa: F401  (liga o XP da turma nos ganchos das tentativas)
 from app.rotas import arena, atividades, batalha, contas, exercicios, loja, perfil, professor, publicacoes, saude, trilha
 
 log = logging.getLogger("uvicorn.error")

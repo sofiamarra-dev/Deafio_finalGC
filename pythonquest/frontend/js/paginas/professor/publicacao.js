@@ -7,6 +7,7 @@ import { el, irPara, plural, trocar } from '../../util.js';
 import { api } from '../../api.js';
 import { montarEditor } from './editor-itens.js';
 import { confirmar, dataHora, paraCampoData, secao } from './comum.js';
+import { caixaDescritivo, controlesDeRegras } from './regras.js';
 
 function mostrarErro(aviso, erro, titulo) {
   aviso.className = 'aviso erro';
@@ -25,16 +26,47 @@ function mostrarOk(aviso, texto) {
 export function formularioPublicar(atividadeId, turmas, turmaAtual) {
   const abertas = turmas.filter(t => !t.encerrada);
   if (!abertas.length) return el('p', { className: 'texto-2' }, 'Para publicar, crie uma turma (ou use uma que não esteja encerrada).');
+  const raiz = el('div', {}, el('p', { className: 'texto-2' }, 'Carregando as opções…'));
+  montarFormulario(raiz, atividadeId, abertas, turmaAtual);
+  return raiz;
+}
+
+async function montarFormulario(raiz, atividadeId, abertas, turmaAtual) {
+  let inicial;
+  try { inicial = await api.previaPublicacao(atividadeId, {}); } catch (erro) { trocar(raiz, el('p', { className: 'aviso erro' }, erro.message)); return; }
   const turma = el('select', { required: true }, abertas.map(t =>
     el('option', { value: t.id, selected: t.id === turmaAtual?.id }, t.nome)));
   const abre = el('input', { type: 'datetime-local' });
   const fecha = el('input', { type: 'datetime-local' });
   const botao = el('button', { type: 'submit', className: 'botao' }, 'Publicar');
   const aviso = el('div', { className: 'aviso', role: 'alert', hidden: true });
-  const form = el('form', { className: 'form-publicar' },
-    el('label', { className: 'campo' }, 'Turma', turma),
-    el('label', { className: 'campo' }, 'Abre em (vazio = agora)', abre),
-    el('label', { className: 'campo' }, 'Prazo (vazio = sem prazo)', fecha),
+  const total = el('p', { className: 'total-publicacao' });
+  const previa = el('div', { className: 'previa-aluno' });
+  let espera = null;
+  const desenharPrevia = dados => {
+    const t = dados.totais;
+    trocar(total, el('strong', {}, `Total da atividade: ${t.total_base} XP`), ` (até ${t.maximo} acertando tudo de primeira)`);
+    trocar(previa, el('p', { className: 'rotulo-previa' }, 'Como o aluno vai ver'), caixaDescritivo(dados.descritivo));
+  };
+  const regras = controlesDeRegras(inicial.padroes, {
+    temPrazo: () => !!fecha.value,
+    aoMudar: () => {
+      clearTimeout(espera);
+      espera = setTimeout(async () => {
+        try { desenharPrevia(await api.previaPublicacao(atividadeId, { regras: regras.valores(), fecha_em: fecha.value || null })); aviso.hidden = true; }
+        catch (erro) { mostrarErro(aviso, erro, 'Confira as opções:'); }
+      }, 300);
+    }
+  });
+  fecha.addEventListener('input', () => { regras.atualizar(); regras.elemento.dispatchEvent(new Event('input')); });
+  desenharPrevia(inicial);
+  const form = el('form', { className: 'form-publicar-completo' },
+    el('div', { className: 'form-publicar' },
+      el('label', { className: 'campo' }, 'Turma', turma),
+      el('label', { className: 'campo' }, 'Abre em (vazio = agora)', abre),
+      el('label', { className: 'campo' }, 'Prazo (vazio = sem prazo)', fecha)),
+    total,
+    el('div', { className: 'publicar-colunas' }, regras.elemento, previa),
     botao);
   const atualizarRotulo = () => { botao.textContent = abre.value ? 'Agendar' : 'Publicar agora'; };
   abre.addEventListener('input', atualizarRotulo); atualizarRotulo();
@@ -42,15 +74,16 @@ export function formularioPublicar(atividadeId, turmas, turmaAtual) {
     evento.preventDefault();
     botao.disabled = true; aviso.hidden = true;
     try {
-      const pub = await api.publicar(atividadeId, { turma_id: Number(turma.value), abre_em: abre.value || null, fecha_em: fecha.value || null });
+      const pub = await api.publicar(atividadeId, { turma_id: Number(turma.value), abre_em: abre.value || null,
+        fecha_em: fecha.value || null, regras: regras.valores() });
       irPara(`professor/turma/${pub.turma_id}/edicao/publicacao/${pub.id}`);
       return;
     } catch (erro) { mostrarErro(aviso, erro, 'Ainda não dá para publicar:'); }
     botao.disabled = false;
   });
-  return el('div', {},
+  trocar(raiz,
     el('p', { className: 'texto-2' }, 'Publicar copia a atividade para a turma. Mudanças na biblioteca depois disso não mudam a publicação. ',
-      'Os horários são de Brasília.'),
+      'Os horários são de Brasília. Tudo aqui vale só para esta publicação. Clique em "?" para ver um exemplo.'),
     form, aviso);
 }
 
@@ -83,7 +116,7 @@ function secaoConteudo(pub, redesenhar) {
   const doc = structuredClone(pub.conteudo);
   const aviso = el('div', { className: 'aviso', role: 'alert', hidden: true });
   const situacao = el('span', { className: 'texto-2 situacao-salvar', role: 'status' }, 'Sem mudanças');
-  const editor = montarEditor(doc, { aoMudar: () => { situacao.textContent = 'Alterações não salvas'; }, temPdf: pub.tem_pdf });
+  const editor = montarEditor(doc, { aoMudar: () => { situacao.textContent = 'Alterações não salvas'; }, temPdf: pub.tem_pdf, travados: pub.travas || {} });
   editor.atualizarProblemas([]); // o conteúdo publicado já passou no validador
   const respondidas = pub.itens.filter(i => i.alunos_que_responderam > 0);
   const titulos = Object.fromEntries((pub.conteudo.itens || []).map(i => [i.id, i.titulo || '(sem título)']));
@@ -119,6 +152,27 @@ function secaoConteudo(pub, redesenhar) {
     el('div', { className: 'acoes-editor' }, el('div', { className: 'acoes-editor-esquerda' }, situacao),
       el('div', { className: 'acoes-editor-direita' }, salvar)),
     aviso, editor.elemento);
+}
+
+function secaoRegras(pub, redesenhar) {
+  const aviso = el('div', { className: 'aviso', role: 'alert', hidden: true });
+  const travados = pub.regras.bonus_xp_travado != null ? { bonus_pct: 'Alguém já recebeu o bônus: a porcentagem não muda mais.' } : {};
+  const regras = controlesDeRegras(pub.regras, { temPrazo: () => !!pub.fecha_em, travados });
+  const salvar = el('button', { type: 'button', className: 'botao secundario', onclick: async () => {
+    salvar.disabled = true; aviso.hidden = true;
+    const valores = regras.valores();
+    if (travados.bonus_pct) delete valores.bonus_pct;
+    try { await api.mudarRegras(pub.id, valores); await redesenhar('Regras salvas. O descritivo do aluno já mudou.'); return; }
+    catch (erro) { mostrarErro(aviso, erro, 'Não deu para salvar as regras:'); }
+    salvar.disabled = false;
+  } }, 'Salvar regras');
+  const t = pub.totais;
+  return secao('XP e tentativas',
+    el('p', {}, el('strong', {}, `Total da atividade: ${t.total_base} XP`), ` (até ${t.maximo} acertando tudo de primeira)`),
+    el('div', { className: 'publicar-colunas' },
+      el('div', {}, regras.elemento, salvar, aviso),
+      el('div', { className: 'previa-aluno' }, el('p', { className: 'rotulo-previa' }, 'O que o aluno vê agora'), caixaDescritivo(pub.descritivo))),
+    el('p', { className: 'campo-ajuda' }, 'Mudar as regras vale daqui para a frente. O XP que já foi pago não muda.'));
 }
 
 function secaoAcoes(pub, base, redesenhar) {
@@ -189,6 +243,7 @@ export async function telaPublicacao(id, { turma }) {
       secaoAcoes(pub, base, desenhar),
       await secaoRespostas(pub),
       pub.estado === 'publicada' ? secaoDatas(pub, desenhar) : null,
+      secaoRegras(pub, desenhar),
       secaoConteudo(pub, desenhar),
       areaDePerigo(pub, base));
   }

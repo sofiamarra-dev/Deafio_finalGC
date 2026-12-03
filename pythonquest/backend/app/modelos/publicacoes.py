@@ -98,3 +98,21 @@ class DicaExtraVista(Base):
     aluno_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), index=True)
     indice: Mapped[int]
     vista_em: Mapped[datetime] = mapped_column(default=agora)
+
+
+class XpDaTurma(Base):
+    """Extrato do XP da turma (seção 9.5): uma linha por pagamento. Separado de `envios.xp_ganho` de propósito:
+    o ranking geral, o da semana, o nível e os bytes nunca leem esta tabela.
+    `chave` é "q<id do item>" para uma questão ou "bonus": o banco impede pagar a mesma coisa duas vezes."""
+    __tablename__ = "extrato_xp_turma"
+    __table_args__ = (UniqueConstraint("publicacao_id", "aluno_id", "chave", name="uq_xp_turma_uma_vez"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    aluno_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), index=True)
+    turma_id: Mapped[int] = mapped_column(ForeignKey("turmas.id", ondelete="CASCADE"), index=True)
+    publicacao_id: Mapped[int] = mapped_column(ForeignKey("publicacoes.id", ondelete="CASCADE"), index=True)
+    item_id: Mapped[int | None] = mapped_column(ForeignKey("itens_publicacao.id", ondelete="SET NULL"))  # vazio no bônus
+    chave: Mapped[str] = mapped_column(String(20))
+    xp: Mapped[int]
+    motivo: Mapped[str] = mapped_column(String(200))
+    criado_em: Mapped[datetime] = mapped_column(default=agora)

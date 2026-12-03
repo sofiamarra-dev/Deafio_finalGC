@@ -333,3 +333,42 @@ def liberar(publicacao_id: int, dados: Liberar, professor: Usuario = Depends(exi
     n = tentativas.liberar_tentativa(sessao, _minha(sessao, professor, publicacao_id), dados.item_ids or None)
     sessao.commit()
     return {"alunos": n}
+
+
+# ---------- XP da turma (fase 7) ----------
+
+class Previa(BaseModel):
+    regras: dict = Field(default_factory=dict)
+    fecha_em: str | None = None
+
+
+@rotas.post("/professor/atividades/{atividade_id}/previa")
+def previa(atividade_id: int, dados: Previa, professor: Usuario = Depends(exigir_professor),
+           sessao: Session = Depends(obter_sessao)) -> dict:
+    """ "Como o aluno vai ver": o descritivo e os totais com as opções escolhidas, antes de publicar."""
+    from app.servicos import xp_turma
+    from app.servicos.tipos_questao import tipo_de
+    atividade = biblioteca.da_biblioteca(sessao, professor, atividade_id)
+    if atividade is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Atividade não encontrada.")
+    try:
+        regras = servico.validar_regras(dados.regras)
+        fecha = servico.ler_data(dados.fecha_em)
+    except servico.PublicacaoRecusada as erro:
+        raise _recusa(erro) from erro
+    doc = atividade.conteudo
+    base = [i["xp"] if i.get("xp") is not None else doc.get("xp_padrao", 100)
+            for i in doc.get("itens", []) if tipo_de(i).eh_questao]
+    return {"totais": xp_turma.totais(regras, base), "descritivo": xp_turma.descritivo(regras, fecha, base),
+            "padroes": servico.REGRAS_PADRAO}
+
+
+@rotas.get("/extras-xp")
+def meu_xp_da_turma(aluno: Usuario = Depends(exigir_aluno), sessao: Session = Depends(obter_sessao)) -> dict:
+    """De onde veio o meu XP da turma (seção 9.5)."""
+    from app.servicos import xp_turma
+    from app.servicos.turmas import turma_do_aluno
+    turma = turma_do_aluno(sessao, aluno.id)
+    if turma is None:
+        return {"total": 0, "linhas": [], "sem_turma": True}
+    return {**xp_turma.extrato(sessao, aluno.id, turma.id), "sem_turma": False}

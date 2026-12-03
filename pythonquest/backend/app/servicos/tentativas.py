@@ -139,7 +139,21 @@ def tela_do_aluno(sessao: Session, pub: Publicacao, aluno: Usuario) -> dict:
             "tentar_na_hora": bool(pub.regras.get("tentar_na_hora", True)), "limite_verificar": _limite_na_tentativa(pub),
             "trancada": e["trancada"], "viu_gabarito": e["viu_gabarito"], "prazo_fechado": _prazo_fechado(pub),
             "motivo": _motivo(pub, e) if not pode_mais else None,
+            "como_funciona": _como_funciona(sessao, pub), "xp_ganho": _xp_ganho(sessao, pub, aluno.id),
             "resumo": _resumo(sessao, pub, ultima, e) if ultima and ultima.terminada_em else None}
+
+
+def _como_funciona(sessao: Session, pub: Publicacao) -> list[str]:
+    from app.servicos import xp_turma
+    return xp_turma.descritivo(pub.regras, pub.fecha_em, publicacoes.valores_base(sessao, pub))
+
+
+def _xp_ganho(sessao: Session, pub: Publicacao, aluno_id: int) -> dict:
+    """O XP da turma que o aluno já ganhou nesta atividade, por questão e bônus."""
+    from app.modelos import XpDaTurma
+    linhas = sessao.scalars(select(XpDaTurma).where(XpDaTurma.publicacao_id == pub.id, XpDaTurma.aluno_id == aluno_id)).all()
+    return {"total": sum(l.xp for l in linhas), "bonus": next((l.xp for l in linhas if l.chave == "bonus"), None),
+            "por_questao": {str(l.item_id): l.xp for l in linhas if l.item_id is not None}}
 
 
 def _motivo(pub: Publicacao, e: dict) -> str:

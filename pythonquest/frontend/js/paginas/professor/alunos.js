@@ -107,6 +107,9 @@ async function detalheDoAluno(turma, alunoId) {
   partes.push(
     secao('Progresso na trilha', barrasPorcentagem(d.trilha.salas_lista, { rotulo: s => s.titulo + (s.concluida ? ' ✓' : ''),
       valor: s => s.total ? Math.round(100 * s.feitos / s.total) : 0, detalhe: s => `${s.feitos} de ${plural(s.total, 'exercício')}` })),
+    secao(`XP da turma: ${d.xp_turma.total} XP`, d.xp_turma.linhas.length
+      ? el('ul', { className: 'lista-simples' }, d.xp_turma.linhas.map(l => el('li', {}, el('span', {}, l.motivo), el('strong', {}, `+${l.xp}`))))
+      : vazio('Este aluno ainda não ganhou XP da turma.')),
     secao('Atividades da turma', tabelaPublicacoes(d, () => irPara(`professor/turma/${turma.id}/alunos/${alunoId}`))),
     secao(`Histórico de questões (${d.historico.length})`, tabelaHistorico(d.historico),
       el('p', { className: 'campo-ajuda' }, 'Tempo até acertar: da abertura do exercício até o envio certo. "Acertou no": em qual envio acertou.')));

@@ -200,7 +200,12 @@ def editar_datas(pub: Publicacao, dados: dict) -> None:
 
 
 def editar_regras(pub: Publicacao, dados: dict) -> None:
-    pub.regras = validar_regras(dados, pub.regras)
+    from app.servicos import xp_turma
+    novas = validar_regras(dados, pub.regras)
+    problemas = xp_turma.problemas_nas_regras(pub, novas)
+    if problemas:
+        raise PublicacaoRecusada(problemas[0])
+    pub.regras = novas
 
 
 def editar_conteudo(sessao: Session, pub: Publicacao, dados) -> dict:
@@ -211,6 +216,10 @@ def editar_conteudo(sessao: Session, pub: Publicacao, dados) -> dict:
     problemas = biblioteca.problemas_do_documento(doc)
     if problemas:
         raise PublicacaoRecusada("A publicação precisa continuar válida.", problemas)
+    from app.servicos import xp_turma
+    problemas = xp_turma.problemas_de_trava(sessao, pub, doc)
+    if problemas:
+        raise PublicacaoRecusada("Valores de XP que já foram pagos não mudam.", problemas)
     existentes = {i.chave: i for i in itens(sessao, pub, com_escondidos=True)}
     respondidos = respostas_por_item(sessao, pub)
     novas_versoes, chaves = [], set()
@@ -287,8 +296,12 @@ def previa_da_exclusao(sessao: Session, pub: Publicacao) -> dict:
     previa = {"alunos_que_responderam": alunos_que_responderam(sessao, pub),
               "verificacoes": sessao.scalar(select(func.count()).select_from(Verificacao)
                                             .where(Verificacao.publicacao_id == pub.id)) or 0}
+    avisos = []
     for contar in publicacoes_apagar.PREVIA:
-        previa.update(contar(sessao, pub))
+        numeros = contar(sessao, pub)
+        avisos += numeros.pop("avisos", [])
+        previa.update(numeros)
+    previa["avisos"] = avisos
     return previa
 
 
@@ -315,7 +328,19 @@ def detalhe_professor(sessao: Session, pub: Publicacao) -> dict:
     return {**resumo_professor(sessao, pub), "regras": pub.regras, "conteudo": documento(sessao, pub),
             "itens": [{"id": i.id, "chave": i.chave, "versao": i.versao, "alunos_que_responderam": respondidos.get(i.id, 0)}
                       for i in itens(sessao, pub)],
-            "ja_abriu": pub.abre_em <= agora()}
+            "ja_abriu": pub.abre_em <= agora(), **dados_de_xp(sessao, pub)}
+
+
+def valores_base(sessao: Session, pub: Publicacao) -> list[int]:
+    return [xp_do_item(pub, i) for i in itens(sessao, pub) if tipo_de(i.dados).eh_questao]
+
+
+def dados_de_xp(sessao: Session, pub: Publicacao) -> dict:
+    """Descritivo do XP, totais e travas (fase 7)."""
+    from app.servicos import xp_turma
+    base = valores_base(sessao, pub)
+    return {"totais": xp_turma.totais(pub.regras, base), "travas": xp_turma.travas(sessao, pub),
+            "descritivo": xp_turma.descritivo(pub.regras, pub.fecha_em, base)}
 
 
 def publicacoes_da_turma(sessao: Session, turma: Turma) -> list[dict]:

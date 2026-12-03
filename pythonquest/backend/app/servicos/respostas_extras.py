@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.correcao.corretor import Resultado
 from app.modelos import DicaExtraVista, ItemPublicacao, Publicacao, Usuario, Verificacao
+from app.modelos.tempo import agora
 from app.servicos.tipos_questao import tipo_de
 
 
@@ -40,7 +41,8 @@ def corrigir_e_gravar(sessao: Session, pub: Publicacao, item: ItemPublicacao, al
     resultado = tipo.corrigir(item.dados, resposta)  # RespostaInvalida e CorretorIndisponivel sobem para a rota
     verificacao = Verificacao(publicacao_id=pub.id, item_id=item.id, aluno_id=aluno.id, tentativa_id=tentativa_id,
                               versao=item.versao, resposta=resposta, correto=resultado.correto,
-                              tipo_erro=resultado.tipo_erro, dicas_vistas=dicas_vistas(sessao, item, aluno.id))
+                              tipo_erro=resultado.tipo_erro, dicas_vistas=dicas_vistas(sessao, item, aluno.id),
+                              criado_em=agora())  # a hora do servidor decide "no prazo" (seção 9.3)
     sessao.add(verificacao)
     sessao.flush()
     return verificacao, resultado
