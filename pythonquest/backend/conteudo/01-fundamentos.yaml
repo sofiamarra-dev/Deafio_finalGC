@@ -1,0 +1,534 @@
+# Módulo 1. Formato descrito em backend/conteudo/LEIA-ME.md.
+id: fundamentos
+ordem: 1
+titulo: Fundamentos de Python
+descricao: Variáveis, tipos, print, input e operadores.
+guia: |
+  print() mostra um valor na tela: print("Olá") escreve Olá.
+  input() lê uma linha digitada e devolve sempre um TEXTO (str).
+  Para fazer conta com o que foi digitado, converta: int(input()) para inteiros, float(input()) para decimais.
+  Variáveis guardam valores: idade = 15.
+  Operadores: + soma, - subtrai, * multiplica, / divide (resultado decimal), // divisão inteira, % resto, `**` potência.
+  Com textos, + junta: "Py" + "thon" vira "Python".
+
+exercicios:
+  - id: fundamentos-c1
+    dificuldade: facil
+    tipo: conceito
+    titulo: "Conceitos: print, variável e tipos"
+    enunciado: O que é uma **variável**?
+    assuntos: [print, variavel, tipos]
+    licao:
+      - titulo: print() mostra na tela
+        texto: |
+          print() é o jeito de o programa "falar". Tudo que você coloca dentro dos parênteses aparece na tela.
+          Texto vai entre aspas. Número vai sem aspas.
+        codigo: |
+          print("Olá!")
+          print(10)
+      - titulo: Variável é uma caixinha com nome
+        texto: |
+          Uma variável guarda um valor para usar depois. O sinal = coloca o valor dentro da caixinha.
+          Aqui o = NÃO é o "igual" da matemática: ele quer dizer "guarde".
+        codigo: |
+          idade = 15
+          print(idade)
+      - titulo: Os tipos de valor
+        texto: |
+          str é texto (sempre entre aspas). int é número inteiro. float é número com vírgula,
+          mas no Python a vírgula vira ponto.
+          Cuidado: "7" (com aspas) é texto, e 7 (sem aspas) é número.
+        codigo: |
+          nome = "Ana"    # str (texto)
+          idade = 15      # int (inteiro)
+          altura = 1.62   # float (decimal)
+      - titulo: Comentário com #
+        texto: |
+          Tudo que vem depois de # o Python ignora. Serve para deixar recados no código.
+        codigo: |
+          # esta linha não faz nada
+          print("esta faz")
+    alternativas:
+      - texto: Uma caixinha com nome que guarda um valor
+        correta: true
+        explicacao: Isso! idade = 15 guarda o valor 15 na variável idade.
+      - texto: Um comando que mostra texto na tela
+        explicacao: Esse é o print().
+      - texto: Um número que nunca muda
+        explicacao: O valor de uma variável pode mudar quando você guarda outro valor nela.
+      - texto: Um texto entre aspas
+        explicacao: Texto entre aspas é um valor do tipo str. A variável é onde você guarda esse valor.
+    dicas:
+      - Volte no cartão "Variável é uma caixinha com nome".
+    explicacao: Variável é um nome que guarda um valor, como idade = 15.
+
+  - id: fundamentos-f1
+    dificuldade: facil
+    tipo: multipla_escolha
+    titulo: Mostrando na tela
+    enunciado: Qual comando faz o Python **mostrar um texto na tela**?
+    assuntos: [print]
+    alternativas:
+      - texto: 'print("Olá")'
+        correta: true
+        explicacao: Isso! print() escreve o valor na tela.
+      - texto: 'input("Olá")'
+        explicacao: input() até mostra a mensagem, mas a função dele é LER o que a pessoa digita.
+      - texto: 'show("Olá")'
+        explicacao: show não existe no Python.
+      - texto: 'echo "Olá"'
+        explicacao: echo é um comando do terminal, não do Python.
+    dicas:
+      - Em inglês, "imprimir" é...
+    explicacao: O comando de saída do Python é print().
+
+  - id: fundamentos-f2
+    dificuldade: facil
+    tipo: completar
+    titulo: Cumprimento
+    enunciado: |
+      O programa pede o nome de uma pessoa e cumprimenta ela. Se a pessoa digitar Ana, ele deve mostrar:
+      ```
+      Olá, Ana
+      ```
+      Escolha o que vai na lacuna para **juntar o texto "Olá, " com o nome**.
+    assuntos: [input, print, str]
+    codigo_inicial: |
+      nome = input()
+      print("Olá, " ___ nome)
+    blocos: ["+", ",", "*", "-"]
+    solucao: "+"
+    respostas_erradas: [",", "*", "-"]
+    modo_teste: stdin
+    casos:
+      - {entrada: "Ana", saida: "Olá, Ana", visivel: true}
+      - {entrada: "Bia", saida: "Olá, Bia", visivel: true}
+      - {entrada: "Carlos Eduardo", saida: "Olá, Carlos Eduardo"}
+    dicas:
+      - Com textos, existe um operador que "cola" um no outro.
+      - "Cuidado com a vírgula dentro do print(): ela separa os valores com um espaço extra."
+    explicacao: O + junta dois textos sem colocar nada entre eles. "Olá, " + "Ana" vira "Olá, Ana".
+
+  - id: fundamentos-f3
+    dificuldade: facil
+    tipo: multipla_escolha
+    titulo: Texto ou número?
+    enunciado: |
+      O que o programa abaixo **mostra**?
+      ```
+      a = "7"
+      b = "3"
+      print(a + b)
+      ```
+    assuntos: [str, tipos]
+    alternativas:
+      - texto: "73"
+        correta: true
+        explicacao: Certo! Entre aspas, "7" e "3" são textos, e + junta textos.
+      - texto: "10"
+        explicacao: Seria 10 se fossem números (7 + 3). Com aspas, são textos.
+      - texto: "Dá erro"
+        explicacao: "Não dá erro: somar dois textos é permitido, o resultado é a junção deles."
+      - texto: "7 + 3"
+        explicacao: O print mostra o resultado da operação, não a conta escrita.
+    dicas:
+      - Repare nas aspas em volta dos números.
+    explicacao: Valores entre aspas são str (texto). "7" + "3" junta e vira "73".
+
+  - id: fundamentos-f4
+    dificuldade: facil
+    tipo: montar
+    titulo: Monte a apresentação
+    enunciado: |
+      Monte um programa que **lê um nome e depois uma idade**, e **mostra assim**:
+      ```
+      Ana tem 15 anos
+      ```
+      Toque nas peças para colocá-las no programa, **na ordem certa**. Cuidado: **uma peça não serve**.
+    assuntos: [input, int, print]
+    solucao: |
+      nome = input()
+      idade = int(input())
+      print(nome, "tem", idade, "anos")
+    distratores:
+      - 'print("nome", "tem", "idade", "anos")'
+    respostas_erradas:
+      - |
+        idade = int(input())
+        nome = input()
+        print(nome, "tem", idade, "anos")
+      - |
+        nome = input()
+        idade = int(input())
+        print("nome", "tem", "idade", "anos")
+    modo_teste: stdin
+    casos:
+      - {entrada: "Ana\n15", saida: "Ana tem 15 anos", visivel: true}
+      - {entrada: "Bia\n16", saida: "Bia tem 16 anos"}
+      - {entrada: "Caio\n9", saida: "Caio tem 9 anos"}
+    dicas:
+      - O programa lê as coisas na mesma ordem em que a pessoa digita. O que vem primeiro, o nome ou a idade?
+      - Entre aspas, o Python mostra o texto do jeito que está escrito. Sem aspas, mostra o valor da variável.
+    explicacao: |
+      Primeiro lê o nome, depois a idade (convertida com int), e só então mostra. Se a idade fosse lida primeiro,
+      int("Ana") daria erro. E print("nome") mostra a palavra nome, não o valor da variável.
+
+  - id: fundamentos-f5
+    dificuldade: facil
+    tipo: multipla_escolha
+    titulo: Número ou texto?
+    enunciado: |
+      Qual destas linhas guarda a idade como **número inteiro**, pronta para fazer contas?
+    assuntos: [variavel, tipos, int]
+    alternativas:
+      - texto: 'idade = 15'
+        correta: true
+        explicacao: Isso! Sem aspas e sem ponto, 15 é um int (número inteiro).
+      - texto: 'idade = "15"'
+        explicacao: Com aspas, "15" é texto (str). Não dá para fazer conta direto com ele.
+      - texto: 'idade == 15'
+        explicacao: == compara dois valores. Para guardar um valor, use um = só.
+      - texto: '15 = idade'
+        explicacao: O nome da variável vem à esquerda do =, e o valor à direita.
+    dicas:
+      - Repare nas aspas e na quantidade de sinais de igual.
+    explicacao: Para guardar um número inteiro, escreva o nome, um = e o número sem aspas.
+
+  - id: fundamentos-f6
+    dificuldade: facil
+    tipo: completar
+    titulo: O dobro
+    enunciado: |
+      O programa pede um número inteiro e **mostra o dobro** dele. Se a pessoa digitar 3, ele mostra 6.
+      Escolha o **operador** que vai na lacuna.
+    assuntos: [int, operadores]
+    codigo_inicial: |
+      n = int(input())
+      print(n ___ 2)
+    blocos: ["*", "+", "**", "/"]
+    solucao: "*"
+    respostas_erradas: ["+", "**", "/"]
+    modo_teste: stdin
+    casos:
+      - {entrada: "3", saida: "6", visivel: true}
+      - {entrada: "10", saida: "20", visivel: true}
+      - {entrada: "0", saida: "0"}
+      - {entrada: "7", saida: "14"}
+    dicas:
+      - Dobro é o número vezes 2.
+      - No Python, a multiplicação é o asterisco *.
+    explicacao: n * 2 multiplica por 2. n ** 2 seria o número ao quadrado.
+
+  - id: fundamentos-f7
+    dificuldade: facil
+    tipo: montar
+    titulo: Monte o troco
+    enunciado: |
+      Monte um programa que pede **o preço de um lanche e depois quanto a pessoa pagou** (os dois inteiros),
+      e **mostra o troco**. Se o lanche custa 12 e a pessoa pagou 20, o programa mostra 8.
+      Toque nas peças **na ordem certa**. **Uma peça não serve.**
+    assuntos: [input, int, operadores]
+    solucao: |
+      preco = int(input())
+      pago = int(input())
+      print(pago - preco)
+    distratores:
+      - 'print(preco - pago)'
+    respostas_erradas:
+      - |
+        preco = int(input())
+        pago = int(input())
+        print(preco - pago)
+      - |
+        pago = int(input())
+        preco = int(input())
+        print(pago - preco)
+    modo_teste: stdin
+    casos:
+      - {entrada: "12\n20", saida: "8", visivel: true}
+      - {entrada: "5\n5", saida: "0"}
+      - {entrada: "30\n50", saida: "20"}
+    dicas:
+      - Primeiro o programa pede o preço, depois o valor pago.
+      - Troco é o que a pessoa pagou menos o preço.
+    explicacao: Troco = pago - preco. Na ordem contrária, o resultado sairia negativo.
+
+  - id: fundamentos-c2
+    dificuldade: facil
+    tipo: conceito
+    titulo: "Conceitos: input, int e contas"
+    enunciado: Por que escrevemos `int(input())` para **ler um número**?
+    assuntos: [input, int, float, operadores]
+    licao:
+      - titulo: input() espera a pessoa digitar
+        texto: |
+          input() para o programa e espera a pessoa digitar algo e apertar Enter.
+          O que ela digitou volta SEMPRE como texto (str), mesmo que seja um número.
+        codigo: |
+          nome = input()
+          print("Oi,", nome)
+      - titulo: int() e float() viram número
+        texto: |
+          Para fazer conta com o que foi digitado, converta o texto em número.
+          int() para números inteiros e float() para números com vírgula (ponto).
+        codigo: |
+          idade = int(input())
+          print(idade + 1)
+      - titulo: As contas do Python
+        texto: |
+          + soma, - subtrai, * multiplica, / divide (dá número com ponto).
+          // é a divisão inteira (sem a parte quebrada), % é o resto da divisão e `**` é potência.
+        codigo: |
+          print(7 + 2)    # 9
+          print(7 / 2)    # 3.5
+          print(7 // 2)   # 3
+          print(7 % 2)    # 1 (o resto)
+          print(7 ** 2)   # 49
+      - titulo: Texto + texto junta
+        texto: |
+          Com textos, o + cola um no outro. Por isso "2" + "3" vira "23", e não 5.
+        codigo: |
+          print("Py" + "thon")   # Python
+          print("2" + "3")       # 23
+    alternativas:
+      - texto: Porque input() devolve texto, e int() transforma esse texto em número
+        correta: true
+        explicacao: Isso! Sem o int(), "2" + "3" juntaria os textos e daria "23".
+      - texto: Porque int() mostra o número na tela
+        explicacao: Quem mostra na tela é o print(). int() só converte para número.
+      - texto: Porque sem int() o programa não pede nada para a pessoa
+        explicacao: Quem pede é o input(). O int() converte o que foi digitado.
+      - texto: Não precisa, input() já devolve número
+        explicacao: input() sempre devolve texto, mesmo quando a pessoa digita um número.
+    dicas:
+      - Volte no cartão "input() espera a pessoa digitar".
+    explicacao: input() devolve texto; int() converte para número inteiro, e aí dá para fazer conta.
+
+  - id: fundamentos-i1
+    dificuldade: intermediario
+    tipo: programa
+    titulo: Calculadora de soma
+    enunciado: |
+      Faça um programa que **pede dois números inteiros** e **mostra a soma** deles.
+      A pessoa digita o primeiro número, aperta Enter e digita o segundo.
+      Mostre **só o resultado da soma**, como no exemplo (por exemplo: 5).
+    assuntos: [input, int, operadores]
+    codigo_inicial: |
+      # leia os dois números e mostre a soma
+    solucao: |
+      a = int(input())
+      b = int(input())
+      print(a + b)
+    respostas_erradas:
+      - |
+        a = input()
+        b = input()
+        print(a + b)
+    modo_teste: stdin
+    casos:
+      - {entrada: "2\n3", saida: "5", visivel: true}
+      - {entrada: "-4\n10", saida: "6", visivel: true}
+      - {entrada: "0\n0", saida: "0"}
+      - {entrada: "100\n250", saida: "350"}
+    dicas:
+      - input() devolve texto. Se você somar dois textos, eles são juntados ("2" + "3" = "23").
+      - Use int(input()) para ler cada número já como inteiro.
+    explicacao: Converta cada entrada com int() antes de somar.
+
+  - id: fundamentos-i2
+    dificuldade: intermediario
+    tipo: achar_erro
+    titulo: Ano que vem
+    enunciado: |
+      Este programa pede a idade de uma pessoa e deveria mostrar a idade que ela vai ter no ano que vem.
+      Se a pessoa digitar 15, ele deveria mostrar 16. Mas ele **dá erro**.
+      **Encontre o problema e corrija o código.**
+    assuntos: [input, int, tipos]
+    codigo_inicial: |
+      idade = input()
+      print(idade + 1)
+    solucao: |
+      idade = int(input())
+      print(idade + 1)
+    respostas_erradas:
+      - |
+        idade = input()
+        print(idade + 1)
+    modo_teste: stdin
+    casos:
+      - {entrada: "15", saida: "16", visivel: true}
+      - {entrada: "0", saida: "1", visivel: true}
+      - {entrada: "99", saida: "100"}
+    dicas:
+      - Rode o código e leia o erro. Ele fala de "str" e "int".
+      - idade é um texto. Texto + número não funciona.
+    explicacao: input() devolve texto; somar texto com o número 1 causa TypeError. Converta com int().
+
+  - id: fundamentos-i3
+    dificuldade: intermediario
+    tipo: completar
+    titulo: Área do retângulo
+    enunciado: |
+      O programa pede a base e depois a altura de um retângulo, e mostra a área dele.
+      Escolha a **conta certa para a área**. (A área de um retângulo é **base vezes altura**.)
+    assuntos: [float, operadores]
+    codigo_inicial: |
+      base = float(input())
+      altura = float(input())
+      area = ___
+      print(area)
+    blocos: ["base * altura", "base + altura", "base ** altura", "(base + altura) * 2"]
+    solucao: "base * altura"
+    respostas_erradas: ["base + altura", "base ** altura", "(base + altura) * 2"]
+    modo_teste: stdin
+    casos:
+      - {entrada: "2\n3", saida: "6.0", visivel: true}
+      - {entrada: "2.5\n4", saida: "10.0", visivel: true}
+      - {entrada: "1.5\n1.5", saida: "2.25"}
+    dicas:
+      - A área de um retângulo é base vezes altura.
+      - Multiplicação no Python é *.
+    explicacao: Área = base * altura. (base + altura) * 2 seria o perímetro.
+
+  - id: fundamentos-i4
+    dificuldade: intermediario
+    tipo: programa
+    titulo: Média de duas notas
+    enunciado: |
+      Faça um programa que **pede duas notas** (podem ter ponto, como 7.5) e **mostra a média** delas.
+      A média é **a soma das duas dividida por 2**. Para as notas 8 e 6, o programa mostra 7.0
+    assuntos: [input, float, operadores]
+    codigo_inicial: |
+      # peça as duas notas e mostre a média
+    solucao: |
+      n1 = float(input())
+      n2 = float(input())
+      print((n1 + n2) / 2)
+    respostas_erradas:
+      - |
+        n1 = float(input())
+        n2 = float(input())
+        print(n1 + n2 / 2)
+    modo_teste: stdin
+    casos:
+      - {entrada: "8\n6", saida: "7.0", visivel: true}
+      - {entrada: "7.5\n9", saida: "8.25", visivel: true}
+      - {entrada: "0\n10", saida: "5.0"}
+      - {entrada: "10\n10", saida: "10.0"}
+    dicas:
+      - Notas podem ter ponto, então use float(input()).
+      - O Python faz a divisão antes da soma. Use parênteses para somar primeiro.
+    explicacao: (n1 + n2) / 2. Sem os parênteses, o Python dividiria só a segunda nota.
+
+  - id: fundamentos-i5
+    dificuldade: intermediario
+    tipo: achar_erro
+    titulo: Nome grudado
+    enunciado: |
+      O programa pede o nome e depois o sobrenome, e deveria mostrar o nome completo **com um espaço no meio**.
+      Se a pessoa digitar Ana e depois Souza, ele deveria mostrar Ana Souza, mas mostra AnaSouza.
+      **Corrija o código.**
+    assuntos: [input, str, print]
+    codigo_inicial: |
+      nome = input()
+      sobrenome = input()
+      print(nome + sobrenome)
+    solucao: |
+      nome = input()
+      sobrenome = input()
+      print(nome + " " + sobrenome)
+    respostas_erradas:
+      - |
+        nome = input()
+        sobrenome = input()
+        print(nome + sobrenome)
+    modo_teste: stdin
+    casos:
+      - {entrada: "Ana\nSouza", saida: "Ana Souza", visivel: true}
+      - {entrada: "Caio\nLima", saida: "Caio Lima"}
+      - {entrada: "Bia\nRocha", saida: "Bia Rocha"}
+    dicas:
+      - O + cola os textos sem colocar nada no meio.
+      - Dá para juntar um texto com um espaço " " no meio, ou usar vírgula no print.
+    explicacao: nome + " " + sobrenome coloca um espaço entre os dois. print(nome, sobrenome) também funciona.
+
+  - id: fundamentos-a1
+    dificuldade: avancado
+    tipo: programa
+    titulo: Relógio de segundos
+    enunciado: |
+      Faça um programa que **pede um tempo em segundos** e **mostra esse tempo em horas, minutos e segundos**.
+      Por exemplo, 3665 segundos é 1 hora, 1 minuto e 5 segundos, e o programa mostra **exatamente assim**:
+      ```
+      1h 1min 5s
+      ```
+    assuntos: [operadores, divisao_inteira, resto]
+    codigo_inicial: |
+      total = int(input())
+    solucao: |
+      total = int(input())
+      horas = total // 3600
+      minutos = total % 3600 // 60
+      segundos = total % 60
+      print(f"{horas}h {minutos}min {segundos}s")
+    respostas_erradas:
+      - |
+        total = int(input())
+        print(f"{total / 3600}h {total / 60}min {total}s")
+    modo_teste: stdin
+    casos:
+      - {entrada: "3665", saida: "1h 1min 5s", visivel: true}
+      - {entrada: "59", saida: "0h 0min 59s", visivel: true}
+      - {entrada: "7200", saida: "2h 0min 0s"}
+      - {entrada: "86399", saida: "23h 59min 59s"}
+    dicas:
+      - Uma hora tem 3600 segundos. A divisão inteira (//) diz quantas horas cabem.
+      - O resto (%) diz o que sobrou depois de tirar as horas.
+      - "Para juntar tudo numa linha, use f-string: print(f\"{horas}h {minutos}min {segundos}s\")"
+    explicacao: Use // para saber quantas unidades inteiras cabem e % para o que sobra.
+
+  - id: fundamentos-a2
+    dificuldade: avancado
+    tipo: programa
+    desafio_final: true
+    titulo: "Desafio final: caixa eletrônico"
+    enunciado: |
+      Um caixa eletrônico tem notas de 50, 20 e 10 reais, e moedas de 1 real.
+      O programa **pede um valor em reais** (inteiro) e **mostra quantas notas e moedas de cada tipo** o caixa entrega.
+      O caixa usa **sempre as notas maiores primeiro**. Para 87 reais ele entrega uma nota de 50, uma de 20,
+      uma de 10 e 7 moedas, e o programa mostra **uma linha por tipo, nesta ordem**:
+      ```
+      50: 1
+      20: 1
+      10: 1
+      1: 7
+      ```
+    assuntos: [operadores, divisao_inteira, resto, logica]
+    codigo_inicial: |
+      valor = int(input())
+    solucao: |
+      valor = int(input())
+      print(f"50: {valor // 50}")
+      valor = valor % 50
+      print(f"20: {valor // 20}")
+      valor = valor % 20
+      print(f"10: {valor // 10}")
+      valor = valor % 10
+      print(f"1: {valor}")
+    respostas_erradas:
+      - |
+        valor = int(input())
+        print(f"50: {valor // 50}")
+        print(f"20: {valor // 20}")
+        print(f"10: {valor // 10}")
+        print(f"1: {valor}")
+    modo_teste: stdin
+    casos:
+      - {entrada: "87", saida: "50: 1\n20: 1\n10: 1\n1: 7", visivel: true}
+      - {entrada: "40", saida: "50: 0\n20: 2\n10: 0\n1: 0", visivel: true}
+      - {entrada: "0", saida: "50: 0\n20: 0\n10: 0\n1: 0"}
+      - {entrada: "199", saida: "50: 3\n20: 2\n10: 0\n1: 9"}
+    dicas:
+      - Comece pela nota de 50. valor // 50 diz quantas cabem.
+      - Depois de entregar as notas de 50, o que sobra é valor % 50. Continue com esse resto.
+    explicacao: A cada nota, use // para contar e % para guardar o que falta entregar.
