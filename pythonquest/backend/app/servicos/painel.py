@@ -226,16 +226,6 @@ def historico_do_aluno(sessao: Session, aluno_id: int) -> list[dict]:
     return sorted(linhas, key=lambda l: (l["ordem_sala"], l["ordem"]))
 
 
-def progresso_nas_extras(sessao: Session, aluno_id: int, turma_id: int) -> dict:
-    """Atividades extras da turma: quantas existem com correção e quantas o aluno já acertou."""
-    from app.modelos import AtividadeExtra, EnvioExtra
-    corrigidas = list(sessao.scalars(select(AtividadeExtra.id).where(AtividadeExtra.turma_id == turma_id,
-                                                                      AtividadeExtra.tipo != "material")))
-    feitas = set(sessao.scalars(select(EnvioExtra.atividade_id).where(EnvioExtra.aluno_id == aluno_id, EnvioExtra.correto,
-                                                                     EnvioExtra.atividade_id.in_(corrigidas)))) if corrigidas else set()
-    return {"total": len(corrigidas), "feitas": len(feitas)}
-
-
 def aluno_no_painel(sessao: Session, turma_id: int, aluno_id: int) -> dict | None:
     """Tudo sobre um aluno da turma, para a aba Alunos. None se ele não está na turma."""
     if aluno_id not in set(sessao.scalars(select(Matricula.aluno_id).where(Matricula.turma_id == turma_id))):
@@ -248,7 +238,6 @@ def aluno_no_painel(sessao: Session, turma_id: int, aluno_id: int) -> dict | Non
         "aluno": {"id": aluno.id, "nome": aluno.nome, "apelido": nome_exibido(aluno), "xp": xp, "nivel": nivel_de(xp)},
         "trilha": {"salas": salas, "total_salas": total_salas,
                    "salas_lista": progresso_na_trilha_do_aluno(sessao, aluno_id)},
-        "extras": progresso_nas_extras(sessao, aluno_id, turma_id),
         "evolucao": evolucao_do_aluno(sessao, aluno_id),
         "historico": historico_do_aluno(sessao, aluno_id),
     }

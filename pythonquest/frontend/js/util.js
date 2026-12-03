@@ -13,6 +13,11 @@ export function el(tag, atributos = {}, ...filhos) {
   return elemento;
 }
 
+/* Troca os filhos de um elemento, ignorando null/false (como o el()). replaceChildren puro escreveria "null". */
+export function trocar(alvo, ...filhos) {
+  alvo.replaceChildren(...filhos.flat().filter(f => f !== null && f !== undefined && f !== false));
+}
+
 /* Trecho de texto com **destaque** (o que o aluno precisa fazer). Sem fechamento, os ** ficam como estão. */
 function comDestaques(texto) {
   const partes = texto.split('**');

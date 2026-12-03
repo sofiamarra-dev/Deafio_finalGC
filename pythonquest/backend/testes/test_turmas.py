@@ -1,7 +1,5 @@
 """Regras de turma (PAINEL-PROFESSOR.md, seção 4 e testes 16.2): um aluno numa turma só, só o professor tira,
 encerrar turma libera os alunos e fecha a turma para atividades novas, e um professor não mexe na turma de outro."""
-import base64
-
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -107,14 +105,6 @@ def test_turma_encerrada_nao_aceita_aluno_novo(fabrica):
     assert r.status_code == 409 and "encerrada" in r.json()["detail"]
     rui = _aluno("Rui Melo", "rui@x.com")
     assert rui.post("/api/contas/turma", json={"codigo_turma": "ABC234"}).status_code == 409
-
-
-def test_turma_encerrada_nao_aceita_atividade_nova(fabrica):
-    prof = _professor()
-    prof.post("/api/professor/turmas/1/encerrar")
-    arquivo = base64.b64encode(b'[{"tipo": "material", "titulo": "Oi", "enunciado": "Texto"}]').decode()
-    r = prof.post("/api/professor/extras", json={"turma_id": 1, "nome_arquivo": "a.json", "conteudo_base64": arquivo})
-    assert r.status_code == 422 and "encerrada" in r.json()["detail"]
 
 
 def test_professor_nao_mexe_na_turma_nem_nos_alunos_de_outro(fabrica):

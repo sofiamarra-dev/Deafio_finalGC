@@ -1,7 +1,7 @@
 /* Único lugar que fala com o servidor. As páginas chamam estas funções e nunca usam fetch direto. */
 
 export class ErroApi extends Error {
-  constructor(status, mensagem) { super(mensagem); this.status = status; }
+  constructor(status, mensagem, problemas = []) { super(mensagem); this.status = status; this.problemas = problemas; }
 }
 
 async function pedir(caminho, { metodo = 'GET', corpo } = {}) {
@@ -18,7 +18,7 @@ async function pedir(caminho, { metodo = 'GET', corpo } = {}) {
   }
   if (resposta.status === 204) return null;
   const dados = await resposta.json().catch(() => ({}));
-  if (!resposta.ok) throw new ErroApi(resposta.status, mensagemDeErro(dados, resposta.status));
+  if (!resposta.ok) throw new ErroApi(resposta.status, mensagemDeErro(dados, resposta.status), problemasDoErro(dados));
   return dados;
 }
 
@@ -30,6 +30,11 @@ function mensagemDeErro(dados, status) {
   }
   if (status >= 500) return 'Erro no servidor. Veja a mensagem no terminal onde o servidor (uvicorn) está rodando.';
   return 'Algo deu errado. Tente de novo.';
+}
+
+/* Quando o servidor manda uma lista de problemas (ex.: validador de atividade), a tela mostra um por linha. */
+function problemasDoErro(dados) {
+  return Array.isArray(dados.detail) ? dados.detail.map(d => String(d.msg || '').replace(/^Value error, /, '')) : [];
 }
 
 export const api = {
@@ -64,13 +69,15 @@ export const api = {
   acaoDuelo: (id, acao) => pedir(`/arena/duelos/${id}/${acao}`, { metodo: 'POST' }),
   responderDuelo: (id, rodada, resposta) => pedir(`/arena/duelos/${id}/responder`, { metodo: 'POST', corpo: { rodada, resposta } }),
   turmasDoProfessor: () => pedir('/professor/turmas'),
-  extrasDoProfessor: () => pedir('/professor/extras'),
-  exemploExtras: () => pedir('/professor/extras/exemplo'),
-  importarExtras: dados => pedir('/professor/extras', { metodo: 'POST', corpo: dados }),
-  apagarExtra: id => pedir(`/professor/extras/${id}`, { metodo: 'DELETE' }),
-  extras: () => pedir('/extras'),
-  extra: id => pedir(`/extras/${id}`),
-  responderExtra: (id, resposta) => pedir(`/extras/${id}/responder`, { metodo: 'POST', corpo: { resposta } }),
+  biblioteca: () => pedir('/professor/atividades'),
+  exemploAtividade: () => pedir('/professor/atividades/exemplo'),
+  tiposDeItem: () => pedir('/professor/atividades/tipos'),
+  criarAtividade: () => pedir('/professor/atividades', { metodo: 'POST' }),
+  importarAtividade: dados => pedir('/professor/atividades/importar', { metodo: 'POST', corpo: dados }),
+  atividade: id => pedir(`/professor/atividades/${id}`),
+  salvarAtividade: (id, conteudo) => pedir(`/professor/atividades/${id}`, { metodo: 'PUT', corpo: { conteudo } }),
+  marcarPronta: id => pedir(`/professor/atividades/${id}/pronta`, { metodo: 'POST' }),
+  apagarAtividade: id => pedir(`/professor/atividades/${id}`, { metodo: 'DELETE' }),
   criarTurma: nome => pedir('/professor/turmas', { metodo: 'POST', corpo: { nome } }),
   encerrarTurma: id => pedir(`/professor/turmas/${id}/encerrar`, { metodo: 'POST' }),
   alunoDaTurma: (turmaId, alunoId) => pedir(`/professor/turmas/${turmaId}/alunos/${alunoId}`),

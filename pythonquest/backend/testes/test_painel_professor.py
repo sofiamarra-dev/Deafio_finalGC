@@ -36,7 +36,6 @@ def test_professor_ve_o_historico_de_cada_aluno(fabrica):
     assert f1["erros"] == 0 and f1["envios_ate_acertar"] == 1
     assert d["evolucao"]["total_envios"] == sum(h["envios"] for h in d["historico"])
     assert d["trilha"]["total_salas"] >= 1 and d["trilha"]["salas_lista"][0]["feitos"] >= 2
-    assert d["extras"] == {"total": 0, "feitas": 0}
 
 
 def test_aluno_sem_nada_mostra_listas_vazias(fabrica):

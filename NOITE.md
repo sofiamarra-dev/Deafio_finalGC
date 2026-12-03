@@ -127,3 +127,65 @@ Testes: 125 passando.
    aba **Alunos** → clique no nome do aluno para ver o histórico. "Tirar da turma" fica lá.
 
 Testes: 129 passando.
+
+---
+
+## Fase 4: Biblioteca e editor
+
+**O que foi feito**
+- **Modelo novo**: tabela `atividades` (biblioteca do professor, sem turma). O conteúdo fica num documento JSON no
+  **mesmo formato da importação**: `{"formato": 1, "titulo", "xp_padrao", "itens": [...]}`. Estados: `rascunho` e `pronta`.
+- **Registro de tipos** em `backend/app/servicos/tipos_questao.py`: para cada tipo (material, multipla_escolha,
+  completar, montar, achar_erro, programa) ficam juntos `limpar`, `problemas` (validador), `para_aluno` (sem gabarito),
+  `corrigir` (usa o `corrigir` da trilha) e `CAMPOS_DA_CORRECAO` (o que muda a correção, para as versões da fase 5).
+  Tipo novo = uma classe nova no `REGISTRO`.
+- **Formato e validador** em `backend/app/servicos/biblioteca.py`: mensagens como
+  "Questão 2: marque exatamente uma alternativa correta.". O mesmo validador serve para importar, salvar e marcar pronta.
+- **Importar JSON** (recusa com a lista de problemas, nada entra) e **importar PDF sem IA** (o texto vira um material
+  com o PDF original, e as questões "1) ... a) ... Resposta: b" viram múltipla escolha), tudo como **uma** atividade
+  em rascunho. "Baixar JSON" exporta no mesmo formato (e reimporta igual).
+- **Editor** (`js/paginas/professor/editor-itens.js` + aba **Edição** em `edicao.js`): título, XP padrão, total ao vivo,
+  e cada item com os campos do tipo (alternativas com a certa, código com lacuna, sugestões, solução e peças falsas,
+  casos de teste com visível, modo de teste, dicas, explicação e a **caixinha de XP** que mostra o padrão em cinza).
+  Criar, apagar e reordenar itens. Salva sozinho 1,5 s depois de parar de digitar (e pelo botão "Salvar"), mostra
+  "O que falta para ficar pronta" com o que o servidor disse, e "Marcar como pronta" valida.
+- Aba **Atividades** (`atividades.js`): a biblioteca (rascunhos e prontas), criar do zero, importar e o exemplo de JSON.
+- **Extras antigas descartadas**: tabelas `atividades_extras` e `envios_extras` apagadas (migração `b2c3d4e5f6a7`), e
+  saíram `modelos/extras.py`, `servicos/extras.py`, `rotas/extras.py`, `js/paginas/extras.js` e a aba provisória da fase 1.
+- O item "Extras" do menu do aluno saiu (sem função até a fase 5, quando o aluno passa a ver as publicações).
+- `util.js` ganhou `trocar(elemento, ...filhos)`, que ignora `null` (o `replaceChildren` puro escrevia "null" na tela).
+
+**Decisões [TÉCNICO]**
+- Biblioteca guarda o documento inteiro num campo JSON (e não uma tabela de itens): o editor, a importação e a IA
+  falam o mesmo formato, e "Baixar JSON" é o próprio conteúdo. Cada item ganha um `id` curto e estável.
+- Material usa o campo `texto` (o JSON antigo usava `enunciado`; os dois são aceitos na importação). `"pdf": true`
+  liga o PDF original ao material.
+- "Importar" entra como rascunho mesmo quando passa no validador (o documento diz que tudo importado entra como rascunho).
+  Uma atividade pronta que deixa de passar no validador volta sozinha a rascunho.
+- O validador **não roda o código** da solução (diferente da trilha). Para `montar`, a solução é obrigatória
+  (as peças saem dela); nos outros tipos de código ela é opcional e só aparece no gabarito.
+- Diferente da trilha, as alternativas não exigem explicação e os casos de teste não exigem um escondido
+  (só pelo menos um visível, que é o exemplo do aluno).
+- Limites: até 50 itens, 6 alternativas, 20 casos, 5 dicas, XP de 1 a 1000 por questão.
+- As abas Atividades e Edição não precisam de turma (a biblioteca não é de turma).
+
+**Testes antigos que mudaram (a regra mudou)**
+- `test_extras.py` virou `test_biblioteca.py`: as extras antigas (questão solta presa a uma turma) foram substituídas
+  pela biblioteca (seção 2: "Substituir pelo modelo novo"). O teste do leitor de PDF (`questoes_do_texto`) continua igual;
+  os de JSON e PDF agora conferem o rascunho na biblioteca.
+- Tirei `test_turmas.py::test_turma_encerrada_nao_aceita_atividade_nova` (escrito na fase 2, usava a importação antiga
+  para uma turma). Volta na fase 5, com "publicar em turma encerrada é recusado".
+- Em `test_painel_professor.py` saiu a conferência do "progresso nas extras" antigas.
+
+**DÚVIDA PARA A PESSOA**
+- O validador deveria rodar a solução contra os casos de teste (como na trilha) quando o professor escreve uma? Hoje não roda.
+
+**Como testar no navegador**
+1. Rode `rodar/windows.bat` de novo (migração nova: **apaga as extras antigas**).
+2. Professor → aba **Atividades** → "Ver exemplo de JSON"; salve o exemplo num arquivo `.json` e importe:
+   abre o editor com 6 itens (um de cada tipo).
+3. No editor: mude o XP padrão e veja as caixinhas e o total mudarem; adicione e apague itens; veja "Falta para ficar
+   pronta" atualizar depois de salvar sozinho; clique em "Marcar como pronta".
+4. Importe um PDF com questões no formato "1) ... a) ... Resposta: b".
+
+Testes: 133 passando.

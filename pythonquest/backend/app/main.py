@@ -11,7 +11,7 @@ from sqlalchemy.exc import OperationalError
 
 from app.config import obter_configuracao
 from app.diagnostico import conferir_banco
-from app.rotas import arena, batalha, contas, exercicios, extras, loja, perfil, professor, saude, trilha
+from app.rotas import arena, atividades, batalha, contas, exercicios, loja, perfil, professor, saude, trilha
 
 log = logging.getLogger("uvicorn.error")
 
@@ -55,7 +55,7 @@ async def ciclo_de_vida(_app: FastAPI):
 
 def criar_app() -> FastAPI:
     app = FastAPI(title="PythonQuest", docs_url="/api/docs", openapi_url="/api/openapi.json", lifespan=ciclo_de_vida)
-    for modulo in (saude, contas, trilha, exercicios, perfil, loja, batalha, arena, professor, extras):
+    for modulo in (saude, contas, trilha, exercicios, perfil, loja, batalha, arena, professor, atividades):
         app.include_router(modulo.rotas)
 
     @app.middleware("http")

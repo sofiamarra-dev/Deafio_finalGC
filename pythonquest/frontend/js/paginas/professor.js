@@ -8,7 +8,8 @@ import { layoutPublico } from '../componentes/layout.js';
 import { icone } from '../componentes/icones.js';
 import { abaTurmas } from './professor/turmas.js';
 import { abaVisao } from './professor/visao.js';
-import { abaExtrasAntigas } from './professor/extras-antigas.js';
+import { abaAtividades } from './professor/atividades.js';
+import { abaEdicao } from './professor/edicao.js';
 import { abaGraficos } from './professor/graficos.js';
 import { abaAlunos } from './professor/alunos.js';
 
@@ -18,7 +19,8 @@ const ABAS = [
   ['visao', 'Visão da turma', 'estrela', true, abaVisao],
   ['graficos', 'Gráficos', 'grafico', true, abaGraficos],
   ['alunos', 'Alunos', 'pessoa', true, abaAlunos],
-  ['extras', 'Atividades extras', 'prancheta', true, abaExtrasAntigas],
+  ['atividades', 'Atividades', 'prancheta', false, abaAtividades],
+  ['edicao', 'Edição', 'livro', false, abaEdicao],
 ];
 const ABA_PADRAO = 'visao';
 const CHAVE_TURMA = 'pq-professor-turma'; // última turma escolhida neste navegador (só para abrir nela)
