@@ -1,7 +1,7 @@
 """Pessoas: usuários (aluno ou professor), sessões de login, turmas e matrículas."""
 from datetime import datetime
 
-from sqlalchemy import ForeignKey, String, UniqueConstraint
+from sqlalchemy import JSON, ForeignKey, String, UniqueConstraint, false
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -18,9 +18,9 @@ class Usuario(Base):
     papel: Mapped[str] = mapped_column(String(20), default="aluno")  # aluno | professor
     apelido: Mapped[str | None] = mapped_column(String(30))  # nome que aparece no ranking
     avatar: Mapped[str] = mapped_column(String(30), default="verde")  # cor das manchas do ovo
+    escolheu_cor: Mapped[bool] = mapped_column(default=False, server_default=false())  # pinta a criatura com a cor do ovo
     criatura: Mapped[str | None] = mapped_column(String(20))  # espécie, gravada quando o ovo eclode
-    ninho: Mapped[str | None] = mapped_column(String(40))  # item da loja que está usando
-    casca: Mapped[str | None] = mapped_column(String(40))  # padrão de casca da loja que está usando
+    equipados: Mapped[dict | None] = mapped_column(JSON)  # itens de visual em uso: {"golpe": "golpe-fogo", ...}
     fuso: Mapped[str] = mapped_column(String(40), default="America/Sao_Paulo")
     criado_em: Mapped[datetime] = mapped_column(default=agora)
     ultimo_acesso_em: Mapped[datetime | None]

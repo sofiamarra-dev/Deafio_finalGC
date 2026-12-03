@@ -51,7 +51,7 @@ const ICONES = {
     '.gggggggg.', '.gggeeggg.', '.gggeeggg.', '.gggggggg.', '.gggggggg.'
   ],
   trofeu: [
-    'dddddddddd', 'd.dddddd.d', 'd.dddddd.d', '.ddddddd d', '..dddddd..',
+    'dddddddddd', 'd.dddddd.d', 'd.dddddd.d', '.dddddddd.', '..dddddd..',
     '...dddd...', '....dd....', '....dd....', '..DDDDDD..', '..DDDDDD..'
   ],
   escudo: [

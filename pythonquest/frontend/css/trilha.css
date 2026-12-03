@@ -41,11 +41,7 @@
 @media (max-width:640px){.avatar-ovo:has(svg.criatura),.avatar-ovo svg.criatura{width:96px}}
 /* As formas 1 e 2 ocupam só o meio do quadro do desenho: zoom a partir dos pés, para encher o espaço */
 .avatar-ovo svg.criatura-forma-1,.ranking-ovo svg.criatura-forma-1,.podio-ovo svg.criatura-forma-1{transform:scale(1.35);transform-origin:50% 96%}
-.avatar-ovo svg.criatura-forma-1,.ranking-ovo svg.criatura-forma-1,.podio-ovo svg.criatura-forma-1{--desfaz:.741}
-.avatar-ovo svg.criatura-forma-2,.ranking-ovo svg.criatura-forma-2,.podio-ovo svg.criatura-forma-2{transform:scale(1.1);transform-origin:50% 96%;--desfaz:.909}
-/* ...mas os pedaços de casca não crescem: ficam do tamanho e no lugar de antes, ao lado dos pés */
-svg.criatura .criatura-casca{transform-box:view-box;transform-origin:0 0;
-  transform:translate(48px,92px) scale(var(--desfaz,1)) translate(-48px,-92px) translate(0,-1px) scale(1.5)}
+.avatar-ovo svg.criatura-forma-2,.ranking-ovo svg.criatura-forma-2,.podio-ovo svg.criatura-forma-2{transform:scale(1.1);transform-origin:50% 96%}
 @keyframes avatar-pula{0%,60%,100%{transform:translateY(0)}75%{transform:translateY(-6px)}}
 @keyframes avatar-ginga{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
 .passo-com-ovo{padding-top:40px}

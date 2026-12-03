@@ -265,7 +265,7 @@ export function cartaoOvoTurma(ovo) {
 function fraseDaCriatura(criatura) {
   if (criatura.situacao === 'nasceu') return `${criatura.nome}: ${criatura.frase}`;
   if (criatura.situacao === 'formando') return `Lá dentro está se formando algo com cara de ${criatura.nome}. Veja no seu perfil.`;
-  return `Conclua ${plural(criatura.minimo - criatura.feitos, 'exercício')} para descobrir que criatura está se formando.`;
+  return 'Acerte o primeiro exercício para descobrir que criatura está se formando.';
 }
 
 function colunaDireita(dados) {
@@ -280,7 +280,7 @@ function colunaDireita(dados) {
     cartaoJogador(dados.jogador),
     el('section', { className: 'cartao cartao-ovo' },
       el('h2', {}, 'Seu ovo'),
-      el('div', { className: 'ovo-palco' }, criarOvo(ovo.estagio, { cor: sessao.usuario?.avatar, ninho: sessao.usuario?.ninho, casca: sessao.usuario?.casca, especie: dados.criatura.especie, forma: dados.criatura.forma, raridade: dados.criatura.raridade?.id })),
+      el('div', { className: 'ovo-palco' }, criarOvo(ovo.estagio, { cor: sessao.usuario?.avatar, pintura: sessao.usuario?.pintura, especie: dados.criatura.especie, forma: dados.criatura.forma })),
       el('p', { className: 'ovo-nome' }, ESTAGIOS[Math.min(ovo.estagio, ESTAGIOS.length - 1)].nome),
       el('p', { className: 'ovo-frase' }, ESTAGIOS[Math.min(ovo.estagio, ESTAGIOS.length - 1)].frase),
       el('a', { className: 'ovo-criatura', href: '#perfil' }, fraseDaCriatura(dados.criatura)),

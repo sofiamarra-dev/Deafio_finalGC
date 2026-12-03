@@ -85,22 +85,29 @@
 
 /* Arena e criaturas maiores no computador */
 @media (min-width:900px){
-  .tela-batalha .batalha-corpo,.tela-batalha .exercicio-topo{max-width:1100px}
-  /* As placas de nome e vida vão para os cantos (rival em cima à esquerda, você embaixo à direita),
-     e as criaturas ficam com o espaço todo. O tamanho acompanha a altura da janela: a caixa de digitar
-     continua aparecendo embaixo da arena. */
-  .tela-batalha .batalha-arena{padding:18px 24px 76px;gap:0 12px}
+  /* A tela inteira cabe na janela: o painel de baixo (regras, linha para digitar, resultado) ocupa o que precisa
+     e o campo preenche o resto. As criaturas acompanham a altura do campo (unidades cqh), então nada é cortado.
+     As placas de nome e vida ficam nos cantos (rival em cima à esquerda, você embaixo à direita). */
+  .tela-batalha{height:100vh;min-height:640px}
+  .tela-batalha .batalha-corpo,.tela-batalha .exercicio-topo{max-width:1320px}
+  .tela-batalha .exercicio-topo{padding-top:14px}
+  .tela-batalha .batalha-corpo{min-height:0;padding:10px 16px 16px;gap:12px}
+  .tela-batalha .batalha-arena{flex:1 1 0;min-height:300px;container-type:size;align-content:space-between;
+    padding:16px 24px 76px;gap:0 12px}
+  .tela-batalha .batalha-painel{flex:none}
   .tela-batalha .batalha-arena > .lutador{position:static!important}  /* vale também no cenário das salas */
-  .tela-batalha .lutador-placa{position:absolute;z-index:4}
-  .tela-batalha .lutador-ele .lutador-placa{left:20px;top:18px}
-  .tela-batalha .lutador-eu .lutador-placa{right:20px;bottom:76px}
-  .tela-batalha .lutador-palco{z-index:3;width:clamp(150px,21vh,215px);height:clamp(140px,19vh,185px)}
-  .tela-batalha .lutador-ele .lutador-palco{margin:10px 14% 0 0}
-  .tela-batalha .lutador-eu .lutador-palco{margin:0 0 4px 14%}
-  .tela-batalha .lutador-corpo{width:clamp(160px,22vh,225px)}
-  .tela-batalha .lutador-sombra{width:150px}
-  .tela-batalha .lutador-placa{width:min(300px,100%)}
+  .tela-batalha .lutador-placa{position:absolute;z-index:4;width:min(300px,30%)}
+  .tela-batalha .lutador-ele .lutador-placa{left:18px;top:16px}
+  .tela-batalha .lutador-eu .lutador-placa{right:18px;bottom:72px}
+  .tela-batalha .lutador-palco{z-index:3;width:min(54cqh,32cqw);height:min(42cqh,28cqw)}
+  .tela-batalha .lutador-ele .lutador-palco{margin:2cqh 13% 0 0}
+  .tela-batalha .lutador-eu .lutador-palco{margin:0 0 4px 13%}
+  .tela-batalha .lutador-corpo{width:min(74cqh,42cqw)}
+  .tela-batalha .lutador-sombra{width:min(40cqh,26cqw)}
   .tela-batalha .batalha-fala{font-size:17px}
+  /* regras em duas colunas: o painel fica baixo e o campo continua grande */
+  .tela-batalha .batalha-regras ul{grid-template-columns:1fr 1fr;column-gap:32px}
+  .tela-batalha .batalha-regras h2{margin:0 0 10px}
 }
 
 /* Pergunta */
@@ -295,3 +302,43 @@
 .treinador-digitando span{flex:none}
 .barra-treinador{flex:1;height:10px;border-radius:6px;background:var(--superficie-2);overflow:hidden}
 .barra-treinador i{display:block;height:100%;width:0;background:var(--erro);transition-property:width;transition-timing-function:linear}
+
+/* Efeitos de golpe da loja (componentes/golpe.js). As mesmas classes desenham a prévia na loja. */
+.golpe-estilo-estrelas{--cor:#facc15;--luz:#fff7c2}
+.golpe-estilo-fogo{--cor:#ff5a1f;--luz:#ffd27a}
+.golpe-estilo-raio{--cor:#60a5fa;--luz:#f0f9ff}
+.golpe-estilo-binario{--cor:#22c55e;--luz:#bbf7d0}
+.golpe-projetil.golpe-estilo-estrelas,.golpe-rastro.golpe-estilo-estrelas,.previa-bola.golpe-estilo-estrelas,.previa-rastro.golpe-estilo-estrelas{
+  border-radius:0;box-shadow:none;filter:drop-shadow(0 0 6px var(--cor));
+  clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+.golpe-projetil.golpe-estilo-estrelas,.previa-bola.golpe-estilo-estrelas{width:34px;height:34px;margin:-17px 0 0 -17px;background:var(--luz);animation:estrela-gira .5s linear infinite}
+@keyframes estrela-gira{to{rotate:405deg}}
+.golpe-projetil.golpe-estilo-fogo,.previa-bola.golpe-estilo-fogo{rotate:0deg;border-radius:50%;
+  background:radial-gradient(circle at 50% 55%,#fff7c2 0 20%,var(--luz) 35%,var(--cor) 70%);box-shadow:0 0 18px 8px var(--cor),0 0 40px 10px rgba(255,90,31,.5)}
+.golpe-rastro.golpe-estilo-fogo,.previa-rastro.golpe-estilo-fogo{rotate:0deg;border-radius:50%;filter:blur(2px)}
+.golpe-rastro.golpe-estilo-fogo:nth-child(3n),.previa-rastro.golpe-estilo-fogo:first-child{background:#6b6b6b;box-shadow:0 0 10px 3px #444}
+.golpe-projetil.golpe-estilo-raio,.previa-bola.golpe-estilo-raio{width:24px;height:44px;margin:-22px 0 0 -12px;border-radius:2px;
+  clip-path:polygon(60% 0,0 55%,45% 55%,30% 100%,100% 40%,55% 40%);box-shadow:none;filter:drop-shadow(0 0 8px var(--cor))}
+.golpe-rastro.golpe-estilo-raio,.previa-rastro.golpe-estilo-raio{width:8px;height:8px;margin:-4px 0 0 -4px;background:var(--luz);box-shadow:0 0 10px 4px var(--cor)}
+.golpe-rastro.golpe-estilo-binario,.previa-rastro.golpe-estilo-binario{background:none;box-shadow:none;rotate:0deg;width:auto;height:auto;margin:-10px 0 0 -5px;
+  color:var(--luz);font:700 18px var(--fonte-codigo);text-shadow:0 0 6px var(--cor),0 0 12px var(--cor)}
+.golpe-projetil.golpe-estilo-binario,.previa-bola.golpe-estilo-binario{border-radius:3px;rotate:0deg}
+
+/* Prévia na loja: a bola atravessa a caixa sem parar */
+.loja-previa-golpe{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 120%,#1f2a1f,#101418)}
+.previa-bola,.previa-rastro{position:absolute;top:50%;left:10%;width:22px;height:22px;margin:-11px 0 0 -11px;background:var(--luz);border-radius:5px;
+  box-shadow:0 0 0 4px var(--cor),0 0 22px 8px var(--cor);rotate:45deg;animation:previa-voa 1.6s cubic-bezier(.5,0,.9,.6) infinite;animation-delay:calc(-1 * var(--atraso, 0s))}
+.previa-rastro{width:12px;height:12px;margin:-6px 0 0 -6px;background:var(--cor);box-shadow:0 0 10px 3px var(--cor);opacity:.55;
+  animation-delay:var(--atraso)}
+.previa-bola.golpe-estilo-estrelas{animation:previa-voa 1.6s cubic-bezier(.5,0,.9,.6) infinite,estrela-gira .5s linear infinite}
+.previa-bola.golpe-estilo-raio,.previa-rastro.golpe-estilo-raio{animation-name:previa-zigue}
+@keyframes previa-voa{0%{left:6%;opacity:0}12%{opacity:1}85%{opacity:1}100%{left:92%;opacity:0}}
+@keyframes previa-zigue{0%{left:6%;top:50%;opacity:0}12%{opacity:1}25%{top:30%}45%{top:70%}65%{top:30%}85%{top:65%;opacity:1}100%{left:92%;top:50%;opacity:0}}
+
+/* Comemoração da loja: o balão com a frase em cima da criatura que venceu */
+.balao-comemora{position:relative;display:inline-block;padding:6px 12px;border-radius:10px;background:#fff;color:#14161a;
+  font:700 14px var(--fonte-codigo);white-space:nowrap;box-shadow:0 3px 0 #0b0d0f;animation:balao-entra .45s cubic-bezier(.3,1.6,.5,1) both}
+.balao-comemora::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:#fff}
+.balao-na-arena{position:absolute;bottom:100%;left:50%;translate:-50% -6px;z-index:6;font-size:16px;animation-delay:.4s}
+@keyframes balao-entra{0%{scale:0;opacity:0}100%{scale:1;opacity:1}}
+@media (prefers-reduced-motion:reduce){.previa-bola,.previa-rastro,.balao-comemora{animation:none}}

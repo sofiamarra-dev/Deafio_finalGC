@@ -3,7 +3,8 @@
    2. avança na direção do rival e solta uma bola de energia na cor do seu tipo, com rastro;
    3. impacto: pausa curtinha, corte em X com onda de choque, o rival pisca e é empurrado, faíscas e o número de dano;
    4. no crítico, a arena dá um clarão e aparece "CRÍTICO!".
-   As posições são medidas na tela, então o golpe acerta o rival em qualquer tamanho de arena. */
+   As posições são medidas na tela, então o golpe acerta o rival em qualquer tamanho de arena.
+   O efeito do golpe comprado na loja (estrelas, fogo, raio, binário) muda a cor, o rastro e o caminho da bola. */
 import { animarAtaque } from './criaturas.js';
 import { explosao, numeroFlutuante, pausaDeImpacto, poucoMovimento, tremerTela } from './sentir.js';
 import { tocar } from './som.js';
@@ -11,6 +12,14 @@ import { tocar } from './som.js';
 const COR_DO_TIPO = {
   'Água': ['#3b9dff', '#bfe6ff'], 'Fogo': ['#ff6a2b', '#ffd08a'], 'Planta': ['#2fcf45', '#c8f7b0'],
   'Sombra': ['#a855f7', '#ead6ff'], 'Elétrico': ['#facc15', '#fff7c2']
+};
+
+/* Estilos da loja: cor própria (senão usa a do tipo), quantos rastros, se o caminho faz zigue-zague e o texto do rastro. */
+const ESTILOS = {
+  estrelas: { cor: ['#facc15', '#fff7c2'], rastros: 6 },
+  fogo: { cor: ['#ff5a1f', '#ffd27a'], rastros: 7 },
+  raio: { cor: ['#60a5fa', '#f0f9ff'], rastros: 5, zigue: true },
+  binario: { cor: ['#22c55e', '#bbf7d0'], rastros: 8, texto: true }
 };
 
 const esperar = ms => new Promise(ok => setTimeout(ok, ms));
@@ -31,21 +40,40 @@ function efeito(arena, classe, x, y, cor, luz, duracao) {
   return n;
 }
 
+/* O caminho da bola: reto, ou em zigue-zague no raio. */
+function caminhoDoGolpe([x0, y0], [x1, y1], critico, zigue) {
+  const fim = { translate: `${x1 - x0}px ${y1 - y0}px`, scale: critico ? '1.5' : '1.15' };
+  if (!zigue) return [{ translate: '0 0', scale: '.6' }, fim];
+  const dx = x1 - x0, dy = y1 - y0, comprimento = Math.hypot(dx, dy) || 1;
+  const nx = -dy / comprimento * 26, ny = dx / comprimento * 26;   // de lado, perpendicular ao caminho
+  const passos = [0.2, 0.4, 0.6, 0.8].map((t, i) => {
+    const lado = i % 2 ? -1 : 1;
+    return { translate: `${dx * t + nx * lado}px ${dy * t + ny * lado}px`, scale: '.9', offset: t };
+  });
+  return [{ translate: '0 0', scale: '.6' }, ...passos, fim];
+}
+
 /* Bola de energia com rastro, do atacante até o alvo. */
-async function projetil(arena, [x0, y0], [x1, y1], cor, luz, critico) {
+async function projetil(arena, inicio, fim, cor, luz, critico, estilo) {
+  const [x0, y0] = inicio;
+  const e = ESTILOS[estilo] || {};
   const duracao = critico ? 230 : 280;
-  const caminho = [{ translate: '0 0', scale: '.6' }, { translate: `${x1 - x0}px ${y1 - y0}px`, scale: critico ? '1.5' : '1.15' }];
-  for (let i = 4; i >= 1; i--) {   // rastro: cópias menores que saem um pouco depois
-    const rastro = efeito(arena, 'golpe-rastro', x0, y0, cor, luz, duracao + i * 40 + 60);
-    rastro.style.opacity = String(0.7 - i * 0.12);
+  const caminho = caminhoDoGolpe(inicio, fim, critico, e.zigue);
+  const classe = estilo && ESTILOS[estilo] ? ` golpe-estilo-${estilo}` : '';
+  const total = e.rastros || 4;
+  for (let i = total; i >= 1; i--) {   // rastro: cópias menores que saem um pouco depois
+    const rastro = efeito(arena, 'golpe-rastro' + classe, x0, y0, cor, luz, duracao + i * 40 + 60);
+    rastro.style.opacity = String(Math.max(0.15, 0.75 - i * (0.6 / total)));
+    if (e.texto) rastro.textContent = Math.random() < 0.5 ? '0' : '1';
     rastro.animate(caminho, { duration: duracao, delay: i * 35, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'both' });
   }
-  const bola = efeito(arena, `golpe-projetil${critico ? ' golpe-projetil-critico' : ''}`, x0, y0, cor, luz, duracao + 40);
+  const bola = efeito(arena, `golpe-projetil${critico ? ' golpe-projetil-critico' : ''}${classe}`, x0, y0, cor, luz, duracao + 40);
   await bola.animate(caminho, { duration: duracao, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'forwards' }).finished.catch(() => {});
 }
 
 export async function golpear({ arena, atacante, alvo, dano, critico = false, recebido = false }) {
-  const [cor, luz] = COR_DO_TIPO[atacante.tipo] || ['#f3f3f3', '#ffffff'];
+  const estilo = atacante.golpe;   // efeito comprado na loja (ou nenhum)
+  const [cor, luz] = ESTILOS[estilo]?.cor || COR_DO_TIPO[atacante.tipo] || ['#f3f3f3', '#ffffff'];
   const palcoAlvo = alvo.caixa.querySelector('.lutador-palco');
   const numero = () => numeroFlutuante(palcoAlvo, `-${dano}`, recebido ? 'dano-recebido' : critico ? 'critico' : '');
   const som = () => tocar(recebido ? 'dano' : critico ? 'critico' : 'golpe');
@@ -69,7 +97,7 @@ export async function golpear({ arena, atacante, alvo, dano, critico = false, re
     { translate: '0 0', scale: '1 1' }
   ], { duration: 900, easing: 'cubic-bezier(.45,0,.25,1)' });
   await esperar(270);
-  await projetil(arena, [inicio[0] + dx * 0.3, inicio[1] + dy * 0.3], fim, cor, luz, critico);
+  await projetil(arena, [inicio[0] + dx * 0.3, inicio[1] + dy * 0.3], fim, cor, luz, critico, estilo);
 
   // 3: impacto
   await pausaDeImpacto(arena, critico ? 150 : 80);

@@ -85,7 +85,7 @@ export function tourDaTrilha() {
   iniciarTour([
     { alvo: '.no-atual, .faixa-ativa ~ * .no-liberado, .no-liberado', titulo: 'Sua trilha', texto: 'Cada bolinha é um desafio. Comece pelo que está brilhando: os fáceis vêm primeiro e liberam os próximos.' },
     { alvo: '.faixa-ativa .botao-guia, .botao-guia', titulo: 'O guia da sala', texto: 'Travou? O guia explica o conteúdo da sala com exemplos, antes ou durante os desafios.' },
-    { alvo: '.cartao-ovo', titulo: 'Seu ovo', texto: 'Ele choca quando você termina a primeira sala. A criatura que nasce depende do seu jeito de estudar.' },
+    { alvo: '.cartao-ovo', titulo: 'Seu ovo', texto: 'Ele choca quando você termina a primeira sala. A criatura que nasce depende de quantos dias seguidos você estudou.' },
     { alvo: '.no-batalha, .no-final:not(.no-concluido)', titulo: 'O desafio final', texto: 'No fim de cada sala tem um treinador. Vença a batalha para abrir a porta da próxima arena.' },
     { alvo: 'a.menu-item[href="#loja"]', titulo: 'Lojinha', texto: 'Cada exercício novo que você acerta dá bytes. Use na lojinha para evoluir sua criatura.' },
     { alvo: 'a.menu-item[href="#arena"]', titulo: 'Arena', texto: 'Desafie colegas da turma em duelos ao vivo: quem acerta primeiro dá golpe crítico.' },

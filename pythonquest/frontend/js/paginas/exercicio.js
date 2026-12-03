@@ -74,7 +74,7 @@ function listaCasos(casos, exercicio) {
 
 function mostrarEvolucaoDoOvo(ovo, criatura = null) {
   const estagio = Math.min(ovo.para, ESTAGIOS.length - 1);
-  const palco = el('div', { className: 'ovo-palco ovo-evoluindo' }, criarOvo(ovo.de, { animar: false, cor: sessao.usuario?.avatar, ninho: sessao.usuario?.ninho, casca: sessao.usuario?.casca }));
+  const palco = el('div', { className: 'ovo-palco ovo-evoluindo' }, criarOvo(ovo.de, { animar: false, cor: sessao.usuario?.avatar }));
   const modal = abrirModal({
     titulo: criatura ? 'Seu ovo chocou!' : 'Seu ovo mudou!',
     conteudo: el('div', { className: 'evolucao' }, palco,
@@ -83,7 +83,7 @@ function mostrarEvolucaoDoOvo(ovo, criatura = null) {
       criatura ? el('p', { className: 'texto-2' }, 'Agora ela luta com você: o desafio final da sala é a batalha contra o treinador. Com bytes, ela evolui na lojinha.') : null),
     acoes: [el('button', { className: 'botao', type: 'button', onclick: () => modal.fechar() }, 'Continuar')]
   });
-  setTimeout(() => { palco.replaceChildren(criarOvo(ovo.para, { cor: sessao.usuario?.avatar, ninho: sessao.usuario?.ninho, casca: sessao.usuario?.casca, especie: criatura?.especie, forma: criatura?.forma })); palco.classList.add('ovo-mudou'); tocar('ovo'); soltarConfete(70); }, 900);
+  setTimeout(() => { palco.replaceChildren(criarOvo(ovo.para, { cor: sessao.usuario?.avatar, pintura: sessao.usuario?.pintura, especie: criatura?.especie, forma: criatura?.forma })); palco.classList.add('ovo-mudou'); tocar('ovo'); soltarConfete(70); }, 900);
 }
 
 export async function paginaExercicio(id) {

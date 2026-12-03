@@ -19,7 +19,8 @@ from sqlalchemy.orm import Session
 
 from app.modelos import Batalha, Envio, Exercicio, Modulo, ProgressoExercicio, Usuario
 from app.modelos.tempo import agora
-from app.servicos.criatura import ESPECIES, forma_da_criatura, raridade_da_criatura
+from app.servicos.catalogo import visual
+from app.servicos.criatura import ESPECIES, forma_da_criatura
 from app.servicos.jogador import calcular_xp, sequencia
 from app.servicos.progressao import exercicios_concluidos, registrar_conclusao_do_modulo
 
@@ -154,11 +155,12 @@ def tempo_do_treinador_ms(linha: str, ordem_da_sala: int) -> int:
 def ficha_da_criatura(sessao: Session, aluno: Usuario) -> dict:
     forma = forma_da_criatura(sessao, aluno.id)
     especie = ESPECIES[aluno.criatura]
-    raridade = raridade_da_criatura(sessao, aluno.id)
+    estilo = visual(aluno)  # o golpe e a comemoração comprados na loja
     return {"especie": aluno.criatura, "forma": forma, "nome": especie["formas"][forma - 1], "tipo": especie["tipo"],
-            "habilidade": especie["habilidade"], "efeito": HABILIDADES[aluno.criatura], "raridade": raridade["id"],
-            "nome_raridade": raridade["nome"],
-            "vida": round((100 + 15 * (forma - 1)) * (1 + raridade["bonus_vida"])), "dano": 26 + 6 * (forma - 1)}
+            "habilidade": especie["habilidade"], "efeito": HABILIDADES[aluno.criatura],
+            "pintura": aluno.avatar if aluno.escolheu_cor else None,
+            "golpe": estilo["golpe"], "comemoracao": estilo["comemoracao"],
+            "vida": 100 + 15 * (forma - 1), "dano": 26 + 6 * (forma - 1)}
 
 
 def iniciar(sessao: Session, aluno: Usuario, modulo: Modulo) -> Batalha:

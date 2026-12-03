@@ -26,11 +26,12 @@ Já funciona:
   ficam no banco. Isso é a base das métricas das próximas etapas.
 
 - **Jogo**: XP (só na primeira vez que acerta, com bônus de primeira e desconto por erro e dica), níveis,
-  sequência de dias, conquistas, o ovo que anda pela trilha de sala em sala e a criatura que nasce do jeito de estudar.
+  sequência de dias, conquistas, o ovo que anda pela trilha de sala em sala e a criatura que nasce da sequência de dias de estudo.
 - **Ranking e perfil**: ranking geral, da semana e da turma; perfil público com apelido e cor do ovo; ovo da turma.
 - **Minha evolução** para o aluno e **painel da turma** para o professor (erros mais comuns, assuntos difíceis).
-- **Lojinha**: o aluno ganha bytes (metade do XP + 15 por conquista) e compra ninhos, cascas e escudos de
-  sequência. A loja não vende XP, dica nem resposta, então o ranking continua medindo estudo.
+- **Lojinha**: o aluno ganha bytes (metade do XP + 15 por conquista) e compra elixires que evoluem a criatura,
+  escudo e conserto de sequência e itens de visual: cenário dos duelos, efeito do golpe, comemoração de vitória,
+  título e moldura no ranking. A loja não vende XP, dica nem resposta, então o ranking continua medindo estudo.
 
 Os módulos 3 a 6 aparecem na trilha como "Conteúdo em produção" até ganharem exercícios.
 
