@@ -36,7 +36,7 @@ function comoFunciona() {
 
   const passos = [
     [codigo, 'Resolva desafios', 'Exercícios curtos de Python, do primeiro print até classes, em seis arenas.'],
-    [ovo, 'Seu ovo choca', 'Cada acerto racha a casca. A criatura que nasce depende de quantos dias seguidos você estuda.'],
+    [ovo, 'Seu ovo choca', 'Cada acerto racha a casca. A criatura que nasce depende do seu jeito de estudar.'],
     [duelo, 'Duele com a turma', 'Corridas de digitação de código ao vivo contra colegas e o treinador de cada arena.']
   ];
   return el('section', { className: 'secao-inicio' },
@@ -50,11 +50,10 @@ function comoFunciona() {
 
 function criaturas() {
   return el('section', { className: 'secao-inicio' },
-    titulo('As criaturas', 'Qual delas vai nascer do seu ovo?', 'Quem decide é a sua sequência: quantos dias seguidos você estudou quando o ovo chocar.'),
-    // a ordem de CRIATURAS é a das faixas de sequência (servicos/criatura.py): 1 dia, 2 dias... 5 ou mais
-    el('ul', { className: 'cartoes-criatura' }, Object.entries(CRIATURAS).map(([id, c], i, todas) =>
+    titulo('As criaturas', 'Qual delas vai nascer do seu ovo?', 'Cada uma nasce de um jeito diferente de estudar. Qual vai ser a sua? Só estudando para descobrir.'),
+    el('ul', { className: 'cartoes-criatura' }, Object.entries(CRIATURAS).map(([id, c]) =>
       el('li', { className: 'cartao-criatura', style: `--cor:${c.corTipo}` },
-        el('span', { className: 'cartao-criatura-dias' }, i === todas.length - 1 ? `${i + 1}+ dias seguidos` : i === 0 ? '1 dia seguido' : `${i + 1} dias seguidos`),
+        
         el('div', { className: 'cartao-criatura-desenho' }, criarCriatura(id)),
         el('strong', {}, c.nome),
         el('span', { className: 'chip-tipo' }, c.tipo)))));

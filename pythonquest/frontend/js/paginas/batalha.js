@@ -106,9 +106,8 @@ async function paginaDaBatalha(moduloId) {
       el('ul', {},
         el('li', {}, 'Corrida de digitação! Depois de 3, 2, 1 aparece uma linha de código desta sala.'),
         el('li', {}, `Digite a linha igualzinho antes de ${t.nome} terminar (a barra mostra o tempo dele): sua criatura ataca. Errou ou foi mais devagar: o treinador ataca.`),
-        el('li', {}, 'Terminou bem antes dele: golpe relâmpago (+50%). Colar não vale.'),
-        el('li', {}, `Seu tipo é ${s.criatura.tipo}; o de ${t.criatura} é ${t.tipo}. Quem tem vantagem de tipo bate 25% mais forte.`),
-        el('li', {}, `Habilidade de ${s.criatura.nome}: ${s.criatura.efeito}`),
+        el('li', {}, `Terminou bem antes dele: golpe relâmpago (+50%), com o grito de ${s.criatura.nome}: ${s.criatura.habilidade}! Colar não vale.`),
+        el('li', {}, 'Todas as criaturas batem igual: o que conta é a sua digitação.'),
         el('li', {}, s.ja_venceu ? 'Você já venceu aqui. A revanche é para treinar.' : 'Vencer conclui a sala, dá XP e abre a porta.')),
       el('div', { className: 'licao-acoes' },
         el('a', { className: 'botao secundario', href: '#trilha' }, 'Agora não'),
@@ -236,7 +235,7 @@ async function paginaDaBatalha(moduloId) {
     const ev = r.evento;
     const seg = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
     if (ev.acertou) {
-      const extras = [ev.critico && 'RELÂMPAGO!', ev.vantagem && 'Vantagem de tipo!', ev.habilidade && ev.habilidade].filter(Boolean);
+      const extras = [ev.critico && 'RELÂMPAGO!', ev.habilidade && `${ev.habilidade}!`].filter(Boolean);
       falar(`Você digitou em ${seg(ev.ms)}, antes de ${t.nome}! ${extras.join(' ')}`, ev.critico ? 'fala-critico' : '');
       await golpe(eu, ele, ev.dano_causado, { critico: ev.critico });
     } else {

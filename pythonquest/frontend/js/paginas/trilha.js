@@ -265,7 +265,7 @@ export function cartaoOvoTurma(ovo) {
 function fraseDaCriatura(criatura) {
   if (criatura.situacao === 'nasceu') return `${criatura.nome}: ${criatura.frase}`;
   if (criatura.situacao === 'formando') return `Lá dentro está se formando algo com cara de ${criatura.nome}. Veja no seu perfil.`;
-  return 'Acerte o primeiro exercício para descobrir que criatura está se formando.';
+  return `Conclua ${plural(criatura.minimo - criatura.feitos, 'exercício')} para descobrir que criatura está se formando.`;
 }
 
 function colunaDireita(dados) {

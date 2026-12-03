@@ -122,8 +122,8 @@ function secaoCriatura(c, proprio, pintura = null) {
       el('div', { className: 'cartao criatura-cartao' },
         el('div', { className: 'criatura-desenho misterio', 'aria-hidden': 'true' }, '?'),
         el('div', {}, el('p', { className: 'criatura-nome' }, 'Ainda é cedo'),
-          el('p', { className: 'texto-2' }, 'Acerte o primeiro exercício para ver que criatura está se formando. ' +
-            'Ela depende de quantos dias seguidos você estuda.'))));
+          el('p', { className: 'texto-2' }, `Depois de ${c.minimo} exercícios concluídos dá para ver que criatura está se formando ` +
+            `(você fez ${c.feitos}). Ela depende do seu jeito de estudar, comparado com o da sua turma.`))));
   }
   const nasceu = c.situacao === 'nasceu';
   return el('section', { className: 'secao-perfil' }, el('h2', {}, titulo),
@@ -136,14 +136,22 @@ function secaoCriatura(c, proprio, pintura = null) {
         el('p', { className: 'texto-2' }, c.frase),
         nasceu ? el('p', { className: 'campo-ajuda' }, c.forma >= 3 ? 'Forma final! Não dá para evoluir mais.'
           : el('span', {}, `Forma ${c.forma} de 3. `, proprio ? el('a', { href: '#loja' }, 'Evoluir na lojinha') : null)) : null,
-        nasceu ? null : el('p', { className: 'campo-ajuda' },
-          `Você está com ${c.sequencia === 1 ? '1 dia seguido' : `${c.sequencia} dias seguidos`}. A espécie acompanha a sequência ` +
-          'e fica definida quando o ovo choca, no fim da primeira sala.'),
-        nasceu ? null : el('ul', { className: 'faixas-sequencia', 'aria-label': 'Que criatura nasce com cada sequência' },
-          c.faixas.map(f => el('li', { className: f.especie === c.especie ? 'faixa-atual' : '', style: `--tipo:${CRIATURAS[f.especie]?.corTipo || '#888'}` },
-            el('span', { className: 'faixa-desenho' }, criarCriatura(f.especie)),
-            el('strong', {}, f.dias === c.faixas.length ? `${f.dias}+ dias` : f.dias === 1 ? '1 dia' : `${f.dias} dias`),
-            el('span', {}, f.nome)))))));
+        nasceu ? null : el('p', { className: 'campo-ajuda' }, 'Ainda pode mudar: a espécie só fica definida quando o ovo choca, no fim da primeira sala.'),
+        proprio ? colecao(nasceu ? c.especie : null) : null)));
+}
+
+/* Coleção, como uma enciclopédia de criaturas: só a sua aparece; as outras ficam como sombra e "???".
+   De propósito não diz que jeito de estudar dá cada uma: o aluno descobre estudando. */
+function colecao(minha) {
+  return el('div', { className: 'colecao' },
+    el('p', { className: 'colecao-titulo' }, `Coleção: ${minha ? 1 : 0} de ${Object.keys(CRIATURAS).length} descobertas`),
+    el('ul', { className: 'colecao-lista' }, Object.keys(CRIATURAS).map(id => {
+      const achou = id === minha;
+      return el('li', { className: achou ? 'colecao-achada' : '', style: `--tipo:${CRIATURAS[id].corTipo}` },
+        el('span', { className: 'colecao-desenho', 'aria-hidden': 'true' }, criarCriatura(id, { silhueta: !achou })),
+        el('span', {}, achou ? CRIATURAS[id].nome : '???'));
+    })),
+    el('p', { className: 'campo-ajuda' }, 'Cada criatura nasce de um jeito diferente de estudar. Qual é qual? Descubra!'));
 }
 
 function montar(perfil, pagina) {

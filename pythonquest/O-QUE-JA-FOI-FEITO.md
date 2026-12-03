@@ -72,16 +72,25 @@ Seis tipos de exercício:
 
 ### O ovo e a criatura
 - O ovo racha a cada exercício da primeira sala e choca quando ela é concluída.
-- A criatura que nasce depende da **sequência**: quantos dias seguidos o aluno estudou quando o ovo choca.
-  Antes de chocar, a criatura "em formação" acompanha a sequência; depois de nascer, a espécie não muda mais.
+- A criatura que nasce depende do **jeito de estudar, comparado com a turma**. São 5 notas de 0 a 100, todas
+  medidas mesmo num dia só de uso. Nasce a criatura da nota em que o aluno **mais passa da média da turma**
+  (e não a da nota mais alta): assim, mesmo com a turma toda testando no mesmo dia, as criaturas saem variadas.
+  Com poucos colegas para comparar, a média usa valores de referência. A criatura aparece "em formação" depois
+  de 3 exercícios, pode mudar até o ovo chocar (fim da primeira sala) e depois não muda mais.
+  O perfil mostra uma **coleção** das 5 criaturas: só a do aluno aparece; as outras ficam como sombra e "???".
+  De propósito, o site não diz que jeito de estudar dá cada criatura: o aluno descobre estudando.
 
-| Criatura | Dias seguidos | Tipo | Habilidade na batalha |
+| Criatura | Jeito de estudar (nota) | Tipo | Grito no golpe relâmpago |
 |---|---|---|---|
-| Assertinho | 1 | Água | Assert Certeiro: golpes críticos a partir do 2º acerto seguido |
-| Whilinho | 2 | Fogo | While True: o primeiro erro não tira vida |
-| Pytinho | 3 | Planta | import antigravity: +30% de dano nas linhas longas |
-| Lambdinha | 4 | Sombra | Função Anônima: +20% de dano |
-| Yieldo | 5 ou mais | Elétrico | Yield Diário: +5% de dano por dia seguido (até +30%) |
+| Assertinho | acerta de primeira | Água | Assert Certeiro |
+| Whilinho | acerta depois de errar 2 ou mais vezes | Fogo | While True |
+| Pytinho | quantidade de exercícios feitos | Planta | import antigravity |
+| Lambdinha | acerta sem abrir dica | Sombra | Função Anônima |
+| Yieldo | abre dica e chega lá | Elétrico | Yield Diário |
+
+- **Na batalha, todas as criaturas são iguais**: mesma vida e mesmo dano, qualquer que seja a espécie, o tipo
+  ou a forma. Habilidade, tipo e evolução são só visuais, para quem está começando em Python não lutar em
+  desvantagem contra quem já joga há mais tempo. O que decide a luta é a digitação.
 
 - Cada criatura tem 3 formas, com nomes do Python (por exemplo, Pytinho → Pythorn → Pythondra).
 - Quando o aluno escolhe uma cor do ovo no perfil, a criatura passa a ser pintada nessa cor, com um brilho em volta.
@@ -92,7 +101,7 @@ Seis tipos de exercício:
 ### Lojinha
 - O aluno ganha **bytes** (metade do XP + 15 por conquista + a primeira vitória contra cada treinador).
 - A loja tem quatro abas:
-  - **Criatura**: elixires que evoluem a criatura (forma 2 e forma final).
+  - **Criatura**: elixires que evoluem a criatura (forma 2 e forma final). Só muda o visual, não a força.
   - **Sequência**: escudo (comprado antes, guarda até 2) e **conserto de sequência** (comprado no dia seguinte,
     devolve a sequência que quebrou ontem; só vale para um dia pulado).
   - **Batalhas**: **cenário dos duelos** (deserto, neve, masmorra, oficina, caverna; o padrão é o campo),
@@ -109,8 +118,8 @@ Seis tipos de exercício:
   código tirada das soluções da própria sala.
 - O treinador também "digita" (uma barra mostra o tempo dele, mais curto nas salas avançadas). Terminou a linha
   igualzinho antes dele: a criatura do aluno ataca. Errou ou foi mais devagar: o treinador ataca. Colar não vale.
-- Bônus de dano: vantagem de tipo (+25%), golpe relâmpago ao terminar em até 60% do tempo do treinador
-  (+50%) e a habilidade da criatura. Os tipos formam um ciclo: Elétrico → Água → Fogo → Planta → Sombra → Elétrico.
+- Todas as criaturas batem igual. O único bônus é o golpe relâmpago: terminou em até 60% do tempo do treinador,
+  +50% de dano, e a criatura grita o nome da habilidade dela (só visual).
 - Vencer conclui a sala, dá XP e abre a porta para a próxima. A primeira vitória ainda dá bytes.
 - Arenas com cenário pintado. O bicho do aluno aparece de frente, virado para o inimigo e animado.
 

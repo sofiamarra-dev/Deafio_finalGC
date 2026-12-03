@@ -7,10 +7,10 @@ Errou a linha ou foi mais devagar: o treinador ataca. A batalha É o desafio fin
 zerou a vida do treinador, o desafio final fica concluído (com XP) e a porta para a próxima sala abre.
 Tudo é conferido aqui no servidor, com o relógio do servidor.
 
-Bônus de dano:
-- tipo: cada tipo leva vantagem sobre outro (VANTAGEM), +25%;
-- relâmpago: terminou em até FRACAO_RELAMPAGO do tempo do treinador, golpe crítico +50%;
-- habilidade da criatura (uma por espécie, veja HABILIDADES)."""
+Dano: todas as criaturas batem igual, qualquer que seja a espécie, o tipo ou a forma (evoluir é só visual).
+Assim quem está começando em Python não luta em desvantagem contra quem já joga há mais tempo.
+O único bônus vem da digitação: terminou em até FRACAO_RELAMPAGO do tempo do treinador, golpe relâmpago +50%,
+e aí a criatura grita o nome da habilidade dela (só visual, veja HABILIDADES)."""
 import random
 from datetime import timedelta
 
@@ -21,7 +21,7 @@ from app.modelos import Batalha, Envio, Exercicio, Modulo, ProgressoExercicio, U
 from app.modelos.tempo import agora
 from app.servicos.catalogo import visual
 from app.servicos.criatura import ESPECIES, forma_da_criatura
-from app.servicos.jogador import calcular_xp, sequencia
+from app.servicos.jogador import calcular_xp
 from app.servicos.progressao import exercicios_concluidos, registrar_conclusao_do_modulo
 
 BYTES_PRIMEIRA_VITORIA = 20
@@ -29,7 +29,6 @@ PAUSA_SEGUNDOS = 4                       # entre um turno e outro: a tela mostra
 FRACAO_RELAMPAGO = 0.6                   # terminou em até 60% do tempo do treinador: golpe crítico
 MS_MINIMO_POR_CARACTERE = 40             # mais rápido que isso ninguém digita: foi colado, não vale
 LINHA_MINIMA, LINHA_MAXIMA = 10, 48      # tamanho das linhas tiradas das soluções
-LINHA_LONGA = 25                         # a partir daqui a linha conta como "longa" (habilidade da exploradora)
 LINHAS_BASICAS = [
     'print("Olá, mundo!")', 'nome = input("Seu nome: ")', 'idade = int(input())', 'print(nome, "tem", idade, "anos")',
     'total = preco * quantidade', 'media = (nota1 + nota2) / 2', 'if idade >= 18:', 'elif nota >= 5:',
@@ -37,19 +36,10 @@ LINHAS_BASICAS = [
     'if x > 0 and x < 10:', 'pontos = pontos + 10', 'print(a + b)', 'altura = float(input())',
 ]
 
-# Cada tipo vence o próximo da lista, e o último vence o primeiro:
-# a eletricidade conduz na água, a água apaga o fogo, o fogo queima a planta,
-# a planta cresce e cobre a sombra, e a sombra engole a luz do elétrico.
-CICLO = ["Elétrico", "Água", "Fogo", "Planta", "Sombra"]
-VANTAGEM = {t: CICLO[(i + 1) % len(CICLO)] for i, t in enumerate(CICLO)}
-
-HABILIDADES = {
-    "certeira": "Assert Certeiro: a partir do 2º acerto seguido, todo golpe é crítico.",
-    "persistente": "While True: o primeiro erro da batalha não tira vida.",
-    "exploradora": "import antigravity: +30% de dano nas linhas longas.",
-    "independente": "Função Anônima: +20% de dano em todos os golpes.",
-    "constante": "Yield Diário: +5% de dano por dia seguido de estudo (até +30%).",
-}
+# As habilidades são só visuais: o nome aparece no golpe relâmpago. Nenhuma muda dano nem vida.
+HABILIDADES = {e: f"{ESPECIES[e]['habilidade']}: o grito de {ESPECIES[e]['nome']} no golpe relâmpago. "
+                  "É só estilo: todas as criaturas batem igual." for e in ESPECIES}
+VIDA_CRIATURA, DANO_CRIATURA = 100, 26  # iguais para todas as espécies e formas
 
 TREINADORES = {
     "fundamentos": {"arena": "Arena do Terminal", "nome": "Treinadora Nina", "especie": "persistente", "forma": 1,
@@ -160,7 +150,7 @@ def ficha_da_criatura(sessao: Session, aluno: Usuario) -> dict:
             "habilidade": especie["habilidade"], "efeito": HABILIDADES[aluno.criatura],
             "pintura": aluno.avatar if aluno.escolheu_cor else None,
             "golpe": estilo["golpe"], "comemoracao": estilo["comemoracao"],
-            "vida": 100 + 15 * (forma - 1), "dano": 26 + 6 * (forma - 1)}
+            "vida": VIDA_CRIATURA, "dano": DANO_CRIATURA}
 
 
 def iniciar(sessao: Session, aluno: Usuario, modulo: Modulo) -> Batalha:
@@ -214,45 +204,23 @@ def responder(sessao: Session, aluno: Usuario, batalha: Batalha, resposta: str) 
     acertou = digitou_certo and ms <= tempo_treinador  # quem digita mais rápido ataca
     evento = {"acertou": acertou, "digitou_certo": digitou_certo, "linha": linha, "ms": ms,
               "tempo_treinador_ms": tempo_treinador, "explicacao": "", "dano_causado": 0, "dano_recebido": 0,
-              "critico": False, "vantagem": False, "habilidade": None}
+              "critico": False, "habilidade": None}
     if acertou:
         batalha.acertos_seguidos += 1
-        fator, especie = 1.0, aluno.criatura
-        if VANTAGEM.get(meu["tipo"]) == treinador["tipo"]:
-            fator *= 1.25
-            evento["vantagem"] = True
-        relampago = ms <= tempo_treinador * FRACAO_RELAMPAGO
-        critico = relampago or (especie == "certeira" and batalha.acertos_seguidos >= 2)
-        if critico:
+        fator = 1.0
+        if ms <= tempo_treinador * FRACAO_RELAMPAGO:  # o único bônus: digitar muito rápido
             fator *= 1.5
             evento["critico"] = True
-        if especie == "certeira" and batalha.acertos_seguidos >= 2:
-            evento["habilidade"] = meu["habilidade"]
-        if especie == "exploradora" and len(linha) >= LINHA_LONGA:
-            fator *= 1.3
-            evento["habilidade"] = meu["habilidade"]
-        if especie == "independente":
-            fator *= 1.2
-            evento["habilidade"] = meu["habilidade"]
-        if especie == "constante":
-            dias = sequencia(sessao, aluno.id)["dias"]
-            if dias:
-                fator *= 1 + min(dias * 0.05, 0.3)
-                evento["habilidade"] = meu["habilidade"]
+            evento["habilidade"] = meu["habilidade"]  # só o grito, sem efeito
         dano = round(meu["dano"] * fator)
         batalha.vida_treinador = max(0, batalha.vida_treinador - dano)
         evento["dano_causado"] = dano
     else:
         batalha.acertos_seguidos = 0
         batalha.erros += 1
-        if aluno.criatura == "persistente" and batalha.erros == 1:
-            evento["habilidade"] = meu["habilidade"]  # o primeiro erro não tira vida
-        else:
-            dano = treinador["dano"]
-            if VANTAGEM.get(treinador["tipo"]) == meu["tipo"]:
-                dano = round(dano * 1.25)
-            batalha.vida_aluno = max(0, batalha.vida_aluno - dano)
-            evento["dano_recebido"] = dano
+        dano = treinador["dano"]
+        batalha.vida_aluno = max(0, batalha.vida_aluno - dano)
+        evento["dano_recebido"] = dano
     batalha.indice += 1
     batalha.pergunta_desde = agora() + timedelta(seconds=PAUSA_SEGUNDOS)
     evento["vitoria"] = None

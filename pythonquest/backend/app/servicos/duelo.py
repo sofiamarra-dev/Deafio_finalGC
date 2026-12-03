@@ -6,7 +6,7 @@ Como funciona:
 - Corrida de digitação: cada rodada mostra a MESMA linha de código Python para os dois, depois de uma contagem
   (3, 2, 1, Já!). Ganha a rodada quem digitar a linha igualzinho MAIS RÁPIDO: só ele ataca.
   Quanto mais rápido, mais dano (de ×1,5 logo no começo até ×0,75 no fim do tempo).
-  Errou a linha: não ataca (aí basta o outro digitar certo para vencer a rodada). Vantagem de tipo vale +25%.
+  Errou a linha: não ataca (aí basta o outro digitar certo para vencer a rodada). Todas as criaturas batem igual (sem bônus de tipo, espécie ou forma).
   As linhas saem das soluções dos exercícios que os dois já fizeram (e de uma lista básica, se faltar).
 - A rodada fecha quando os dois respondem ou quando o tempo (SEGUNDOS_RODADA) acaba.
 - Acaba quando a vida de alguém zera, ou depois de MAXIMO_RODADAS (vence quem tiver mais vida).
@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 
 from app.modelos import Duelo, Matricula, RespostaDuelo, Usuario
 from app.modelos.tempo import agora
-from app.servicos.batalha import (LINHAS_BASICAS, MS_MINIMO_POR_CARACTERE, VANTAGEM, completar_com_basicas,  # noqa: F401
+from app.servicos.batalha import (LINHAS_BASICAS, MS_MINIMO_POR_CARACTERE, completar_com_basicas,  # noqa: F401
                                   digitou_igual, ficha_da_criatura, linhas_das_solucoes)
 from app.servicos.catalogo import visual
 from app.servicos.progressao import exercicios_concluidos
@@ -180,8 +180,7 @@ def _fechar_rodada(sessao: Session, duelo: Duelo) -> bool:
             velocidade = fator_velocidade(r.ms)
         if r and r.correta and eu.id == mais_rapido:
             critico = velocidade >= FATOR_RELAMPAGO  # digitou muito rápido: golpe relâmpago
-            fator = velocidade * (1.25 if VANTAGEM.get(fichas[eu.id]["tipo"]) == fichas[rival.id]["tipo"] else 1.0)
-            dano = round(fichas[eu.id]["dano"] * fator)
+            dano = round(fichas[eu.id]["dano"] * velocidade)  # sem bônus de tipo, espécie ou forma: todos batem igual
             danos[rival.id] += dano
         jogadores[str(eu.id)] = {"respondeu": r is not None, "correta": bool(r and r.correta), "venceu": eu.id == mais_rapido,
                                  "ms": r.ms if r else None, "dano": dano, "critico": critico, "velocidade": velocidade}

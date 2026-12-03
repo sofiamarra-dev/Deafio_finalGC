@@ -87,12 +87,7 @@
 .criatura-info{flex:1;min-width:0}
 .criatura-nome{margin:0 0 4px;font:20px var(--fonte-titulo);color:var(--verde-claro)}
 .criatura-info .texto-2{margin:0 0 6px}
-.faixas-sequencia{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-.faixas-sequencia li{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px 8px;border:2px solid var(--borda);
   border-radius:10px;font-size:12px;color:var(--texto-2);text-align:center}
-.faixas-sequencia strong{font-size:13px;color:var(--texto)}
-.faixa-desenho svg{width:52px;height:auto;display:block}
-.faixas-sequencia .faixa-atual{border-color:var(--tipo);background:color-mix(in srgb,var(--tipo) 14%,transparent);color:var(--texto)}
 @media (max-width:760px){.criatura-cartao{flex-direction:column;text-align:center}}
 
 /* Gráficos e evolução */
@@ -280,3 +275,18 @@ p.titulo-jogador{margin:0 0 6px;font-size:13px}
 .abas-loja .aba{flex:1;justify-content:center;padding:10px 8px}
 .loja-previa-comemora svg{height:76px}
 .loja-previa-comemora .balao-comemora{top:6px;font-size:12px;padding:4px 10px}
+/* Prévia da comemoração: a criatura recém-nascida ocupa só o meio do desenho; zoom a partir dos pés */
+.loja-previa-comemora svg.criatura-forma-1{transform:scale(1.35);transform-origin:50% 96%}
+.loja-previa-comemora svg.criatura-forma-2{transform:scale(1.1);transform-origin:50% 96%}
+
+/* Coleção de criaturas: as que o aluno não tem aparecem como sombra */
+.colecao{margin-top:12px}
+.colecao-titulo{margin:0 0 8px;font-size:13px;font-weight:700;color:var(--texto)}
+.colecao-lista{list-style:none;margin:0 0 6px;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.colecao-lista li{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px 8px;border:2px solid var(--borda);
+  border-radius:12px;font-size:12px;color:var(--texto-2);text-align:center}
+.colecao-desenho{width:60px;height:60px;display:grid;place-items:end center;overflow:hidden}
+.colecao-desenho svg{width:60px;height:auto;display:block}
+.colecao-desenho svg.criatura-forma-1{transform:scale(1.35);transform-origin:50% 96%}
+.colecao-achada{border-color:var(--tipo)!important;background:color-mix(in srgb,var(--tipo) 14%,transparent);color:var(--texto)!important;font-weight:700}
+@media (max-width:520px){.colecao-lista{grid-template-columns:repeat(3,minmax(0,1fr))}}
