@@ -41,6 +41,7 @@ O `.env`, o `.venv` e o banco (`pythonquest.db`) não vão para o Git: cada comp
 ## Em andamento: reformular o painel do professor
 
 Status em 02/12/2026: **só ideias, nada implementado ainda.** A pessoa quer debater o desenho antes de codar.
+Status em 03/12/2026: O desenho completo do painel do professor e das atividades extras está em pythonquest/PAINEL-PROFESSOR.md. Leia antes de codar e siga as fases da seção 15.
 
 ### O que já existe hoje (ponto de partida)
 
