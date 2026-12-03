@@ -109,3 +109,20 @@
 @media (max-width:420px){.contas-teste-botoes{grid-template-columns:1fr}}
 .link-enviado{display:flex;flex-direction:column;gap:10px}
 .link-enviado p{margin:0}
+
+/* Painel do professor com abas na lateral e seletor de turma no topo */
+.prof-painel{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;align-items:start}
+.prof-abas{position:sticky;top:16px;display:flex;flex-direction:column;gap:6px}
+.prof-abas .menu-item svg{width:24px;height:24px}
+.prof-area{display:flex;flex-direction:column;gap:20px;min-width:0}
+.prof-topo-acoes{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.prof-seletor{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--texto-2)}
+.prof-seletor select,.prof-area select{font:inherit;font-size:15px;color:var(--texto);background:var(--superficie-2);border:2px solid var(--borda);border-radius:12px;padding:8px 12px;min-height:44px;max-width:260px}
+.prof-seletor select:focus{border-color:var(--verde);outline:none}
+.prof-convite{max-width:420px}
+.prof-area > .vazio{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+@media (max-width:860px){
+  .prof-painel{grid-template-columns:1fr;gap:16px}
+  .prof-abas{position:static;flex-direction:row;overflow-x:auto;gap:4px;padding-bottom:4px}
+  .prof-abas .menu-item{flex:none;padding:8px 10px;font-size:13px}
+}
