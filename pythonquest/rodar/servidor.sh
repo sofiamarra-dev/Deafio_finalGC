@@ -8,7 +8,7 @@ set -e
 
 SO_PREPARAR=0
 [ "$1" = "--so-preparar" ] && SO_PREPARAR=1
-PORTA=8000
+PORTA=8100  # não é a 8000 de propósito: assim o Funnel nunca entrega o servidor de desenvolvimento do Windows
 
 VERDE=$'\033[32m'; AMARELO=$'\033[33m'; VERMELHO=$'\033[31m'; CIANO=$'\033[36m'; FIM=$'\033[0m'
 passo() { echo; echo "${VERDE}==> $1${FIM}"; }
