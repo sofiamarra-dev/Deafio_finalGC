@@ -2,6 +2,7 @@
 import { el, irPara } from '../util.js';
 import { api } from '../api.js';
 import { sessao } from '../estado.js';
+import { avisarNaTelaDeEntrar } from './conta.js';
 import { layoutApp } from '../componentes/layout.js';
 import { criarOvo, criarCriatura, CRIATURAS, CORES_OVO, ESTAGIOS } from '../componentes/ovo.js';
 import { icone } from '../componentes/icones.js';
@@ -165,6 +166,7 @@ function secaoApagarConta() {
     try {
       await api.apagarConta(senha.value);
       sessao.definir(null);
+      avisarNaTelaDeEntrar('Sua conta foi apagada, junto com todos os seus dados. Obrigado por ter jogado o PythonQuest!');
       irPara('entrar');
     } catch (erro) {
       aviso.textContent = erro.message; aviso.hidden = false; confirmar.disabled = false;
