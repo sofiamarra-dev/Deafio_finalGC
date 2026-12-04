@@ -6,6 +6,7 @@ alembic==1.20.1
 pydantic-settings==2.16.3
 PyYAML==6.0.4
 pypdf==6.1.1          # lê o texto dos PDFs que o professor importa
+opentelemetry-api==1.45.3  # vem junto com o FastAPI; a 1.46 quebra o FastAPI 0.165 (TypeError em get_logger)
 
 # Testes
 pytest==9.2.0
