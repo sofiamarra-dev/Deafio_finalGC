@@ -45,6 +45,10 @@ def _instalar_guarda():
     with open(sys.argv[1], encoding="utf-8") as arquivo:
         linhas = arquivo.read().splitlines(True)
     linecache.cache["programa.py"] = (sum(len(l) for l in linhas), None, linhas, "programa.py")
+    # Até o Python 3.12 o erro é escrito por código em C, que tenta ABRIR o arquivo para mostrar a linha (e a guarda
+    # recusa). O módulo traceback usa o texto guardado acima: assim o aluno vê a linha em qualquer versão.
+    import traceback
+    sys.excepthook = traceback.print_exception
 
     def guarda(evento, argumentos, _erro=PermissionError,
                _arquivos=("open", "os.listdir", "os.scandir", "glob.glob", "shutil.", "os.remove", "os.rename",
