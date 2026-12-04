@@ -101,10 +101,21 @@ function formulario({ titulo, subtitulo, campos, botao, rodape, enviar, antes = 
     el('h1', {}, titulo), el('p', { className: 'conta-sub' }, subtitulo), antes, form, el('p', { className: 'conta-rodape' }, rodape)));
 }
 
+/* Recado de uma tela para a de entrar (ex.: "sua conta foi apagada"). Aparece uma vez só. */
+const CHAVE_RECADO = 'pq_recado_entrar';
+export function avisarNaTelaDeEntrar(texto) {
+  try { sessionStorage.setItem(CHAVE_RECADO, texto); } catch { /* sem armazenamento: só não mostra o recado */ }
+}
+function recadoParaEntrar() {
+  let texto = null;
+  try { texto = sessionStorage.getItem(CHAVE_RECADO); sessionStorage.removeItem(CHAVE_RECADO); } catch { /* idem */ }
+  return texto ? el('p', { className: 'aviso sucesso', role: 'status' }, texto) : null;
+}
+
 export function paginaEntrar() {
   return formulario({
     titulo: 'Entrar', subtitulo: 'Continue sua jornada de onde parou.', botao: 'Entrar',
-    antes: caixaContasTeste(),
+    antes: [recadoParaEntrar(), caixaContasTeste()],
     campos: [
       campo('E-mail', { name: 'email', type: 'email', autocomplete: 'email', required: true, value: lerUltimoEmail() }),
       campoSenha('Senha', { name: 'senha', autocomplete: 'current-password', required: true }),
