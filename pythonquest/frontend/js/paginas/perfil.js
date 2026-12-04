@@ -154,6 +154,35 @@ function colecao(minha) {
     el('p', { className: 'campo-ajuda' }, 'Cada criatura nasce de um jeito diferente de estudar. Qual é qual? Descubra!'));
 }
 
+/* Apagar a conta (LGPD). Fica escondido atrás de um botão e pede a senha: não tem volta. */
+function secaoApagarConta() {
+  const senha = el('input', { type: 'password', id: 'senha-apagar', autocomplete: 'current-password', maxLength: 128 });
+  const aviso = el('p', { className: 'aviso erro', hidden: true, role: 'alert' });
+  const confirmar = el('button', { className: 'botao perigo', type: 'submit' }, 'Apagar minha conta para sempre');
+  const form = el('form', { hidden: true, onsubmit: async evento => {
+    evento.preventDefault();
+    aviso.hidden = true; confirmar.disabled = true;
+    try {
+      await api.apagarConta(senha.value);
+      sessao.definir(null);
+      irPara('entrar');
+    } catch (erro) {
+      aviso.textContent = erro.message; aviso.hidden = false; confirmar.disabled = false;
+    }
+  } },
+    el('p', {}, 'Isso apaga tudo: seu progresso na trilha, seus exercícios, sua criatura, suas compras, ',
+      'seus duelos e suas atividades da turma. Não dá para desfazer.'),
+    el('label', { htmlFor: 'senha-apagar' }, 'Digite sua senha para confirmar'),
+    senha, aviso, confirmar);
+  const abrir = el('button', { className: 'botao secundario', type: 'button', onclick: () => {
+    form.hidden = false; abrir.hidden = true; senha.focus();
+  } }, 'Quero apagar minha conta');
+  return el('section', { className: 'secao-perfil' },
+    el('div', { className: 'cartao area-perigo' }, el('h2', {}, 'Apagar minha conta'),
+      el('p', { className: 'campo-ajuda' }, 'Você pode apagar sua conta e todos os seus dados quando quiser.'),
+      abrir, form));
+}
+
 function montar(perfil, pagina) {
   const estagio = Math.min(perfil.ovo, ESTAGIOS.length - 1);
   const { titulo, moldura } = perfil.visual || {};   // comprados na loja
@@ -178,6 +207,7 @@ function montar(perfil, pagina) {
   }
   if (perfil.proprio && perfil.cores) {
     partes.push(formularioEdicao(perfil, novo => pagina.replaceChildren(...montar(novo, pagina))));
+    if (sessao.usuario?.papel === 'aluno') partes.push(secaoApagarConta());
   } else {
     partes.push(el('a', { className: 'botao secundario', href: '#ranking' }, 'Voltar para o ranking'));
   }

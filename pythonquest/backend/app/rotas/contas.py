@@ -4,7 +4,7 @@ import logging
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -15,12 +15,13 @@ from app.esquemas.contas import Cadastro, EsqueciSenha, Login, NovaSenha, Usuari
 from app.modelos import Turma, Usuario
 from app.servicos import recuperacao, senhas
 from app.servicos.turmas import RegraDeTurma, matricular, turma_do_aluno
-from app.servicos.autenticacao import (LimiteDeTentativas, abrir_sessao, cadastros_por_ip, exigir_aluno, falhas_login,
-                                      falhas_por_ip, fechar_sessao, ip_do_visitante, usuario_atual)
+from app.servicos.autenticacao import (COOKIE, LimiteDeTentativas, abrir_sessao, cadastros_por_ip, exigir_aluno, falhas_login,
+                                      falhas_por_ip, fechar_sessao, ip_do_visitante, trava_do_aluno,
+                                      usuario_atual)
 
 log = logging.getLogger("uvicorn.error")
 rotas = APIRouter(prefix="/api/contas", tags=["contas"])
-# no máximo 3 links por e-mail e 10 por computador a cada 15 minutos (evita encher a caixa de alguém)
+# no máximo 3 links por e-mail e 30 por IP a cada 15 minutos (evita encher a caixa de alguém)
 pedidos_por_email = LimiteDeTentativas(maximo=3, janela_s=15 * 60)
 pedidos_por_ip = LimiteDeTentativas(maximo=30, janela_s=15 * 60)  # por IP (a sala de aula toda divide um)
 
@@ -124,6 +125,29 @@ def sair(request: Request, resposta: Response, sessao: Session = Depends(obter_s
 @rotas.get("/eu")
 def eu(usuario: Usuario = Depends(usuario_atual), sessao: Session = Depends(obter_sessao)) -> UsuarioPublico:
     return publico(sessao, usuario)
+
+
+class ApagarConta(BaseModel):
+    senha: str = Field(max_length=128)
+
+
+@rotas.post("/apagar", status_code=status.HTTP_204_NO_CONTENT)
+def apagar_conta(dados: ApagarConta, request: Request, resposta: Response, aluno: Usuario = Depends(exigir_aluno),
+                 sessao: Session = Depends(obter_sessao)) -> None:
+    """O aluno apaga a própria conta (direito garantido pela LGPD). Confirma com a senha. Apaga TUDO dele de uma vez,
+    pelo "apagar em cascata" do banco: envios, progresso, criatura, compras, duelos, respostas das atividades,
+    conquistas e sessões. Não tem volta. Professor não apaga por aqui: as turmas dele têm alunos."""
+    chave = f"{ip_do_visitante(request)}|{aluno.email}"
+    if falhas_login.bloqueado(chave):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Muitas tentativas. Espere alguns minutos e tente de novo.")
+    if not senhas.conferir(dados.senha, aluno.senha_hash):
+        falhas_login.registrar(chave)
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Senha errada. A conta não foi apagada.")
+    with trava_do_aluno(aluno.id):
+        sessao.execute(delete(Usuario).where(Usuario.id == aluno.id))
+        sessao.commit()
+    log.info("Conta de aluno %s apagada a pedido do próprio aluno.", aluno.id)
+    resposta.delete_cookie(COOKIE, path="/")
 
 
 class EntrarNaTurma(BaseModel):

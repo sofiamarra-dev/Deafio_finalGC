@@ -10,6 +10,7 @@ from app.modelos import Matricula, Turma, Usuario
 from app.servicos.autenticacao import exigir_professor
 from app.servicos.criatura import ovo_da_turma
 from app.servicos.painel import aluno_no_painel, painel_da_turma
+from app.servicos.retencao import dados_apagados
 from app.servicos.turmas import criar_turma, encerrar_turma, tirar_da_turma, turma_do_professor
 
 rotas = APIRouter(prefix="/api/professor", tags=["professor"])
@@ -24,7 +25,7 @@ def _turma_ou_404(sessao: Session, professor: Usuario, turma_id: int) -> Turma:
 
 def _dados_turma(turma: Turma) -> dict:
     return {"id": turma.id, "nome": turma.nome, "codigo_convite": turma.codigo_convite,
-            "encerrada": turma.encerrada_em is not None,
+            "encerrada": turma.encerrada_em is not None, "dados_apagados": dados_apagados(turma),
             "encerrada_em": turma.encerrada_em.isoformat() + "Z" if turma.encerrada_em else None}
 
 
