@@ -5,7 +5,6 @@ import { sessao } from '../estado.js';
 import { layoutApp } from '../componentes/layout.js';
 import { criarOvo, criarCriatura, CRIATURAS, CORES_OVO, ESTAGIOS } from '../componentes/ovo.js';
 import { icone } from '../componentes/icones.js';
-import { cartaoJogador } from './trilha.js';
 import { cartaoConquista } from '../componentes/conquista-professor.js';
 
 /* Conquistas que o professor deu: parte própria, fora do "x de 7" (não dão bytes nem títulos).
@@ -193,7 +192,7 @@ export async function paginaPerfil(id) {
   }
   const pagina = el('div', { className: 'pagina-perfil' });
   pagina.append(...montar(perfil, pagina));
-  return layoutApp(pagina, { ativo: perfil.proprio ? 'perfil' : 'ranking', lateral: [cartaoJogador(perfil.jogador)] });
+  return layoutApp(pagina, { ativo: perfil.proprio ? 'perfil' : 'ranking', jogador: perfil.proprio ? perfil.jogador : null });
 }
 
 function diasTexto(n) {

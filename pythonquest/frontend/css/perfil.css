@@ -251,7 +251,7 @@ details summary{cursor:pointer;font-weight:700}
 .cartao-nome strong{font-size:16px}
 .cartao-nome .texto-2{font-size:12px}
 .loja-previa-comemora{position:relative;align-content:end;padding-bottom:4px}
-.loja-previa-comemora svg{height:58px}
+.loja-previa-comemora svg{width:58px;height:58px}
 .loja-previa-comemora .balao-comemora{position:absolute;top:8px;left:50%;translate:-50% 0}
 
 /* Título comprado na loja: embaixo do nome no ranking, no pódio e no perfil */
@@ -273,7 +273,8 @@ p.titulo-jogador{margin:0 0 6px;font-size:13px}
 @media (prefers-reduced-motion:reduce){.moldura-neon{animation:none}}
 .abas-loja{flex-wrap:nowrap}
 .abas-loja .aba{flex:1;justify-content:center;padding:10px 8px}
-.loja-previa-comemora svg{height:76px}
+/* largura e altura fixas: com width:auto o Safari calculava largura zero e a criatura sumia */
+.loja-previa-comemora svg{width:76px;height:76px;align-self:end;justify-self:center}
 .loja-previa-comemora .balao-comemora{top:6px;font-size:12px;padding:4px 10px}
 /* Prévia da comemoração: a criatura recém-nascida ocupa só o meio do desenho; zoom a partir dos pés */
 .loja-previa-comemora svg.criatura-forma-1{transform:scale(1.35);transform-origin:50% 96%}

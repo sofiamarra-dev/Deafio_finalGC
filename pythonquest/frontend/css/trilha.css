@@ -1,5 +1,5 @@
 /* A trilha: faixas de módulo, divisores de nível e nós em zigue-zague. */
-.trilha{position:relative;display:flex;flex-direction:column;gap:0}
+.trilha{position:relative;display:flex;flex-direction:column;gap:0;container-type:inline-size;--amp:clamp(34px,7.5cqi,96px)}
 
 /* Cada módulo é uma sala: piso de ladrilhos em pixel, parede no topo e cor própria. */
 .sala{--h:calc(var(--sala) * 55 + 125);
@@ -63,7 +63,7 @@
 .divisor-nivel::before,.divisor-nivel::after{content:"";flex:1;height:2px;background:var(--borda)}
 
 .caminho{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:18px}
-.passo{position:relative;z-index:1;transform:translateX(calc(var(--desloc) * 44px));display:flex;flex-direction:column;align-items:center}
+.passo{position:relative;z-index:1;transform:translateX(calc(var(--desloc) * var(--amp)));display:flex;flex-direction:column;align-items:center}
 
 .no{--cor:var(--verde);--lado:var(--verde-escuro);
   width:72px;height:66px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;
@@ -93,9 +93,7 @@
 .balao-texto{margin:4px 0 0;font-size:14px;opacity:.92}
 
 /* Coluna da direita */
-.cartao-ovo{text-align:center}
 .ovo-palco{display:grid;place-items:center;padding:8px 0}
-.ovo-palco svg{width:120px;height:auto}
 .ovo-nome{font-family:var(--fonte-titulo);font-weight:500;font-size:20px;margin:8px 0 4px;color:var(--verde-claro)}
 .ovo-frase{margin:0;color:var(--texto-2);font-size:14px}
 .ovo-contagem{margin:12px 0 0;font-size:13px;color:var(--texto-2)}
@@ -110,13 +108,9 @@
 
 @media (max-width:760px){
   .sala{padding:10px 8px 28px}
-  .passo{transform:translateX(calc(var(--desloc) * 28px))}
   .faixa-modulo{flex-direction:column;align-items:flex-start}
   .balao-no{width:min(260px,calc(100vw - 48px))}
-  .coluna-direita{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .cartao-ovo .ovo-frase{display:none}
 }
-@media (max-width:420px){.coluna-direita{grid-template-columns:1fr}}
 
 /* Cartão do jogador: nível, XP e sequência */
 .cartao-jogador{display:flex;flex-direction:column;gap:14px}
@@ -191,3 +185,73 @@
 .particula-faisca{background:#fde047;width:3px;height:3px}
 .particula-brilho{background:#e3d1ff;box-shadow:0 0 8px 2px rgba(185,140,242,.7)}
 .sala-bloqueada .sala-pintura,.sala-em_producao .sala-pintura{filter:grayscale(.6) brightness(.7)}
+
+/* ================= Mundo de aprendizado (redesign): o mapa é o protagonista ================= */
+.trilha{gap:0;padding-bottom:12px}
+.sala{border-radius:14px;padding:0 18px 56px;border:3px solid #0b0d0f;box-shadow:0 8px 0 #0b0d0f,0 18px 40px rgba(0,0,0,.35)}
+.sala .caminho{gap:26px}
+
+/* Placa da sala: um letreiro sobre o cenário, e não uma faixa de aplicativo */
+.sala .faixa-modulo{position:relative;margin:18px 0 6px;max-width:620px;padding:16px 20px 16px 22px;border-radius:10px;
+  background:rgba(11,13,15,.78);backdrop-filter:blur(3px);color:#fff;border:2px solid rgba(255,255,255,.12);
+  border-left:6px solid var(--verde);box-shadow:0 5px 0 rgba(0,0,0,.4)}
+.sala .faixa-modulo h2{font:500 28px var(--fonte-titulo);margin:4px 0 2px;letter-spacing:.3px;text-shadow:0 3px 0 rgba(0,0,0,.5)}
+.sala .faixa-rotulo{color:var(--verde-claro);opacity:1;font-size:12px}
+.sala .faixa-materia{color:#d8dde2;opacity:1}
+.sala .faixa-descricao{color:#b9c0c7;opacity:1}
+.sala .faixa-concluida{border-left-color:var(--dourado)}
+.sala .faixa-concluida .faixa-rotulo{color:var(--dourado)}
+.sala .faixa-bloqueada{border-left-color:#59616a}
+.sala .faixa-bloqueada .faixa-rotulo{color:#a9b0b7}
+.sala .botao-guia{color:#fff;background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);box-shadow:0 3px 0 rgba(0,0,0,.4)}
+.sala .botao-guia:hover{background:rgba(255,255,255,.16)}
+
+/* Placa do nível (Fácil, Intermediário, Avançado): uma plaquinha de madeira no caminho */
+.sala-cenario .divisor-nivel{margin:34px 0 14px}
+.sala-cenario .divisor-nivel span{font:500 15px var(--fonte-titulo);letter-spacing:.4px;padding:4px 14px;border-radius:6px;
+  background:#5c3a1a;border:2px solid #2b1a0b;box-shadow:inset 0 -3px 0 #3f270f,0 3px 0 rgba(0,0,0,.45);color:#ffe9c2}
+
+/* Nós: pontos de exploração maiores, com sombra no chão e destaque na fase atual */
+.no{width:80px;height:72px}
+.no-final.no-liberado,.no-batalha{width:94px;height:84px}
+.passo::after{content:"";position:absolute;left:50%;top:62px;width:70px;height:16px;transform:translateX(-50%);
+  background:radial-gradient(closest-side,rgba(0,0,0,.4),transparent);z-index:-1;pointer-events:none}
+.no:hover{transform:translateY(-3px);filter:brightness(1.1)}
+.no:active{transform:translateY(6px)}
+.no-atual::after{inset:-12px;border:4px solid #fff;opacity:.7;animation:anel-atual 1.6s ease-out infinite}
+@keyframes anel-atual{0%{transform:scale(.9);opacity:.8}100%{transform:scale(1.25);opacity:0}}
+.no-bloqueado{opacity:.85}
+.no-bloqueado svg{opacity:.8}
+
+/* Balão do nó: painel do jogo, com o botão em destaque */
+.balao-no{width:280px;border-radius:12px;border:2px solid rgba(0,0,0,.25)}
+.balao-titulo{font:500 19px var(--fonte-titulo)}
+
+/* Painel da missão (ao lado do mapa) */
+.painel-hud{position:relative;padding:16px 18px;background:rgba(20,23,27,.92);border:2px solid #2a3036;border-radius:10px;
+  box-shadow:0 5px 0 #0b0d0f}
+.painel-hud h2{font:500 18px var(--fonte-titulo);margin:0 0 6px}
+.missao-rotulo{display:flex;align-items:center;gap:6px;margin:0 0 6px;font:700 12px var(--fonte-texto);letter-spacing:.9px;
+  text-transform:uppercase;color:var(--verde-claro)}
+.missao-titulo{margin:0 0 4px;font:500 21px/1.2 var(--fonte-titulo);color:var(--texto)}
+.missao-sub{margin:0 0 14px;font-size:13px;color:var(--texto-2)}
+.missao{border-color:rgba(0,179,18,.55);background:linear-gradient(180deg,rgba(0,179,18,.14),rgba(20,23,27,.92) 70%)}
+.missao-batalha{border-color:rgba(226,85,58,.6);background:linear-gradient(180deg,rgba(226,85,58,.16),rgba(20,23,27,.92) 70%)}
+.missao-batalha .missao-rotulo{color:#ff9b80}
+.missao .botao{margin-top:4px}
+.painel-hud .barra{margin-top:4px}
+.cartao-ovo{display:grid;grid-template-columns:104px 1fr;gap:14px;align-items:center;text-align:left}
+.cartao-ovo .ovo-palco{padding:0;height:104px;border-radius:8px;background:radial-gradient(circle at 50% 70%,rgba(61,220,79,.14),transparent 70%)}
+.cartao-ovo .ovo-palco svg{width:96px;height:auto}
+.cartao-ovo .ovo-palco svg.criatura-forma-1{transform:scale(1.35);transform-origin:50% 96%}
+.cartao-ovo .ovo-nome{margin:0 0 2px;font-size:19px}
+.cartao-ovo .ovo-frase{font-size:13px}
+.cartao-ovo .ovo-criatura{margin-top:6px;font-size:12px}
+
+@media (max-width:760px){
+  .sala{padding:0 8px 40px}
+  .sala .faixa-modulo{margin:10px 0 4px;padding:12px 14px}
+  .sala .faixa-modulo h2{font-size:22px}
+  .no{width:70px;height:64px}
+  .no-final.no-liberado,.no-batalha{width:80px;height:72px}
+}

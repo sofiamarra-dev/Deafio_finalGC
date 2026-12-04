@@ -4,7 +4,7 @@
 import { el, irPara } from '../util.js';
 import { api } from '../api.js';
 import { sessao } from '../estado.js';
-import { layoutApp } from '../componentes/layout.js';
+import { layoutApp, atualizarHud } from '../componentes/layout.js';
 import { criarOvo, criarCriatura, CORES_OVO } from '../componentes/ovo.js';
 import { icone } from '../componentes/icones.js';
 import { tocar } from '../componentes/som.js';
@@ -12,7 +12,6 @@ import { abrirModal } from '../componentes/modal.js';
 import { soltarConfete } from '../componentes/confete.js';
 import { criarElixir } from '../componentes/elixir.js';
 import { vestirBatalha } from '../componentes/cenario.js';
-import { cartaoJogador } from './trilha.js';
 
 /* [aba, nome da aba, ícone, [[categoria (ou lista de categorias), título da seção, explicação], ...]] */
 const ABAS = [
@@ -193,7 +192,6 @@ export async function paginaLoja() {
   catch (erro) { if (erro.status === 401) { irPara('entrar'); return el('div'); } throw erro; }
 
   const area = el('div', { className: 'area-loja' });
-  const lateral = el('div', {}, cartaoJogador({ ...trilha.jogador, bytes: dados.saldo }));
   const desenhar = (mensagem = null, erro = false) => {
     dados.ovo = trilha.ovo.estagio;
     const aviso = mensagem ? el('p', { className: `aviso${erro ? ' erro' : ''}`, role: 'status' }, mensagem) : null;
@@ -206,7 +204,7 @@ export async function paginaLoja() {
       if (depois) depois(dados);
       if (trilha.criatura) trilha.criatura.forma = dados.forma;
       Object.assign(trilha.jogador.sequencia, { escudos: dados.escudos, dias: dados.sequencia });
-      lateral.replaceChildren(cartaoJogador({ ...trilha.jogador, bytes: dados.saldo }));
+      atualizarHud({ ...trilha.jogador, bytes: dados.saldo });
       desenhar(sucesso);
       tocar('moeda');
     } catch (e) {
@@ -218,5 +216,5 @@ export async function paginaLoja() {
   return layoutApp(el('div', { className: 'pagina-loja' },
     el('h1', { className: 'titulo-pagina' }, 'Lojinha'),
     el('p', { className: 'texto-2' }, 'Gaste seus bytes com a sua criatura, a sua sequência e o seu visual. A loja não vende XP, dica nem resposta.'),
-    area), { ativo: 'loja', lateral: [lateral] });
+    area), { ativo: 'loja', jogador: { ...trilha.jogador, bytes: dados.saldo } });
 }

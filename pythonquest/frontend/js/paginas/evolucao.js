@@ -4,7 +4,6 @@ import { el, irPara, plural } from '../util.js';
 import { api } from '../api.js';
 import { layoutApp } from '../componentes/layout.js';
 import { graficoAtividade, barrasPorcentagem } from '../componentes/graficos.js';
-import { cartaoJogador } from './trilha.js';
 
 const DICA_ERRO = {
   TypeError: 'Confira se você converteu o input() com int() ou float() antes de fazer conta.',
@@ -34,7 +33,7 @@ export async function paginaEvolucao() {
       el('p', {}, 'Ainda não há envios para mostrar.'),
       el('p', { className: 'texto-2' }, 'Resolva alguns exercícios na trilha e volte aqui para ver seus acertos, erros e onde melhorar.'),
       el('a', { className: 'botao', href: '#trilha' }, 'Ir para a trilha')));
-    return layoutApp(el('div', { className: 'pagina-evolucao' }, partes), { ativo: 'evolucao', lateral: [cartaoJogador(trilha.jogador)] });
+    return layoutApp(el('div', { className: 'pagina-evolucao' }, partes), { ativo: 'evolucao', jogador: trilha.jogador });
   }
   partes.push(el('div', { className: 'numeros-perfil' },
     numero(ev.total_envios, 'envios'), numero(ev.acertos, 'certos'), numero(ev.erros, 'com erro'), numero(ev.dicas, 'dicas abertas')));
@@ -76,5 +75,5 @@ export async function paginaEvolucao() {
       barrasPorcentagem([...comDados].sort((a, b) => a.nome.localeCompare(b.nome)), { rotulo: a => a.nome, valor: a => a.taxa,
         detalhe: a => `${plural(a.acertos, 'certo')} em ${plural(a.envios, 'envio')}` }))));
 
-  return layoutApp(el('div', { className: 'pagina-evolucao' }, partes), { ativo: 'evolucao', lateral: [cartaoJogador(trilha.jogador)] });
+  return layoutApp(el('div', { className: 'pagina-evolucao' }, partes), { ativo: 'evolucao', jogador: trilha.jogador });
 }

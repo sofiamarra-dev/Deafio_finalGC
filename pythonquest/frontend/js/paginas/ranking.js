@@ -3,7 +3,7 @@ import { el, irPara } from '../util.js';
 import { api } from '../api.js';
 import { layoutApp } from '../componentes/layout.js';
 import { criarOvo } from '../componentes/ovo.js';
-import { cartaoJogador, cartaoOvoTurma } from './trilha.js';
+import { cartaoOvoTurma } from './trilha.js';
 
 const ESCOPOS = [['geral', 'Geral'], ['semana', 'Esta semana'], ['turma', 'Minha turma']];
 let escopoAtual = 'geral';
@@ -72,5 +72,5 @@ export async function paginaRanking() {
   return layoutApp(el('div', { className: 'pagina-ranking' },
     el('h1', { className: 'titulo-pagina' }, 'Ranking'),
     el('p', { className: 'texto-2' }, 'O XP vem só da primeira vez que você acerta cada exercício. Refazer não conta.'),
-    abas, area), { ativo: 'ranking', lateral: [cartaoJogador(trilha.jogador)] });
+    abas, area), { ativo: 'ranking', jogador: trilha.jogador });
 }

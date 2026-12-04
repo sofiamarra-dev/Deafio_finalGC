@@ -35,41 +35,90 @@ code,pre{font-family:var(--fonte-codigo)}
 .status[data-estado="ok"]::before{background:var(--verde)}
 .status[data-estado="erro"]::before{background:var(--erro)}
 
-/* Casca do app (aluno logado): menu lateral, centro e coluna da direita */
-.app{display:grid;grid-template-columns:var(--largura-lateral) 1fr;min-height:100vh}
-.menu-lateral{position:sticky;top:0;height:100vh;border-right:2px solid var(--borda);padding:20px 14px;display:flex;flex-direction:column;gap:6px}
-.menu-lateral .marca{padding:4px 8px 20px}
-.menu-lateral .marca-nome{font-size:21px}
+/* Casca do app (aluno logado): barra de HUD no topo, como num jogo, e o conteúdo usando a largura da tela.
+   No celular a navegação desce para uma barra embaixo. */
+.app{min-height:100vh;display:flex;flex-direction:column}
+.hud-topo{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:16px;height:68px;padding:0 20px;
+  background:rgba(14,16,19,.94);backdrop-filter:blur(6px);border-bottom:2px solid #0b0d0f;
+  box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 4px 0 rgba(0,0,0,.25)}
+.hud-topo .marca img{width:36px;height:36px}
+.hud-topo .marca-nome{font-size:21px}
 .topo-celular{display:none}
-.menu-item{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;border:2px solid transparent;
-  color:var(--texto-2);text-decoration:none;font-weight:700;letter-spacing:.6px;text-transform:uppercase;font-size:14px;
-  background:none;font-family:inherit;cursor:pointer;width:100%;text-align:left}
-.menu-item:hover{background:var(--superficie)}
-.menu-item[aria-current="page"]{border-color:var(--verde);background:var(--verde-fundo);color:var(--verde-claro)}
-.menu-item svg{width:28px;height:28px;flex:none}
-.menu-lateral .rodape-menu{margin-top:auto;display:flex;flex-direction:column;gap:6px}
-.quem{font-size:13px;color:var(--texto-2);padding:0 12px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-.app-corpo{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:40px;max-width:1080px;width:100%;margin:0 auto;padding:24px 24px 64px}
-.coluna-direita{display:flex;flex-direction:column;gap:20px;position:sticky;top:24px;align-self:start}
+/* Navegação: ícones em pixel art com o nome; a página atual ganha a barrinha verde embaixo */
+.menu-topo{display:flex;align-items:stretch;gap:2px;margin:0 auto;height:100%}
+.menu-item{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:74px;
+  padding:0 8px;color:var(--texto-2);text-decoration:none;font:500 13px var(--fonte-titulo);letter-spacing:.3px;border-radius:0;transition:color .15s}
+.menu-item svg{width:28px;height:28px;flex:none;transition:transform .18s cubic-bezier(.3,1.6,.5,1)}
+.menu-item:hover{color:var(--texto)}
+.menu-item:hover svg{transform:translateY(-3px)}
+.menu-item::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:4px;background:var(--verde);
+  box-shadow:0 0 12px rgba(0,179,18,.6);transform:scaleX(0);transition:transform .2s ease}
+.menu-item[aria-current="page"]{color:var(--verde-claro)}
+.menu-item[aria-current="page"]::after{transform:scaleX(1)}
+.menu-item[aria-current="page"] svg{filter:drop-shadow(0 0 6px rgba(61,220,79,.5))}
 
-@media (max-width:1100px){
-  .app-corpo{grid-template-columns:1fr;gap:24px}
-  .coluna-direita{position:static;order:-1}
+/* HUD do jogador: selo de nível + barra de XP em blocos, sequência e bytes */
+.hud-jogador{display:flex;align-items:center;gap:10px;flex:none;min-height:40px}
+.hud-nivel{display:flex;align-items:center;gap:10px}
+.hud-selo{display:grid;place-items:center;width:38px;height:40px;font:700 20px var(--fonte-titulo);color:#fff;background:var(--verde);
+  clip-path:polygon(0 0,100% 0,100% 72%,50% 100%,0 72%);box-shadow:inset 0 -5px 0 var(--verde-escuro);padding-bottom:6px}
+.hud-xp{display:flex;flex-direction:column;gap:3px;width:150px}
+.hud-xp-texto{font-size:12px;color:var(--texto-2);white-space:nowrap}
+.hud-xp-texto b{color:var(--texto);font:500 13px var(--fonte-titulo);margin-right:4px}
+.hud-xp-barra{display:block;height:10px;background:#0b0d0f;border:2px solid #2a3036;overflow:hidden}
+.hud-xp-barra i{display:block;height:100%;background:repeating-linear-gradient(90deg,var(--dourado) 0 8px,#d99a2b 8px 10px);
+  transition:width .6s cubic-bezier(.2,.9,.3,1.2)}
+.hud-chip{display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;border:2px solid #2a3036;background:#15181b;
+  font:500 16px var(--fonte-titulo);color:var(--texto);text-decoration:none}
+.hud-bytes{color:var(--dourado)}
+.hud-bytes:hover{border-color:var(--dourado)}
+.hud-fogo svg{filter:grayscale(1) opacity(.55)}
+.hud-fogo-aceso{border-color:rgba(255,122,89,.6)}
+.hud-fogo-aceso svg{filter:none;animation:chama 1.2s ease-in-out infinite}
+.hud-acoes{display:flex;gap:4px;flex:none}
+.hud-botao{display:grid;place-items:center;width:40px;height:40px;border:2px solid transparent;background:none;color:var(--texto-2);cursor:pointer}
+.hud-botao:hover{border-color:#2a3036;background:#15181b;color:var(--texto)}
+.hud-quem{font-size:13px;color:var(--texto-2)}
+
+/* Conteúdo: usa a largura da tela; com painel lateral, o painel fica fino à direita */
+.app-corpo{flex:1;width:100%;max-width:1180px;margin:0 auto;padding:28px 32px 72px}
+.app-com-lateral{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:32px;max-width:1480px}
+.app-largo .app-corpo{max-width:1480px}
+.coluna-direita{display:flex;flex-direction:column;gap:16px;position:sticky;top:96px;align-self:start}
+
+@media (max-width:1240px){.hud-xp-texto{display:none}.hud-xp{width:96px}}
+@media (max-width:1120px){
+  .menu-item span{display:none}            /* notebook pequeno: só os ícones (o nome aparece ao passar o mouse) */
+  .menu-item{min-width:52px}
+  .hud-topo .marca-nome{display:none}
+}
+@media (max-width:1080px){
+  .app-com-lateral{grid-template-columns:1fr}
+  .coluna-direita{position:static;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+  .app-largo .coluna-direita{order:1}      /* no mapa, o mundo vem primeiro e o painel da missão depois */
+  .hud-xp{width:110px}
 }
 @media (max-width:760px){
-  .app{grid-template-columns:1fr}
-  .menu-lateral{position:fixed;bottom:0;top:auto;left:0;right:0;height:auto;flex-direction:row;justify-content:space-around;
-    border-right:0;border-top:2px solid var(--borda);background:var(--fundo);padding:6px 8px;z-index:20}
-  .menu-lateral .marca,.quem{display:none}
-  .menu-lateral .rodape-menu{display:contents}
-  .menu-lateral{padding:6px 4px;gap:2px}
-  .menu-item{flex:1 1 0;min-width:0;flex-direction:column;gap:2px;font-size:11px;letter-spacing:0;text-transform:none;padding:6px 2px;width:auto}
-  .menu-item span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* sem o desfoque: ele prenderia a barra de navegação (position:fixed) dentro do topo */
+  .hud-topo{height:58px;padding:0 12px;gap:8px;backdrop-filter:none;background:#0e1013}
+  .hud-topo .marca-nome{display:none}
+  .hud-jogador{margin-left:auto;gap:6px}
+  .hud-xp-texto{display:none}
+  .hud-xp{width:64px}
+  .hud-selo{width:30px;height:32px;font-size:16px}
+  .hud-chip{height:32px;padding:0 8px;font-size:14px}
+  .hud-acoes .hud-botao{width:34px;height:34px}
+  /* a navegação vira a barra de baixo, com ícone e nome */
+  .menu-topo{position:fixed;left:0;right:0;bottom:0;height:auto;margin:0;z-index:40;justify-content:space-around;
+    background:rgba(14,16,19,.97);border-top:2px solid #0b0d0f;padding:4px 2px calc(4px + env(safe-area-inset-bottom))}
+  .menu-item{flex:1 1 0;min-width:0;flex-direction:column;gap:2px;padding:6px 2px;font-size:11px}
+  .menu-item span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .menu-item svg{width:24px;height:24px}
-  .app-corpo{padding:16px 16px 96px}
-  .topo-celular{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 0}
+  .menu-item::after{left:25%;right:25%;top:0;bottom:auto;height:3px}
+  .app-corpo{padding:16px 14px 96px}
 }
+@media (max-width:420px){.hud-fogo{display:none}}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 

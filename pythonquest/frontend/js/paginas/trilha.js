@@ -15,7 +15,8 @@ import { tocar } from '../componentes/som.js';
 import { tourDaTrilha } from '../componentes/tour.js';
 import { animar, explosao, poeira, poucoMovimento, tremerTela } from '../componentes/sentir.js';
 
-const DESLOCAMENTO = [0, 1, 1.6, 1, 0, -1, -1.6, -1]; // forma do zigue-zague
+// forma do caminho: uma onda suave (seno em 12 passos), sem bicos
+const DESLOCAMENTO = Array.from({ length: 12 }, (_, i) => Math.round(Math.sin(i * Math.PI / 6) * 150) / 100);
 
 function iconeDoNo(exercicio) {
   if (exercicio.estado === 'concluido') return icone('certo', { tamanho: 30 });
@@ -222,36 +223,10 @@ function secaoModulo(modulo, proximo) {
   return secao;
 }
 
-/* Nível, XP e sequência de dias: números calculados no servidor a partir dos envios. */
-export function cartaoJogador(jogador) {
-  const { xp, nivel, xp_inicio_nivel: inicio, xp_proximo_nivel: proximo, sequencia } = jogador;
-  const pct = Math.round(100 * (xp - inicio) / (proximo - inicio));
-  const textoSequencia = sequencia.dias === 0 ? 'Acerte um exercício hoje para começar uma sequência.'
-    : sequencia.estudou_hoje ? 'Você já estudou hoje. Volte amanhã para continuar!'
-    : 'Acerte um exercício hoje para não perder a sequência.';
-  return el('section', { className: 'cartao cartao-jogador' },
-    el('div', { className: 'jogador-linha' },
-      el('div', { className: 'selo-nivel', 'aria-label': `Nível ${nivel}` }, el('small', {}, 'Nível'), String(nivel)),
-      el('div', { className: 'jogador-xp' },
-        el('p', { className: 'jogador-titulo' }, icone('raio', { tamanho: 18 }), `${xp} XP`),
-        el('div', { className: 'barra barra-xp', role: 'progressbar', 'aria-label': 'XP até o próximo nível',
-          'aria-valuemin': inicio, 'aria-valuemax': proximo, 'aria-valuenow': xp }, el('i', { style: `width:${pct}%` })),
-        el('p', { className: 'jogador-legenda' }, `Faltam ${proximo - xp} XP para o nível ${nivel + 1}`))),
-    el('div', { className: `sequencia${sequencia.estudou_hoje ? ' sequencia-ativa' : ''}` },
-      icone('fogo', { tamanho: 26 }),
-      el('div', {},
-        el('p', { className: 'jogador-titulo' }, sequencia.dias === 1 ? '1 dia seguido' : `${sequencia.dias} dias seguidos`),
-        el('p', { className: 'jogador-legenda' }, textoSequencia),
-        sequencia.escudos ? el('p', { className: 'jogador-legenda escudos-guardados' }, icone('escudo', { tamanho: 14 }),
-          sequencia.escudos === 1 ? ' 1 escudo protege sua sequência' : ` ${sequencia.escudos} escudos protegem sua sequência`) : null)),
-    jogador.bytes === undefined ? null : el('a', { className: 'bytes-jogador', href: '#loja' },
-      icone('moeda', { tamanho: 22 }), el('span', {}, `${jogador.bytes} bytes`), el('small', {}, 'Ir para a loja')));
-}
-
 /* O ovo coletivo da turma: aquece com as salas concluídas por todos. */
 export function cartaoOvoTurma(ovo) {
   const falta = ovo.salas_para_proximo;
-  return el('section', { className: 'cartao cartao-ovo-turma' },
+  return el('section', { className: 'painel-hud cartao-ovo-turma' },
     el('h2', {}, `Ovo da turma`),
     el('p', { className: 'turma-nome' }, ovo.turma),
     el('div', { className: 'ovo-turma-linha' },
@@ -269,37 +244,49 @@ function fraseDaCriatura(criatura) {
   return `Conclua ${plural(criatura.minimo - criatura.feitos, 'exercício')} para descobrir que criatura está se formando.`;
 }
 
-function colunaDireita(dados) {
+/* O painel da missão, ao lado do mapa: a próxima missão, o ovo/criatura e o progresso do mundo.
+   Nível, XP, bytes e sequência ficam no HUD do topo. */
+function painelMissao(dados) {
   const { ovo, resumo } = dados;
   const pct = resumo.exercicios_total ? Math.round(100 * resumo.exercicios_concluidos / resumo.exercicios_total) : 0;
-  const continuar = dados.proxima_batalha
-    ? el('a', { className: 'botao largo', href: '#batalha/' + encodeURIComponent(dados.proxima_batalha) }, 'Batalhar com o treinador')
-    : dados.proximo_exercicio
-    ? el('a', { className: 'botao largo', href: '#exercicio/' + encodeURIComponent(dados.proximo_exercicio) }, 'Continuar')
+  const todos = dados.modulos.flatMap(m => m.exercicios.map(e => ({ ...e, modulo: m })));
+  const proximo = todos.find(e => e.id === dados.proximo_exercicio);
+  const batalha = dados.proxima_batalha ? dados.modulos.find(m => m.id === dados.proxima_batalha) : null;
+  const missao = batalha
+    ? el('section', { className: 'painel-hud missao missao-batalha' },
+      el('p', { className: 'missao-rotulo' }, icone('espadas', { tamanho: 16 }), 'Próxima missão'),
+      el('p', { className: 'missao-titulo' }, `Vencer o treinador da ${batalha.arena}`),
+      el('a', { className: 'botao largo', href: '#batalha/' + encodeURIComponent(batalha.id) }, 'Batalhar'))
+    : proximo
+    ? el('section', { className: 'painel-hud missao' },
+      el('p', { className: 'missao-rotulo' }, icone('estrela', { tamanho: 16 }), 'Próxima missão'),
+      el('p', { className: 'missao-titulo' }, proximo.titulo),
+      el('p', { className: 'missao-sub' }, `${proximo.modulo.arena || proximo.modulo.titulo} · ${NOME_TIPO[proximo.tipo]} · ${NOME_DIFICULDADE[proximo.dificuldade]}`),
+      el('a', { className: 'botao largo', href: '#exercicio/' + encodeURIComponent(proximo.id) }, 'Continuar'))
     : null;
+  const estagio = ESTAGIOS[Math.min(ovo.estagio, ESTAGIOS.length - 1)];
   return [
-    cartaoJogador(dados.jogador),
-    el('section', { className: 'cartao cartao-ovo' },
-      el('h2', {}, 'Seu ovo'),
+    missao,
+    el('section', { className: 'painel-hud cartao-ovo' },
       el('div', { className: 'ovo-palco' }, criarOvo(ovo.estagio, { cor: sessao.usuario?.avatar, pintura: sessao.usuario?.pintura, especie: dados.criatura.especie, forma: dados.criatura.forma })),
-      el('p', { className: 'ovo-nome' }, ESTAGIOS[Math.min(ovo.estagio, ESTAGIOS.length - 1)].nome),
-      el('p', { className: 'ovo-frase' }, ESTAGIOS[Math.min(ovo.estagio, ESTAGIOS.length - 1)].frase),
-      el('a', { className: 'ovo-criatura', href: '#perfil' }, fraseDaCriatura(dados.criatura)),
-      el('p', { className: 'ovo-contagem' }, `${resumo.modulos_concluidos} de ${ovo.estagios} módulos concluídos`)),
-    el('section', { className: 'cartao' },
-      el('h2', {}, 'Seu progresso'),
+      el('div', { className: 'ovo-info' },
+        el('p', { className: 'ovo-nome' }, dados.criatura.situacao === 'nasceu' ? dados.criatura.nome : estagio.nome),
+        el('p', { className: 'ovo-frase' }, dados.criatura.situacao === 'nasceu' ? dados.criatura.frase : estagio.frase),
+        el('a', { className: 'ovo-criatura', href: '#perfil' }, dados.criatura.situacao === 'nasceu' ? 'Ver no perfil' : fraseDaCriatura(dados.criatura)))),
+    el('section', { className: 'painel-hud' },
+      el('p', { className: 'missao-rotulo' }, icone('trilha', { tamanho: 16 }), 'Mapa'),
       el('div', { className: 'barra', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': resumo.exercicios_total,
         'aria-valuenow': resumo.exercicios_concluidos, 'aria-label': 'Exercícios concluídos' },
         el('i', { style: `width:${pct}%` })),
       el('p', { className: 'barra-legenda' },
-        el('span', {}, `${resumo.exercicios_concluidos} de ${resumo.exercicios_total} exercícios`), el('span', {}, `${pct}%`)),
-      continuar ? el('div', { className: 'espaco-acima' }, continuar) : null),
-    dados.revisao_pendente ? el('section', { className: 'cartao cartao-revisao' },
-      el('h2', {}, 'Revisar meus erros'),
-      el('p', { className: 'texto-2' }, `${plural(dados.revisao_pendente, 'exercício')} que você errou para refazer.`),
+        el('span', {}, `${resumo.exercicios_concluidos} de ${resumo.exercicios_total} desafios`), el('span', {}, `${pct}%`)),
+      el('p', { className: 'barra-legenda' }, el('span', {}, `${resumo.modulos_concluidos} de ${ovo.estagios} salas concluídas`))),
+    dados.revisao_pendente ? el('section', { className: 'painel-hud cartao-revisao' },
+      el('p', { className: 'missao-rotulo' }, icone('livro', { tamanho: 16 }), 'Revisar meus erros'),
+      el('p', { className: 'missao-sub' }, `${plural(dados.revisao_pendente, 'exercício')} que você errou para refazer.`),
       el('a', { className: 'botao secundario largo', href: '#revisao' }, 'Revisar')) : null,
     ...(dados.ovos_turma || []).map(cartaoOvoTurma)
-  ];
+  ].filter(Boolean);
 }
 
 export async function paginaTrilha() {
@@ -320,7 +307,7 @@ export async function paginaTrilha() {
   const centro = el('div', { className: 'trilha' }, salas);
   centro.addEventListener('click', () => fecharBaloes());
   ciclo.ouvir(document, 'keydown', e => { if (e.key === 'Escape') fecharBaloes(); });
-  const pagina = layoutApp(centro, { ativo: 'trilha', lateral: colunaDireita(dados) });
+  const pagina = layoutApp(centro, { ativo: 'trilha', lateral: painelMissao(dados), jogador: dados.jogador, largo: true });
   requestAnimationFrame(() => colocarAvatar(centro, dados));
   if (sessao.usuario?.papel === 'aluno') ciclo.depois(700, () => tourDaTrilha());
   return pagina;
