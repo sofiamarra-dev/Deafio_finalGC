@@ -23,21 +23,21 @@ def test_bytes_vem_do_xp_e_das_conquistas_e_compras_descontam(aluno):
 
 def test_loja_tem_as_categorias_e_nada_que_ajude_a_estudar(aluno):
     categorias = {i["categoria"] for i in aluno.get("/api/loja").json()["itens"]}
-    assert categorias == {"evolucao", "escudo", "recuperar", "cenario", "golpe", "comemoracao", "titulo", "moldura"}
+    assert categorias == {"evolucao", "escudo", "recuperar", "cenario", "comemoracao", "titulo", "moldura"}
     assert aluno.post("/api/loja/comprar", json={"item_id": "ninho-palha"}).json()["detail"] == "Esse item não existe."
 
 
 def test_item_de_visual_compra_uma_vez_e_escolhe_se_usa(aluno, monkeypatch):
     from app.servicos import loja
     monkeypatch.setattr(loja, "saldo", lambda sessao, aluno_id: 1000)
-    assert aluno.post("/api/loja/usar", json={"categoria": "golpe", "item_id": "golpe-estrelas"}).json()["detail"] == "Compre o item antes de usar."
-    depois = aluno.post("/api/loja/comprar", json={"item_id": "golpe-estrelas"}).json()
-    item = next(i for i in depois["itens"] if i["id"] == "golpe-estrelas")
+    assert aluno.post("/api/loja/usar", json={"categoria": "comemoracao", "item_id": "comemora-gg"}).json()["detail"] == "Compre o item antes de usar."
+    depois = aluno.post("/api/loja/comprar", json={"item_id": "comemora-gg"}).json()
+    item = next(i for i in depois["itens"] if i["id"] == "comemora-gg")
     assert item["possui"] and item["usando"] and item["motivo"] == "Já é seu."
-    assert aluno.post("/api/loja/comprar", json={"item_id": "golpe-estrelas"}).json()["detail"] == "Já é seu."
-    tirou = aluno.post("/api/loja/usar", json={"categoria": "golpe", "item_id": None}).json()
-    assert not next(i for i in tirou["itens"] if i["id"] == "golpe-estrelas")["usando"]
-    assert aluno.post("/api/loja/usar", json={"categoria": "golpe", "item_id": "cenario-neve"}).json()["detail"] == "Esse item não existe."
+    assert aluno.post("/api/loja/comprar", json={"item_id": "comemora-gg"}).json()["detail"] == "Já é seu."
+    tirou = aluno.post("/api/loja/usar", json={"categoria": "comemoracao", "item_id": None}).json()
+    assert not next(i for i in tirou["itens"] if i["id"] == "comemora-gg")["usando"]
+    assert aluno.post("/api/loja/usar", json={"categoria": "comemoracao", "item_id": "cenario-neve"}).json()["detail"] == "Esse item não existe."
     assert aluno.post("/api/loja/usar", json={"categoria": "evolucao", "item_id": None}).status_code == 409
     # título e moldura aparecem no perfil e no ranking
     aluno.post("/api/loja/comprar", json={"item_id": "titulo-print"})
@@ -135,3 +135,16 @@ def test_compras_simultaneas_nao_deixam_saldo_negativo(aluno):
         [f.join() for f in fios]
         assert sorted(resultados) == [200, 409, 409, 409, 409]
         assert aluno.get("/api/loja").json()["saldo"] == 0
+
+
+def test_efeito_de_golpe_saiu_da_loja_e_devolve_os_bytes(aluno, fabrica):
+    """Os efeitos de golpe foram tirados da loja: não dá para comprar, e quem já tinha comprado recebe os bytes de volta."""
+    from app.modelos import Usuario
+    from app.modelos.loja import Compra
+    assert aluno.post("/api/loja/comprar", json={"item_id": "golpe-fogo"}).json()["detail"] == "Esse item não existe."
+    antes = aluno.get("/api/loja").json()["saldo"]
+    with fabrica() as sessao:
+        aluno_id = sessao.query(Usuario).filter_by(email="bia@x.com").one().id
+        sessao.add(Compra(aluno_id=aluno_id, item_id="golpe-fogo", preco=60))
+        sessao.commit()
+    assert aluno.get("/api/loja").json()["saldo"] == antes

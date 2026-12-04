@@ -3,9 +3,10 @@ import { el, irPara } from '../util.js';
 import { api } from '../api.js';
 import { sessao } from '../estado.js';
 import { layoutApp } from '../componentes/layout.js';
-import { criarOvo, criarCriatura, CRIATURAS, CORES_OVO, ESTAGIOS } from '../componentes/ovo.js';
+import { criarOvo, criarCriatura, CRIATURAS, ESTAGIOS } from '../componentes/ovo.js';
 import { icone } from '../componentes/icones.js';
 import { cartaoConquista } from '../componentes/conquista-professor.js';
+import { vestirBatalha } from '../componentes/cenario.js';
 
 /* Conquistas que o professor deu: parte própria, fora do "x de 7" (não dão bytes nem títulos).
    No próprio perfil o aluno escolhe até 3 para os colegas verem; no perfil de um colega aparecem só as escolhidas. */
@@ -32,8 +33,6 @@ function secaoConquistasDaTurma(perfil) {
     aviso);
 }
 
-const NOME_COR = { original: 'Original (sem cor)', verde: 'Verde', azul: 'Azul', roxo: 'Roxo', laranja: 'Laranja', rosa: 'Rosa', amarelo: 'Amarelo' };
-
 function gradeConquistas(lista) {
   return el('ul', { className: 'conquistas' }, lista.map(c =>
     el('li', { className: `conquista${c.ganhou ? ' conquista-ganha' : ''}` },
@@ -54,27 +53,14 @@ function numeros(e) {
 }
 
 function formularioEdicao(perfil, aoSalvar) {
-  // "original" (a primeira bolinha) é o padrão: criatura com as cores do desenho. As outras pintam a criatura.
-  let cor = perfil.pintura ? perfil.cor : 'original', mexeuNaCor = false;
   const apelido = el('input', { type: 'text', id: 'apelido', maxLength: 30, value: perfil.apelido, placeholder: perfil.nome_exibido });
   const aviso = el('p', { className: 'aviso', hidden: true, role: 'status' });
-  const cores = el('div', { className: 'escolha-cores', role: 'radiogroup', 'aria-label': 'Cor do ovo' },
-    ['original', ...perfil.cores].map(c => {
-      const b = el('button', { type: 'button', className: c === 'original' ? 'cor-ovo cor-original' : 'cor-ovo', role: 'radio',
-        'aria-checked': String(c === cor), 'aria-label': NOME_COR[c] || c, title: NOME_COR[c] || c,
-        style: c === 'original' ? '' : `--cor:${CORES_OVO[c]}`, onclick: () => {
-          cor = c; mexeuNaCor = true; cores.querySelectorAll('.cor-ovo').forEach(x => x.setAttribute('aria-checked', String(x === b)));
-        } });
-      return b;
-    }));
   const salvar = el('button', { className: 'botao', type: 'submit' }, 'Salvar');
   const form = el('form', { className: 'cartao form-perfil', onsubmit: async evento => {
     evento.preventDefault();
     salvar.disabled = true;
     try {
-      const novo = await api.editarPerfil({ apelido: apelido.value, ...(mexeuNaCor ? { cor } : {}) });
-      if (sessao.usuario) Object.assign(sessao.usuario, { avatar: novo.cor, pintura: novo.pintura });
-      aoSalvar(novo);
+      aoSalvar(await api.editarPerfil({ apelido: apelido.value }));
     } catch (erro) {
       aviso.hidden = false; aviso.className = 'aviso erro'; aviso.textContent = erro.message; salvar.disabled = false;
     }
@@ -83,9 +69,7 @@ function formularioEdicao(perfil, aoSalvar) {
     el('label', { htmlFor: 'apelido' }, 'Apelido no ranking'),
     apelido,
     el('p', { className: 'campo-ajuda' }, 'Deixe vazio para usar seu primeiro nome e a inicial do sobrenome. Seu e-mail nunca aparece.'),
-    el('p', { className: 'rotulo-campo' }, 'Cor do seu ovo e da sua criatura'),
-    el('p', { className: 'campo-ajuda' }, 'A primeira é a original: a criatura fica com as cores dela. Escolha outra para pintar.'),
-    cores, aviso, salvar);
+    aviso, salvar);
   return form;
 }
 
@@ -114,7 +98,7 @@ function secaoTurmas(perfil, recarregar) {
     el('div', { className: 'cartao' }, lista, form, aviso));
 }
 
-function secaoCriatura(c, proprio, pintura = null) {
+function secaoCriatura(c, proprio) {
   const titulo = proprio ? 'Sua criatura' : 'Criatura';
   if (c.situacao === 'cedo') {
     return el('section', { className: 'secao-perfil' }, el('h2', {}, titulo),
@@ -127,7 +111,7 @@ function secaoCriatura(c, proprio, pintura = null) {
   const nasceu = c.situacao === 'nasceu';
   return el('section', { className: 'secao-perfil' }, el('h2', {}, titulo),
     el('div', { className: 'cartao criatura-cartao' },
-      el('div', { className: `criatura-desenho${nasceu ? '' : ' em-formacao'}` }, criarCriatura(c.especie, { silhueta: !nasceu, forma: c.forma, pintura: nasceu ? CORES_OVO[pintura] : null })),
+      el('div', { className: `criatura-desenho${nasceu ? '' : ' em-formacao'}` }, criarCriatura(c.especie, { silhueta: !nasceu, forma: c.forma})),
       el('div', { className: 'criatura-info' },
         el('p', { className: 'criatura-nome' }, nasceu ? c.nome : `Com cara de ${c.nome}`),
         el('div', { className: 'ficha' }, el('span', { className: 'tipo', style: `--tipo:${CRIATURAS[c.especie]?.corTipo || '#888'}` }, c.tipo),
@@ -153,34 +137,53 @@ function colecao(minha) {
     el('p', { className: 'campo-ajuda' }, 'Cada criatura nasce de um jeito diferente de estudar. Qual é qual? Descubra!'));
 }
 
-function montar(perfil, pagina) {
+/* O retrato da ficha: a criatura num palco pintado (o mesmo das batalhas), nome, título, nível e XP. */
+function retrato(perfil) {
   const estagio = Math.min(perfil.ovo, ESTAGIOS.length - 1);
   const { titulo, moldura } = perfil.visual || {};   // comprados na loja
-  const topo = el('section', { className: `perfil-topo${moldura ? ' moldura-' + moldura : ''}` },
-    el('div', { className: 'perfil-ovo' }, criarOvo(perfil.ovo, { cor: perfil.cor, pintura: perfil.pintura, especie: perfil.criatura.especie, forma: perfil.criatura.forma })),
-    el('div', {},
+  const j = perfil.jogador;
+  const pct = Math.round(100 * (j.xp - j.xp_inicio_nivel) / (j.xp_proximo_nivel - j.xp_inicio_nivel));
+  const palco = el('div', { className: 'ficha-palco', 'aria-hidden': 'true' },
+    el('div', { className: 'lutador-palco' },
+      el('div', { className: 'ficha-criatura' }, criarOvo(perfil.ovo, { cor: perfil.cor, especie: perfil.criatura.especie, forma: perfil.criatura.forma }))));
+  vestirBatalha(palco, 1);
+  return el('section', { className: `perfil-topo ficha-retrato${moldura ? ' moldura-' + moldura : ''}` },
+    palco,
+    el('div', { className: 'ficha-identidade' },
       el('h1', { className: 'titulo-pagina' }, perfil.nome_exibido),
       titulo ? el('p', { className: 'titulo-jogador' }, titulo) : null,
-      el('p', { className: 'perfil-sub' }, `Nível ${perfil.jogador.nivel} · ${perfil.jogador.xp} XP · ${ESTAGIOS[estagio].nome}`),
-      el('p', { className: 'perfil-sub' }, `Sequência: ${diasTexto(perfil.jogador.sequencia.dias)} · melhor: ${diasTexto(perfil.jogador.sequencia.melhor)}`)));
-  const partes = [topo, secaoCriatura(perfil.criatura, perfil.proprio, perfil.pintura)];
+      el('div', { className: 'ficha-nivel' },
+        el('span', { className: 'ficha-nv' }, el('small', {}, 'Nv'), String(j.nivel)),
+        el('div', { className: 'ficha-xp' },
+          el('span', { className: 'ficha-xp-texto' }, el('b', {}, `${j.xp} XP`), el('small', {}, `faltam ${j.xp_proximo_nivel - j.xp} para o nível ${j.nivel + 1}`)),
+          el('span', { className: 'ficha-barra', role: 'progressbar', 'aria-label': 'XP até o próximo nível',
+            'aria-valuemin': j.xp_inicio_nivel, 'aria-valuemax': j.xp_proximo_nivel, 'aria-valuenow': j.xp }, el('i', { style: `width:${pct}%` })))),
+      el('p', { className: 'perfil-sub' }, `${ESTAGIOS[estagio].nome}`),
+      el('p', { className: 'perfil-sub' }, `Sequência: ${diasTexto(j.sequencia.dias)} · melhor: ${diasTexto(j.sequencia.melhor)}`)));
+}
+
+function montar(perfil, pagina) {
+  const recarregarCom = novo => pagina.replaceChildren(...montar(novo, pagina));
+  const detalhes = [secaoCriatura(perfil.criatura, perfil.proprio)];
   if (perfil.proprio && perfil.estatisticas) {
-    partes.push(el('section', { className: 'secao-perfil' }, el('h2', {}, 'Seus números'), numeros(perfil.estatisticas)));
+    detalhes.push(el('section', { className: 'secao-perfil' }, el('h2', {}, 'Atributos'), numeros(perfil.estatisticas)));
   }
   const ganhas = perfil.conquistas.filter(c => c.ganhou).length;
-  partes.push(el('section', { className: 'secao-perfil' },
+  detalhes.push(el('section', { className: 'secao-perfil' },
     el('h2', {}, `Conquistas (${ganhas} de ${perfil.conquistas.length})`), gradeConquistas(perfil.conquistas)));
   const daTurma = secaoConquistasDaTurma(perfil);
-  if (daTurma) partes.push(daTurma);
+  if (daTurma) detalhes.push(daTurma);
   if (perfil.proprio && perfil.turmas) {
-    partes.push(secaoTurmas(perfil, async () => pagina.replaceChildren(...montar(await api.perfil(), pagina))));
+    detalhes.push(secaoTurmas(perfil, async () => recarregarCom(await api.perfil())));
   }
   if (perfil.proprio && perfil.cores) {
-    partes.push(formularioEdicao(perfil, novo => pagina.replaceChildren(...montar(novo, pagina))));
+    detalhes.push(formularioEdicao(perfil, recarregarCom));
   } else {
-    partes.push(el('a', { className: 'botao secundario', href: '#ranking' }, 'Voltar para o ranking'));
+    detalhes.push(el('a', { className: 'botao secundario', href: '#ranking' }, 'Voltar para o ranking'));
   }
-  return partes;
+  return [el('div', { className: 'ficha-personagem' },
+    el('div', { className: 'ficha-coluna-retrato' }, retrato(perfil)),
+    el('div', { className: 'ficha-detalhes' }, detalhes))];
 }
 
 export async function paginaPerfil(id) {
@@ -192,7 +195,7 @@ export async function paginaPerfil(id) {
   }
   const pagina = el('div', { className: 'pagina-perfil' });
   pagina.append(...montar(perfil, pagina));
-  return layoutApp(pagina, { ativo: perfil.proprio ? 'perfil' : 'ranking', jogador: perfil.proprio ? perfil.jogador : null });
+  return layoutApp(pagina, { ativo: perfil.proprio ? 'perfil' : 'ranking', largo: true, jogador: perfil.proprio ? perfil.jogador : null });
 }
 
 function diasTexto(n) {

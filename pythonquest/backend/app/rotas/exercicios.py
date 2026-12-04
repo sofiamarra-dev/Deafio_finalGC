@@ -11,13 +11,14 @@ from app.config import obter_configuracao
 from app.correcao.corretor import RespostaInvalida, corrigir
 from app.correcao.sandbox import CorretorIndisponivel
 from app.db import obter_sessao
-from app.modelos import (Abertura, Alternativa, CasoTeste, DicaVista, Envio, Exercicio, ProgressoExercicio,
+from app.modelos import (Abertura, Alternativa, CasoTeste, DicaVista, Envio, Exercicio, Modulo, ProgressoExercicio,
                          ResultadoTeste, Usuario)
 from app.modelos.tempo import agora
 from app.servicos.autenticacao import LimiteDeTentativas, exigir_aluno, trava_do_aluno
 from app.servicos.criatura import criatura_do_aluno, fixar_se_eclodiu
 from app.servicos.jogador import calcular_xp, nivel_de, resumo_jogador, xp_total
-from app.servicos.progressao import (estado_do_exercicio, estagio_do_ovo, proxima_batalha, proximo_exercicio,
+from app.servicos.progressao import (estado_do_exercicio, estagio_do_ovo, exercicios_concluidos, ordenar, proxima_batalha,
+                                     proximo_exercicio,
                                      registrar_conclusao_do_modulo)
 
 rotas = APIRouter(prefix="/api/exercicios", tags=["exercícios"])
@@ -66,8 +67,15 @@ def abrir(exercicio_id: str, aluno: Usuario = Depends(exigir_aluno), sessao: Ses
     alternativas = sessao.scalars(select(Alternativa).where(Alternativa.exercicio_id == exercicio.id)
                                   .order_by(Alternativa.ordem)).all()
     vistas = _dicas_vistas(sessao, aluno.id, exercicio.id)
+    modulo = sessao.get(Modulo, exercicio.modulo_id)
+    da_sala = ordenar(sessao.scalars(select(Exercicio).where(Exercicio.modulo_id == exercicio.modulo_id)).all())
+    feitos = exercicios_concluidos(sessao, aluno.id)
     return {
         "id": exercicio.id, "modulo_id": exercicio.modulo_id, "titulo": exercicio.titulo,
+        # Onde o aluno está: "Sala 2 · Decisões, exercício 3 de 8".
+        "sala": {"numero": modulo.ordem, "titulo": modulo.titulo, "descricao": modulo.descricao,
+                 "posicao": [e.id for e in da_sala].index(exercicio.id) + 1, "total": len(da_sala),
+                 "feitos": sum(e.id in feitos for e in da_sala)},
         "dificuldade": exercicio.dificuldade, "tipo": exercicio.tipo, "desafio_final": exercicio.eh_desafio_final,
         "enunciado": exercicio.enunciado, "codigo_inicial": exercicio.codigo_inicial, "blocos": _blocos(exercicio),
         "assuntos": exercicio.assuntos or [],

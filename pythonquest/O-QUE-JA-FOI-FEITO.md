@@ -82,7 +82,7 @@ Seis tipos de exercício:
 
 | Criatura | Jeito de estudar (nota) | Tipo | Grito no golpe relâmpago |
 |---|---|---|---|
-| Assertinho | acerta de primeira | Água | Assert Certeiro |
+| Splashy | acerta de primeira | Água | Assert Certeiro |
 | Whilinho | acerta depois de errar 2 ou mais vezes | Fogo | While True |
 | Pytinho | quantidade de exercícios feitos | Planta | import antigravity |
 | Lambdinha | acerta sem abrir dica | Sombra | Função Anônima |
@@ -219,6 +219,11 @@ Seis tipos de exercício:
 18. **Criaturas** com a arte do MyPixelWorld #01, centradas nas plataformas e viradas para o inimigo.
 19. Remoção da versão antiga (CodeQuest), que foi substituída pelo PythonQuest.
 20. **Auditoria de segurança, banco e Arena** (03/12/2026): veja a seção 4.
+21. **Visual de jogo para computador**: HUD no topo (nível, XP, sequência, bytes, navegação e som),
+    trilha em tela cheia com caminho em onda e céu e montanhas em cada sala, Mapa do mundo e painel da próxima missão
+    flutuando sobre o cenário,
+    perfil como ficha de personagem, portão pintado na Arena, pódio num palco pintado no ranking, loja como barraca
+    e a mesma moldura em pixel em todos os painéis (`frontend/css/jogo.css`).
 
 ---
 

@@ -62,9 +62,9 @@ async function paginaLista() {
     el('ul', {}, xp.linhas.map(l => el('li', {}, el('strong', {}, `+${l.xp}`), ` ${l.motivo}`))),
     el('p', { className: 'campo-ajuda' }, 'Esse XP conta só no ranking da sua turma. O nível e os bytes vêm da trilha.')) : null;
   return layoutApp(el('div', { className: 'pagina-extras' },
-    el('h1', {}, 'Atividades da turma'),
+    el('h1', { className: 'titulo-pagina' }, 'Atividades da turma'),
     extrato,
-    el('p', { className: 'texto-2' }, 'Materiais e exercícios que o seu professor publicou para a sua turma. Eles não mudam a trilha: são para praticar mais.'),
+    el('p', { className: 'texto-2' }, 'Extras do seu professor para praticar. Não mudam a trilha.'),
     conteudo), { ativo: 'extras' });
 }
 
@@ -259,7 +259,7 @@ async function paginaAtividade(id) {
     } }, 'Ver gabarito') : null;
     trocar(raiz,
       el('p', {}, el('a', { href: '#extras' }, '← Atividades da turma')),
-      el('h1', {}, pub.titulo),
+      el('h1', { className: 'titulo-pagina' }, pub.titulo),
       el('p', { className: 'texto-2' }, prazo(pub), ' · ', regrasEmPalavras(pub),
         pub.tentativa ? ` · você está na tentativa ${pub.tentativa}` : ''),
       aviso,

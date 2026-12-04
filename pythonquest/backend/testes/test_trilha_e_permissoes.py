@@ -148,3 +148,10 @@ def test_professor_ve_so_as_proprias_turmas(cliente, aluno):
     assert len(turmas) == 1
     assert {k: turmas[0][k] for k in ("nome", "codigo_convite", "alunos")} == {"nome": "Turma A", "codigo_convite": "ABC234", "alunos": 0}
     assert turmas[0]["ovo"]["estagio"] == 0
+
+
+def test_exercicio_diz_em_que_sala_o_aluno_esta(aluno):
+    """A tela do exercício mostra a sala, a posição na ordem da trilha e quantos já foram feitos."""
+    sala = aluno.get("/api/exercicios/fundamentos-c1").json()["sala"]
+    assert sala["numero"] == 1 and sala["titulo"] == "Fundamentos de Python" and sala["descricao"]
+    assert sala["posicao"] == 1 and sala["feitos"] == 0 and sala["total"] >= sala["posicao"]

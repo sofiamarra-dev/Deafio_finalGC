@@ -6,7 +6,7 @@ import { el, irPara, textoRico, NOME_DIFICULDADE, NOME_TIPO, plural } from '../u
 import { api } from '../api.js';
 import { layoutApp } from '../componentes/layout.js';
 import { icone } from '../componentes/icones.js';
-import { criarOvo, ESTAGIOS, CRIATURAS } from '../componentes/ovo.js';
+import { criarOvo } from '../componentes/ovo.js';
 import { desenharPorta } from '../componentes/porta.js';
 import { abrirModal } from '../componentes/modal.js';
 import { colocarAvatar } from '../componentes/avatar-trilha.js';
@@ -195,18 +195,23 @@ function secaoModulo(modulo, proximo) {
     em_producao: 'Conteúdo em produção'
   }[modulo.estado];
 
+  // uma marca por exercício da sala, acesa quando ele foi concluído (estado vindo do servidor)
+  const marcas = modulo.exercicios.length && modulo.estado !== 'bloqueado' && modulo.estado !== 'em_producao'
+    ? el('p', { className: 'faixa-marcas', 'aria-hidden': 'true' },
+      modulo.exercicios.map(e => el('i', { className: e.estado === 'concluido' ? 'feita' : e.id === proximo ? 'atual' : '' })))
+    : null;
   const faixa = el('header', { className: `faixa-modulo ${classes[modulo.estado]}` },
-    el('div', {},
+    el('div', { className: 'faixa-texto' },
       el('p', { className: 'faixa-rotulo' }, `Sala ${modulo.ordem} · ${subtitulo}`),
       el('h2', {}, modulo.arena || modulo.titulo),
       modulo.arena ? el('p', { className: 'faixa-materia' }, modulo.titulo) : null,
-      el('p', { className: 'faixa-descricao' }, modulo.descricao)),
+      marcas),
     modulo.tem_guia && modulo.estado !== 'bloqueado'
       ? el('button', { className: 'botao-guia', type: 'button', onclick: () => abrirGuia(modulo) }, icone('livro', { tamanho: 22 }), 'Guia')
       : null);
 
   const secao = el('section', {
-    className: `modulo-trilha sala sala-${modulo.estado}`, style: `--sala:${(modulo.ordem - 1) % 6}`,
+    className: `modulo-trilha sala sala-${modulo.estado}`, style: `--sala:${(modulo.ordem - 1) % 6}`, id: `sala-${modulo.ordem}`,
     'aria-label': `Sala ${modulo.ordem}: ${modulo.arena || modulo.titulo}, ${modulo.titulo}`
   }, faixa);
   vestirSala(secao, modulo.ordem, { comParticulas: modulo.estado !== 'bloqueado' && modulo.estado !== 'em_producao' });
@@ -238,55 +243,111 @@ export function cartaoOvoTurma(ovo) {
         ovo.nome_especie ? el('p', { className: 'jogador-legenda' }, `Lá dentro: algo com cara de ${ovo.nome_especie}.`) : null)));
 }
 
-function fraseDaCriatura(criatura) {
-  if (criatura.situacao === 'nasceu') return `${criatura.nome}: ${criatura.frase}`;
-  if (criatura.situacao === 'formando') return `Lá dentro está se formando algo com cara de ${criatura.nome}. Veja no seu perfil.`;
-  return `Conclua ${plural(criatura.minimo - criatura.feitos, 'exercício')} para descobrir que criatura está se formando.`;
-}
-
-/* O painel da missão, ao lado do mapa: a próxima missão, o ovo/criatura e o progresso do mundo.
-   Nível, XP, bytes e sequência ficam no HUD do topo. */
+/* O painel da missão, ao lado do mapa: só o próximo passo, com a criatura do jogador.
+   Nível, XP, bytes e sequência ficam no HUD do topo; a criatura completa fica no perfil e o ovo da turma no ranking. */
 function painelMissao(dados) {
-  const { ovo, resumo } = dados;
-  const pct = resumo.exercicios_total ? Math.round(100 * resumo.exercicios_concluidos / resumo.exercicios_total) : 0;
+  const { ovo } = dados;
   const todos = dados.modulos.flatMap(m => m.exercicios.map(e => ({ ...e, modulo: m })));
   const proximo = todos.find(e => e.id === dados.proximo_exercicio);
   const batalha = dados.proxima_batalha ? dados.modulos.find(m => m.id === dados.proxima_batalha) : null;
-  const missao = batalha
-    ? el('section', { className: 'painel-hud missao missao-batalha' },
-      el('p', { className: 'missao-rotulo' }, icone('espadas', { tamanho: 16 }), 'Próxima missão'),
-      el('p', { className: 'missao-titulo' }, `Vencer o treinador da ${batalha.arena}`),
-      el('a', { className: 'botao largo', href: '#batalha/' + encodeURIComponent(batalha.id) }, 'Batalhar'))
+  const criatura = el('a', { className: 'missao-criatura', href: '#perfil', title: 'Ver sua criatura no perfil',
+    'aria-label': dados.criatura.situacao === 'nasceu' ? `${dados.criatura.nome}: ver no perfil` : 'Seu ovo: ver no perfil' },
+    criarOvo(ovo.estagio, { cor: sessao.usuario?.avatar, especie: dados.criatura.especie, forma: dados.criatura.forma }));
+  const [rotulo, titulo, link, botao] = batalha
+    ? ['Desafio final', `Treinador da ${batalha.arena}`, '#batalha/' + encodeURIComponent(batalha.id), 'Batalhar']
     : proximo
-    ? el('section', { className: 'painel-hud missao' },
-      el('p', { className: 'missao-rotulo' }, icone('estrela', { tamanho: 16 }), 'Próxima missão'),
-      el('p', { className: 'missao-titulo' }, proximo.titulo),
-      el('p', { className: 'missao-sub' }, `${proximo.modulo.arena || proximo.modulo.titulo} · ${NOME_TIPO[proximo.tipo]} · ${NOME_DIFICULDADE[proximo.dificuldade]}`),
-      el('a', { className: 'botao largo', href: '#exercicio/' + encodeURIComponent(proximo.id) }, 'Continuar'))
+    ? ['Próxima missão', proximo.titulo, '#exercicio/' + encodeURIComponent(proximo.id), 'Continuar']
+    : ['Jornada', 'Todas as salas abertas foram concluídas', null, null];
+  // onde a missão fica: a sala, quantos desafios dela já foram feitos, o tipo e a dificuldade (tudo vindo do servidor)
+  const sala = batalha || proximo?.modulo;
+  const feitos = sala ? sala.exercicios.filter(e => e.estado === 'concluido').length : 0;
+  const detalhes = proximo && !batalha
+    ? el('p', { className: 'missao-etiquetas' },
+      el('span', {}, NOME_TIPO[proximo.tipo]), el('span', { className: `etiqueta-${proximo.dificuldade}` }, NOME_DIFICULDADE[proximo.dificuldade]))
     : null;
-  const estagio = ESTAGIOS[Math.min(ovo.estagio, ESTAGIOS.length - 1)];
-  return [
-    missao,
-    el('section', { className: 'painel-hud cartao-ovo' },
-      el('div', { className: 'ovo-palco' }, criarOvo(ovo.estagio, { cor: sessao.usuario?.avatar, pintura: sessao.usuario?.pintura, especie: dados.criatura.especie, forma: dados.criatura.forma })),
-      el('div', { className: 'ovo-info' },
-        el('p', { className: 'ovo-nome' }, dados.criatura.situacao === 'nasceu' ? dados.criatura.nome : estagio.nome),
-        el('p', { className: 'ovo-frase' }, dados.criatura.situacao === 'nasceu' ? dados.criatura.frase : estagio.frase),
-        el('a', { className: 'ovo-criatura', href: '#perfil' }, dados.criatura.situacao === 'nasceu' ? 'Ver no perfil' : fraseDaCriatura(dados.criatura)))),
-    el('section', { className: 'painel-hud' },
-      el('p', { className: 'missao-rotulo' }, icone('trilha', { tamanho: 16 }), 'Mapa'),
-      el('div', { className: 'barra', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': resumo.exercicios_total,
-        'aria-valuenow': resumo.exercicios_concluidos, 'aria-label': 'Exercícios concluídos' },
-        el('i', { style: `width:${pct}%` })),
-      el('p', { className: 'barra-legenda' },
-        el('span', {}, `${resumo.exercicios_concluidos} de ${resumo.exercicios_total} desafios`), el('span', {}, `${pct}%`)),
-      el('p', { className: 'barra-legenda' }, el('span', {}, `${resumo.modulos_concluidos} de ${ovo.estagios} salas concluídas`))),
-    dados.revisao_pendente ? el('section', { className: 'painel-hud cartao-revisao' },
-      el('p', { className: 'missao-rotulo' }, icone('livro', { tamanho: 16 }), 'Revisar meus erros'),
-      el('p', { className: 'missao-sub' }, `${plural(dados.revisao_pendente, 'exercício')} que você errou para refazer.`),
-      el('a', { className: 'botao secundario largo', href: '#revisao' }, 'Revisar')) : null,
-    ...(dados.ovos_turma || []).map(cartaoOvoTurma)
-  ].filter(Boolean);
+  const progresso = sala
+    ? el('div', { className: 'missao-progresso' },
+      el('p', {}, el('span', {}, sala.arena || sala.titulo), el('span', {}, `${feitos}/${sala.exercicios.length}`)),
+      el('div', { className: 'barra', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': sala.exercicios.length, 'aria-valuenow': feitos,
+        'aria-label': `${feitos} de ${sala.exercicios.length} desafios da sala feitos` },
+        el('i', { style: `width:${Math.round(100 * feitos / Math.max(1, sala.exercicios.length))}%` })))
+    : null;
+  return el('section', { className: `painel-hud missao${batalha ? ' missao-batalha' : ''}` },
+    el('div', { className: 'missao-topo' }, criatura,
+      el('div', {},
+        el('p', { className: 'missao-rotulo' }, icone(batalha ? 'espadas' : 'estrela', { tamanho: 16 }), rotulo),
+        el('p', { className: 'missao-titulo' }, titulo),
+        detalhes)),
+    progresso,
+    link ? el('a', { className: 'botao largo', href: link }, botao) : null,
+    dados.revisao_pendente
+      ? el('a', { className: 'missao-revisar', href: '#revisao' }, icone('livro', { tamanho: 16 }), `Revisar ${plural(dados.revisao_pendente, 'erro')}`)
+      : null);
+}
+
+/* Mapa do mundo (HUD à esquerda): todas as salas, com o estado de cada uma. Clicar leva até a sala. */
+function mapaDoMundo(dados, trilha) {
+  const salaAtual = dados.modulos.find(m => m.exercicios.some(e => e.id === dados.proximo_exercicio))?.ordem;
+  const rotulo = { concluido: 'concluída', liberado: 'aberta', bloqueado: 'trancada', em_producao: 'em produção' };
+  const itens = dados.modulos.map(m => {
+    const marca = m.estado === 'concluido' ? icone('certo', { tamanho: 18 })
+      : m.estado === 'liberado' ? icone('estrela', { tamanho: 18 }) : icone('cadeado', { tamanho: 16 });
+    return el('li', {}, el('a', {
+      className: `mapa-sala mapa-${m.estado}${m.ordem === salaAtual ? ' mapa-aqui' : ''}`, href: '#trilha',
+      title: `Sala ${m.ordem}: ${m.arena || m.titulo} (${rotulo[m.estado]})`,
+      'aria-label': `Ir para a sala ${m.ordem}: ${m.arena || m.titulo}, ${rotulo[m.estado]}${m.ordem === salaAtual ? ', você está aqui' : ''}`,
+      onclick: evento => {
+        evento.preventDefault();
+        trilha.querySelector(`#sala-${m.ordem}`)?.scrollIntoView({ block: 'start', inline: 'nearest', behavior: poucoMovimento() ? 'auto' : 'smooth' });
+      }
+    },
+      el('span', { className: 'mapa-numero' }, String(m.ordem)),
+      el('span', { className: 'mapa-nome' }, m.arena || m.titulo,
+        m.estado === 'liberado' || m.estado === 'concluido'
+          ? el('small', {}, `${m.exercicios.filter(e => e.estado === 'concluido').length}/${m.exercicios.length}`) : null),
+      el('span', { className: 'mapa-marca' }, marca)));
+  });
+  const lista = el('ol', { className: 'mapa-lista' }, itens);
+  // a sala que está na tela fica marcada no mapa
+  if ('IntersectionObserver' in window) {
+    const olhar = new IntersectionObserver(entradas => {
+      entradas.filter(e => e.isIntersecting).forEach(e => {
+        lista.querySelectorAll('.mapa-sala').forEach((a, i) => a.classList.toggle('mapa-vendo', `sala-${i + 1}` === e.target.id));
+      });
+    }, { rootMargin: '-45% 0px -45% 0px' });
+    requestAnimationFrame(() => trilha.querySelectorAll('.sala').forEach(s => olhar.observe(s)));
+    paginaAtual().aoSair(() => olhar.disconnect());
+  }
+  const { resumo } = dados;
+  const pct = resumo.exercicios_total ? Math.round(100 * resumo.exercicios_concluidos / resumo.exercicios_total) : 0;
+  // recolher o mapa deixa só os números das salas (a escolha fica guardada neste navegador)
+  const CHAVE = 'pq-mapa-recolhido';
+  const painel = el('nav', { className: 'hud-painel mapa-mundo', 'aria-label': 'Mapa do mundo' });
+  const recolher = el('button', { className: 'mapa-recolher', type: 'button' });
+  const aplicar = recolhido => {
+    painel.classList.toggle('mapa-recolhido', recolhido);
+    recolher.setAttribute('aria-expanded', String(!recolhido));
+    recolher.setAttribute('aria-label', recolhido ? 'Abrir o mapa do mundo' : 'Recolher o mapa do mundo');
+    recolher.title = recolhido ? 'Abrir o mapa' : 'Recolher o mapa';
+    recolher.textContent = recolhido ? '»' : '«';
+  };
+  recolher.addEventListener('click', () => {
+    const recolhido = !painel.classList.contains('mapa-recolhido');
+    aplicar(recolhido);
+    try { localStorage.setItem(CHAVE, recolhido ? '1' : '0'); } catch { /* sem armazenamento: só não lembra */ }
+  });
+  let guardado = false;
+  try { guardado = localStorage.getItem(CHAVE) === '1'; } catch { /* idem */ }
+  aplicar(guardado);
+  painel.append(
+    el('div', { className: 'mapa-cabeca' },
+      el('h2', { className: 'hud-painel-titulo' }, 'Mapa do mundo', el('span', { className: 'mapa-pct' }, `${pct}%`)),
+      recolher),
+    el('div', { className: 'barra mapa-barra', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': resumo.exercicios_total,
+      'aria-valuenow': resumo.exercicios_concluidos, 'aria-label': `${resumo.exercicios_concluidos} de ${resumo.exercicios_total} exercícios concluídos` },
+      el('i', { style: `width:${pct}%` })),
+    lista);
+  return painel;
 }
 
 export async function paginaTrilha() {
@@ -307,7 +368,10 @@ export async function paginaTrilha() {
   const centro = el('div', { className: 'trilha' }, salas);
   centro.addEventListener('click', () => fecharBaloes());
   ciclo.ouvir(document, 'keydown', e => { if (e.key === 'Escape') fecharBaloes(); });
-  const pagina = layoutApp(centro, { ativo: 'trilha', lateral: painelMissao(dados), jogador: dados.jogador, largo: true });
+  // o mundo: as salas de ponta a ponta, com o mapa (esquerda) e a missão (direita) flutuando por cima
+  const mundo = el('div', { className: 'mundo' }, centro, mapaDoMundo(dados, centro),
+    el('aside', { className: 'painel-missao', 'aria-label': 'Sua missão' }, painelMissao(dados)));
+  const pagina = layoutApp(mundo, { ativo: 'trilha', jogador: dados.jogador, largo: 'mundo' });
   requestAnimationFrame(() => colocarAvatar(centro, dados));
   if (sessao.usuario?.papel === 'aluno') ciclo.depois(700, () => tourDaTrilha());
   return pagina;

@@ -29,8 +29,7 @@ def publico(sessao: Session, usuario: Usuario) -> UsuarioPublico:
     turma = turma_do_aluno(sessao, usuario.id) if usuario.papel == "aluno" else None
     turmas = [turma.nome] if turma else []
     return UsuarioPublico(id=usuario.id, nome=usuario.nome, email=usuario.email, papel=usuario.papel,
-                          avatar=usuario.avatar,
-                          pintura=usuario.avatar if usuario.escolheu_cor else None, turmas=list(turmas))
+                          avatar=usuario.avatar, turmas=list(turmas))
 
 
 def _conferir_codigo_professor(dados: Cadastro, request: Request) -> None:

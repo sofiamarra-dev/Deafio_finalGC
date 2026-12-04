@@ -50,7 +50,8 @@ function comoFunciona() {
 
 function criaturas() {
   return el('section', { className: 'secao-inicio' },
-    titulo('As criaturas', 'Qual delas vai nascer do seu ovo?', 'Cada uma nasce de um jeito diferente de estudar. Qual vai ser a sua? Só estudando para descobrir.'),
+    titulo('As criaturas', 'Qual CodeMon está esperando para nascer?',
+      'Cada criatura tem uma personalidade e habilidades únicas. Estude, complete desafios e descubra qual será sua primeira evolução!'),
     el('ul', { className: 'cartoes-criatura' }, Object.entries(CRIATURAS).map(([id, c]) =>
       el('li', { className: 'cartao-criatura', style: `--cor:${c.corTipo}` },
         

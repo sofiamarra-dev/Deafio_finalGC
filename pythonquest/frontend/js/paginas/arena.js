@@ -9,7 +9,6 @@ import { paginaAtual } from '../ciclo.js';
 import { sessao } from '../estado.js';
 import { layoutApp } from '../componentes/layout.js';
 import { criarCriatura } from '../componentes/criaturas.js';
-import { CORES_OVO } from '../componentes/ovo.js';
 import { golpear } from '../componentes/golpe.js';
 import { icone } from '../componentes/icones.js';
 import { soltarConfete } from '../componentes/confete.js';
@@ -46,7 +45,7 @@ function cartaoColega(c, dados, agir) {
   const podeDesafiar = !motivo && dados.criatura && !dados.enviado && !dados.duelo_em_andamento;
   return el('li', { className: `colega${c.online ? ' colega-online' : ''}` },
     el('div', { className: 'colega-retrato' }, c.criatura
-      ? criarCriatura(c.criatura.especie, { forma: c.criatura.forma, rotulo: c.criatura.nome, pintura: CORES_OVO[c.criatura.pintura] })
+      ? criarCriatura(c.criatura.especie, { forma: c.criatura.forma, rotulo: c.criatura.nome})
       : criarCriatura('exploradora', { silhueta: true, rotulo: 'Criatura que ainda não nasceu' })),
     el('div', { className: 'colega-info' },
       el('p', { className: 'colega-nome' }, el('span', { className: 'ponto-online', 'aria-hidden': 'true' }), c.nome),
@@ -57,8 +56,38 @@ function cartaoColega(c, dados, agir) {
     icone('espadas', { tamanho: 18 }), 'Desafiar'));
 }
 
+/* O portão da Arena: a sua criatura numa plataforma pintada, o VS e o placar.
+   Fica guardado entre as consultas e só é refeito quando a criatura ou o placar mudam (o cenário pintado custa caro). */
+function criarPortao() {
+  let guardado = null, chave = '';
+  return d => {
+    const nova = JSON.stringify([d.criatura, d.placar]);
+    if (guardado && nova === chave) return guardado;
+    chave = nova;
+    const p = d.placar;
+    const bloco = (valor, nome, classe) => el('div', { className: `placar-bloco ${classe}` }, el('b', {}, String(valor)), el('span', {}, nome));
+    guardado = el('section', { className: 'arena-portao' },
+      el('div', { className: 'portao-lutador' },
+        el('div', { className: 'lutador-palco' }, d.criatura
+          ? criarCriatura(d.criatura.especie, { forma: d.criatura.forma, rotulo: d.criatura.nome, virado: true })
+          : criarCriatura('exploradora', { silhueta: true, rotulo: 'Criatura que ainda não nasceu' })),
+        el('div', { className: 'portao-placa' }, d.criatura
+          ? [el('p', { className: 'colega-nome' }, d.criatura.nome), el('p', { className: 'jogador-legenda' }, `Tipo ${d.criatura.tipo}`)]
+          : el('p', { className: 'jogador-legenda' }, 'Ovo ainda chocando'))),
+      el('div', { className: 'portao-centro' },
+        el('h1', { className: 'titulo-pagina' }, 'Arena'),
+        el('p', { className: 'portao-texto' }, 'Duelo de digitação ao vivo com a turma. Quem digita a linha certinha primeiro ataca.'),
+        el('span', { className: 'portao-vs', 'aria-hidden': 'true' }, 'VS')),
+      el('div', { className: 'arena-placar', 'aria-label': `${p.vitorias} vitórias, ${p.derrotas} derrotas, ${p.empates} empates` },
+        bloco(p.vitorias, 'vitórias', 'placar-vitorias'), bloco(p.derrotas, 'derrotas', 'placar-derrotas'), bloco(p.empates, 'empates', 'placar-empates')));
+    vestirBatalha(guardado, 4);
+    return guardado;
+  };
+}
+
 function paginaSaguao() {
   const ciclo = paginaAtual();
+  const portao = criarPortao();
   const corpo = el('div', { className: 'pagina-arena' }, el('p', { className: 'carregando' }, 'Abrindo a Arena…'));
   const erro = el('p', { className: 'aviso erro', hidden: true, role: 'alert' });
   let ultimo = '';
@@ -84,15 +113,8 @@ function paginaSaguao() {
     }
     ultimo = chave;
     const agora = Date.now();
-    const p = d.placar;
     corpo.replaceChildren(...[
-      el('h1', {}, 'Arena'),
-      el('p', { className: 'texto-2' }, 'Corrida de digitação ao vivo com os colegas da turma: depois de 3, 2, 1, aparece a mesma linha de código ',
-        'para os dois. Quem digitar certinho primeiro ataca, e quanto mais rápido, mais forte o golpe. A batalha contra os treinadores fica na trilha.'),
-      el('div', { className: 'arena-placar' },
-        d.criatura ? el('div', { className: 'arena-eu' }, criarCriatura(d.criatura.especie, { forma: d.criatura.forma, rotulo: d.criatura.nome, pintura: CORES_OVO[d.criatura.pintura] }),
-          el('div', {}, el('p', { className: 'colega-nome' }, d.criatura.nome), el('p', { className: 'jogador-legenda' }, `Tipo ${d.criatura.tipo}`))) : null,
-        el('p', {}, el('b', {}, `${p.vitorias}`), ' vitórias · ', el('b', {}, `${p.derrotas}`), ' derrotas · ', el('b', {}, `${p.empates}`), ' empates')),
+      portao(d),
       erro,
       !d.criatura ? el('p', { className: 'aviso' }, 'Sua criatura nasce quando você termina os exercícios Fácil e Intermediário da Sala 1. Aí você pode duelar.') : null,
       ...d.convites.map(c => el('section', { className: 'cartao convite-duelo', role: 'alert' },
@@ -109,7 +131,7 @@ function paginaSaguao() {
         el('button', { type: 'button', className: 'botao secundario pequeno', onclick: () => agir(() => api.acaoDuelo(d.enviado.id, 'cancelar')) }, 'Cancelar')) : null,
       d.tem_turma
         ? (d.colegas.length
-          ? [el('h2', { className: 'arena-subtitulo' }, `Sua turma · ${d.colegas.filter(c => c.online).length} na Arena agora`),
+          ? [el('h2', { className: 'arena-subtitulo' }, `Desafiantes da turma · ${d.colegas.filter(c => c.online).length} na Arena agora`),
             el('ul', { className: 'lista-colegas' }, d.colegas.map(c => cartaoColega(c, d, agir))),
             el('p', { className: 'jogador-legenda' }, 'Aparece como "na Arena" quem está com esta página aberta.')]
           : el('p', { className: 'aviso' }, 'Você é o primeiro da turma por aqui. Quando os colegas entrarem, eles aparecem nesta lista.'))
@@ -137,8 +159,8 @@ function paginaDuelo(id) {
   }
 
   function montar(d) {
-    eu = lutador('eu', { nome: d.eu.criatura.nome, sub: `${d.eu.nome} (você) · ${d.eu.criatura.tipo}`, tipo: d.eu.criatura.tipo, especie: d.eu.criatura.especie, forma: d.eu.criatura.forma, pintura: CORES_OVO[d.eu.criatura.pintura], golpe: d.eu.criatura.golpe, comemoracao: d.eu.criatura.comemoracao });
-    rival = lutador('ele', { nome: d.rival.criatura.nome, sub: `${d.rival.nome} · ${d.rival.criatura.tipo}`, tipo: d.rival.criatura.tipo, especie: d.rival.criatura.especie, forma: d.rival.criatura.forma, pintura: CORES_OVO[d.rival.criatura.pintura], golpe: d.rival.criatura.golpe, comemoracao: d.rival.criatura.comemoracao });
+    eu = lutador('eu', { nome: d.eu.criatura.nome, sub: `${d.eu.nome} (você) · ${d.eu.criatura.tipo}`, tipo: d.eu.criatura.tipo, especie: d.eu.criatura.especie, forma: d.eu.criatura.forma, golpe: d.eu.criatura.golpe, comemoracao: d.eu.criatura.comemoracao });
+    rival = lutador('ele', { nome: d.rival.criatura.nome, sub: `${d.rival.nome} · ${d.rival.criatura.tipo}`, tipo: d.rival.criatura.tipo, especie: d.rival.criatura.especie, forma: d.rival.criatura.forma, golpe: d.rival.criatura.golpe, comemoracao: d.rival.criatura.comemoracao });
     fala = el('p', { className: 'batalha-fala', 'aria-live': 'polite' });
     contagem = el('div', { className: 'contagem', 'aria-live': 'assertive', hidden: true });
     arena = el('section', { className: 'batalha-arena' }, rival.caixa, eu.caixa, fala, contagem);

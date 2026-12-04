@@ -55,7 +55,7 @@ function hudJogador(jogador) {
       title: dias === 1 ? '1 dia seguido de estudo' : `${dias} dias seguidos de estudo` },
       icone('fogo', { tamanho: 20 }), el('span', {}, String(dias)), el('span', { className: 'visualmente-oculto' }, ' dias seguidos')),
     jogador.bytes === undefined ? null : el('a', { className: 'hud-chip hud-bytes', href: '#loja', title: 'Seus bytes. Gaste na loja.' },
-      icone('moeda', { tamanho: 20 }), el('span', {}, String(jogador.bytes)), el('span', { className: 'visualmente-oculto' }, ' bytes'))
+      icone('moeda', { tamanho: 32 }), el('span', {}, String(jogador.bytes)), el('span', { className: 'visualmente-oculto' }, ' bytes'))
   ];
 }
 
@@ -90,7 +90,8 @@ const PAGINAS_DO_ALUNO = [
 ];
 
 /* jogador: o resumo que a página já tem (nível, XP, sequência, bytes). Sem ele, o HUD busca sozinho.
-   largo: a página usa a largura toda (a trilha e a arena, por exemplo). */
+   largo: a página usa a largura toda (a arena, por exemplo). largo: 'mundo' tira também as margens: o cenário vai de
+   uma borda à outra da tela (a trilha). */
 export function layoutApp(conteudo, { ativo = 'trilha', lateral = null, jogador = null, largo = false } = {}) {
   const aluno = sessao.usuario?.papel === 'aluno';
   const sair = el('button', { className: 'hud-botao', type: 'button', 'aria-label': 'Sair', title: 'Sair', onclick: async () => {
@@ -120,7 +121,7 @@ export function layoutApp(conteudo, { ativo = 'trilha', lateral = null, jogador 
     aluno ? montarHud(jogador) : el('span', { className: 'hud-quem' }, sessao.usuario?.nome || ''),
     el('div', { className: 'hud-acoes' }, som, sair));
 
-  return el('div', { className: `app${largo ? ' app-largo' : ''}` }, hud,
+  return el('div', { className: `app${largo ? ' app-largo' : ''}${largo === 'mundo' ? ' app-mundo' : ''}` }, hud,
     el('div', { className: `app-corpo${lateral ? ' app-com-lateral' : ''}` },
       el('main', { className: 'coluna-centro' }, conteudo),
       lateral ? el('aside', { className: 'coluna-direita', 'aria-label': 'Painel da missão' }, lateral) : null));

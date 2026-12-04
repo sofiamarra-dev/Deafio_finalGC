@@ -66,6 +66,7 @@ async function desenhar() {
   }
   if (!ciclo.ativo) return; // o usuário já foi para outra página
   document.getElementById('camada-modal').replaceChildren();
+  conteudo.classList?.add('pagina-entra');  // transição curta entre telas (desligada com "reduzir movimento")
   principal.replaceChildren(conteudo);
   window.scrollTo(0, 0);
   principal.focus({ preventScroll: true });

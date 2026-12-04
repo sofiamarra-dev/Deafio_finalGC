@@ -263,14 +263,13 @@ p.titulo-jogador{margin:0 0 6px;font-size:13px}
 
 /* Molduras da loja: no cartão do nome (prévia), na linha do ranking e no topo do perfil */
 .moldura-pixel{border:4px solid #4ade80;border-radius:0;box-shadow:4px 4px 0 #166534,-4px -4px 0 #bbf7d0}
-.moldura-neon{border-color:#e879f9;box-shadow:0 0 10px 1px #e879f9,inset 0 0 10px rgba(232,121,249,.35);animation:neon-pulsa 2.4s ease-in-out infinite}
-@keyframes neon-pulsa{50%{box-shadow:0 0 18px 3px #e879f9,inset 0 0 14px rgba(232,121,249,.5)}}
+/* neon aceso fixo (sem piscar); o seletor com .app ganha da sombra verde da linha "você" */
+.moldura-neon,.app .moldura-neon{border-color:#e879f9;box-shadow:0 0 12px 2px rgba(232,121,249,.85),inset 0 0 12px rgba(232,121,249,.4)}
 .moldura-dourada{border:3px solid transparent;
   background:linear-gradient(var(--superficie),var(--superficie)) padding-box,linear-gradient(135deg,#fde68a,#b45309 40%,#fde68a 60%,#92400e) border-box;
   box-shadow:0 0 14px rgba(250,204,21,.35)}
 .linha-eu.moldura-dourada{background:linear-gradient(var(--verde-fundo),var(--verde-fundo)) padding-box,linear-gradient(var(--superficie),var(--superficie)) padding-box,
   linear-gradient(135deg,#fde68a,#b45309 40%,#fde68a 60%,#92400e) border-box}
-@media (prefers-reduced-motion:reduce){.moldura-neon{animation:none}}
 .abas-loja{flex-wrap:nowrap}
 .abas-loja .aba{flex:1;justify-content:center;padding:10px 8px}
 /* largura e altura fixas: com width:auto o Safari calculava largura zero e a criatura sumia */

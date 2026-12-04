@@ -33,7 +33,9 @@ def compras(sessao: Session, aluno_id: int) -> list[Compra]:
 
 
 def saldo(sessao: Session, aluno_id: int) -> int:
-    gasto = sessao.scalar(select(func.coalesce(func.sum(Compra.preco), 0)).where(Compra.aluno_id == aluno_id))
+    # Item que saiu da loja (como os efeitos de golpe) não conta mais como gasto: os bytes voltam para o aluno.
+    gasto = sessao.scalar(select(func.coalesce(func.sum(Compra.preco), 0))
+                          .where(Compra.aluno_id == aluno_id, Compra.item_id.in_(list(ITENS))))
     return bytes_ganhos(sessao, aluno_id)["total"] - int(gasto)
 
 

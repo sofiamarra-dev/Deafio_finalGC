@@ -2,6 +2,7 @@
    Cada sala é uma pintura só (num canvas pequeno, ampliado com "pixelated"): chão com manchas naturais,
    um caminho que passa por baixo dos nós, enfeites do tema longe do caminho, luz e sombra.
    A pintura é refeita quando o tamanho da sala muda. Nada vem de imagem externa. */
+import { reservarCenas, pintarCenas } from './cenas.js';
 import { paginaAtual } from '../ciclo.js';
 import {
   sorteador, ruido, rgb, corDaPaleta, novaTela, preencherPixels, px, elipse, brilho, ENFEITES
@@ -16,7 +17,7 @@ const TEMAS = [
     folha: ['#1f5a24', '#2f7d32', '#4caf50', '#a5e07a'], tronco: ['#5c3a1a', '#7a5028'], fruta: '#ff5a5a',
     flor: ['#ffd84d', '#ff7a9c', '#ffffff', '#9ecbff'], tufo: ['#2a6a26', '#6cbf4a'],
     pedra: ['#6b7280', '#8a939b', '#c3c9cf'], agua: ['#2f7fc1', '#4aa3df', '#bfe6ff'], margem: '#7a5c34', vitoria: true,
-    enfeites: { arvore: 6, arbusto: 5, flores: 8, pedra: 3, lago: 1 }, tufos: 0.012, particula: 'vagalume',
+    enfeites: { arvore: 6, arbusto: 6, flores: 10, pedra: 4, lago: 1 }, tufos: 0.014, particula: 'vagalume',
     ceu: ['#4aa3f0', '#7cc4ff', '#bfe6ff'], longe: ['#6f9fd0', '#8fb6dc'], perto: ['#2f7d32', '#3f8f45'], linha: 'arvores',
     plataforma: ['#3d7d31', '#5aa242', '#7cc85a', '#a5e07a'], terra: ['#5e4222', '#7a5c34']
   },
@@ -26,7 +27,7 @@ const TEMAS = [
     folha: ['#2f5a2a', '#4f8a3a', '#7cb35a', '#b5e08a'], tronco: ['#5c3a1a', '#7a5028'], fruta: '#ff7a59',
     flor: ['#ff5a8a', '#ffd84d'], tufo: ['#8a7a3a', '#c2b064'],
     pedra: ['#8a5a3a', '#a8744c', '#d2a073'], agua: ['#2f7fc1', '#4aa3df', '#bfe6ff'], margem: '#8a6338',
-    enfeites: { cacto: 7, pedra: 5, placa: 2, osso: 2 }, tufos: 0.006, particula: 'poeira',
+    enfeites: { cacto: 7, pedra: 5, arbusto: 2, flores: 2, placa: 1, osso: 2, lago: 1 }, tufos: 0.009, particula: 'poeira',
     ceu: ['#e86a4a', '#f59a5a', '#ffd08a'], longe: ['#b0604a', '#c97a55'], perto: ['#b07b45', '#c99055'], linha: 'mesas',
     plataforma: ['#a8783f', '#c99b5a', '#e6c184', '#f3d9a8'], terra: ['#6b4c2a', '#8a6338']
   },
@@ -37,7 +38,7 @@ const TEMAS = [
     flor: ['#7fc8f8'], tufo: ['#9bb5c8', '#ffffff'],
     pedra: ['#6b7280', '#8a939b', '#c3c9cf'], agua: ['#5aa0d0', '#8fc8ec', '#e6f6ff'], margem: '#ffffff',
     cristal: ['#5aa0d0', '#9fd6f8', '#ffffff'], luz: 'rgba(160,220,255,1)',
-    enfeites: { pinheiro: 8, pedra: 4, cristal: 3, lago: 1 }, tufos: 0.004, particula: 'neve',
+    enfeites: { pinheiro: 9, pedra: 5, cristal: 3, lago: 1 }, tufos: 0.006, particula: 'neve',
     ceu: ['#7f9fc0', '#a9c4dc', '#dceaf5'], longe: ['#9bb0c6', '#c9d8e6'], perto: ['#e6f1f8', '#ffffff'], linha: 'pinheiros',
     plataforma: ['#a9c4d8', '#d3e4f0', '#f7fbfe', '#ffffff'], terra: ['#7891a6', '#9bb5c8']
   },
@@ -75,10 +76,12 @@ export function temaDaSala(ordem) {
 /* ---------- Chão ---------- */
 
 function pintarChao(tela, t, semente) {
-  const n = ruido(semente), detalhe = ruido(semente + 7);
+  const n = ruido(semente), detalhe = ruido(semente + 7), terreno = ruido(semente + 19);
   const paleta = t.chao.map(rgb);
   preencherPixels(tela, (x, y) => {
-    let v = n(x, y, t.chaoEscala) * 0.8 + detalhe(x, y, 5) * 0.35 - 0.08;
+    // terreno: manchas grandes mais claras e mais escuras (dunas, clareiras), para o chão não parecer um papel de parede
+    const relevo = t.ladrilho ? 0 : (terreno(x, y, 70) - 0.5) * 0.45;
+    let v = n(x, y, t.chaoEscala) * 0.8 + detalhe(x, y, 5) * 0.35 - 0.08 + relevo;
     if (t.ladrilho === 'pedra') {
       const linha = Math.floor(y / 6), desloc = linha % 2 ? 4 : 0;
       const junta = y % 6 === 0 || (x + desloc) % 8 === 0;
@@ -246,9 +249,44 @@ function pintarSala(secao, ordem, fundo) {
   const pontos = nos.length ? [[tela.l / 2, topo], ...nos, [tela.l / 2, tela.a + 4]] : [];
   const caminho = pintarCaminho(tela, t, pontos, semente);
   const livres = [...secao.querySelectorAll('.divisor-nivel span, .no')].map(e => caixaRelativa(e, secao, 4));
-  const luzes = espalharEnfeites(tela, t, { semente, caminho, livres, topo });
+  const horizonte = secao.closest('.mundo') && faixa ? Math.round(caixaRelativa(faixa, secao, 0)[1] + (topo - caixaRelativa(faixa, secao, 0)[1]) * 0.55) : 0;
+  // as cenas vivas da sala (lago com pescador, fonte, fogueira...) reservam o seu canto antes dos enfeites
+  const ar = secao.querySelector('.sala-ar');
+  const cenas = ar && secao.closest('.mundo') ? reservarCenas(tela, t, caminho, [...livres, [0, 0, tela.l, Math.max(topo, horizonte + 6)]], secao, ordem) : [];
+  for (const c of cenas) livres.push([c.x, c.y, c.x + c.l, c.y + c.a]);
+  const luzes = espalharEnfeites(tela, t, { semente, caminho, livres, topo: Math.max(topo, horizonte + 6) });
+  if (ar) pintarCenas(tela, t, cenas, ar, luzes);
+  if (horizonte > 8) pintarHorizonte(tela, t, horizonte, semente);
   iluminar(tela, t, luzes);
   fundo.replaceChildren(tela.canvas);
+}
+
+/* No mundo em tela cheia, o alto de cada sala mostra o que está longe: céu, montanhas e a linha de árvores
+   (salas abertas) ou a parede (masmorra, oficina, caverna). A placa da sala fica pendurada na frente. */
+function pintarHorizonte(telaDaSala, t, horizonte, semente) {
+  // pinta numa tela só do horizonte e cola por cima: preencherPixels reescreve a tela inteira e apagaria o chão
+  const tela = novaTela(telaDaSala.l, horizonte + 6);
+  const { ctx, l } = tela;
+  const s = sorteador(semente + 31);
+  if (t.ceu) {
+    const ceu = t.ceu.map(rgb);
+    preencherPixels(tela, (x, y) => y <= horizonte ? corDaPaleta(ceu, y / horizonte, x, y, 1) : null);
+    if (t.nome === 'deserto') { elipse(ctx, l * 0.78, horizonte * 0.4, 9, 9, '#ffe0a8'); elipse(ctx, l * 0.78, horizonte * 0.4, 7, 7, '#fff3d0'); }
+    else elipse(ctx, l * 0.85, horizonte * 0.25, 5, 5, '#fff7d6');
+    for (let i = 0; i < Math.max(3, Math.round(l / 70)); i++) nuvem(ctx, s() * l, 4 + s() * horizonte * 0.35, 4 + s() * 5);
+    cordilheira(ctx, l, horizonte - 4, horizonte * 0.6, t.longe[0], semente + 7, 40, true, t.nome === 'deserto' ? null : '#eef5fb');
+    cordilheira(ctx, l, horizonte - 1, horizonte * 0.32, t.longe[1], semente + 9, 22);
+    linhaDoHorizonte(ctx, t, l, horizonte + 1, s);
+  } else {
+    paredeInterna(tela, t, horizonte, semente + 13);
+    px(ctx, 0, horizonte - 2, '#0b0d0f', l, 3);
+    const luzes = [];
+    if (t.interior === 'tijolos') for (let x = l * 0.1; x < l; x += 70) ENFEITES.tocha(ctx, x, horizonte - 3, t, s, luzes);
+    luzes.forEach(([x, y, r, cor]) => brilho(ctx, x, y, r, cor, 0.5));
+  }
+  // sombra curta no pé do horizonte: separa o longe do chão
+  telaDaSala.ctx.drawImage(tela.canvas, 0, 0, l, horizonte + 2, 0, 0, l, horizonte + 2);
+  for (let k = 0; k < 3; k++) { telaDaSala.ctx.fillStyle = `rgba(0,0,0,${0.28 - k * 0.08})`; telaDaSala.ctx.fillRect(0, horizonte + 2 + k, l, 1); }
 }
 
 /* Pinta a sala (e repinta quando ela muda de tamanho). */
@@ -261,7 +299,7 @@ export function vestirSala(secao, ordem, { comParticulas = true } = {}) {
   const ar = document.createElement('div');
   ar.className = 'sala-ar';
   ar.setAttribute('aria-hidden', 'true');
-  if (comParticulas) particulas(ar, t, ordem);
+  if (comParticulas) particulas(ar, t, ordem, 30); // a sala ocupa a tela toda: mais vagalumes, neve etc.
   secao.prepend(fundo, ar);
   let ultimo = '', espera = null;
   const repintar = () => {
