@@ -63,22 +63,39 @@ PC de casa
 |---|---|---|---|
 | 1.1 | Commit do reforço do guarda do corretor (`executor.py`) | Já estava pronto e testado | Feito (04/12/2026) |
 | 1.2 | Limites por IP lendo o IP real | Atrás do Funnel todos chegam como `127.0.0.1`: um aluno errando a senha bloquearia o site inteiro. E numa sala de aula todos dividem o mesmo IP (o limite de 20 cadastros por hora trava a 21ª conta). Feito: o app lê o `X-Forwarded-For` só quando o pedido vem do próprio PC (`PROXIES_CONFIAVEIS`, padrão `127.0.0.1,::1`), e os limites por IP ficaram folgados para sala de aula (100 falhas/15 min, 60 cadastros/h); o limite por e-mail continua protegendo cada conta. **Conferir na etapa 2** que o Funnel manda o cabeçalho | Feito (04/12/2026) |
-| 1.3 | Banco e projeto fora do OneDrive em produção | O OneDrive sincroniza dados de alunos para a nuvem e pode corromper o SQLite no meio de uma gravação | A fazer |
+| 1.3 | Banco e projeto fora do OneDrive em produção | O OneDrive sincroniza dados de alunos para a nuvem e pode corromper o SQLite no meio de uma gravação | Feito (04/12/2026): projeto clonado em `~/Deafio_finalGC` dentro do Ubuntu (WSL2) |
 | 1.4 | Aviso de dados no cadastro | O aluno (e o responsável, se for menor) precisa saber o que é coletado e quem vê. Feito: página `#privacidade` (aberta a todos, em linguagem simples) e duas caixas no cadastro, "Li e concordo" e "Se eu tiver menos de 18 anos, alguém responsável por mim sabe e concorda" (sem perguntar a idade, para não parecer porta de site adulto). O servidor recusa o cadastro sem elas e guarda quando e qual versão foi aceita (`usuarios.aviso_aceito_em` e `aviso_versao`) | Feito (04/12/2026) |
 | 1.5 | "Apagar minha conta" | Direito garantido pela LGPD. Feito: no perfil, o aluno confirma com a senha e tudo dele é apagado em cascata (`POST /api/contas/apagar`). Professor não apaga por aqui (as turmas dele têm alunos) | Feito (04/12/2026) |
 | 1.6 | Retenção: 6 meses depois de encerrada, a turma perde os dados dos alunos | Minimizar o que fica guardado. Feito (`servicos/retencao.py`): apaga matrículas, respostas e XP da turma; ficam a conta e a trilha do aluno, as conquistas dadas e as publicações do professor. Roda quando o servidor liga e por `python -m app.servicos.retencao` | Feito (04/12/2026) |
 | 1.7 | Imagem de conquista visível só para quem é da turma | Hoje qualquer aluno abre a imagem de conquista de qualquer professor (`servicos/conquistas_professor.py`). Agora o aluno só vê se a conquista está ativa na turma dele, se ele ganhou ou se alguém a pôs em destaque no perfil | Feito (04/12/2026) |
-| 1.8 | Rodar os testes com `CORRETOR=docker` | O corretor com Docker nunca foi testado na auditoria | A fazer (no WSL) |
-| 1.9 | `URL_SITE` com o endereço do Funnel e `AMBIENTE=producao` | O link de recuperação de senha e o cookie `Secure` dependem disso | A fazer |
+| 1.8 | Rodar os testes com `CORRETOR=docker` | O corretor com Docker nunca foi testado na auditoria | Feito (04/12/2026): 255 passando no WSL com Docker (~17 min). Achou 2 problemas, corrigidos: `opentelemetry-api` fixado em 1.45.3 e a linha do erro do aluno no Python 3.12 |
+| 1.9 | `URL_SITE` com o endereço do Funnel e `AMBIENTE=producao` | O link de recuperação de senha e o cookie `Secure` dependem disso | Feito (04/12/2026) |
 
 ### Etapa 2: hospedagem
 
-- Instalar o WSL2 (Ubuntu), o Docker Engine dentro dele e baixar a imagem `python:3.12-alpine`.
-- Copiar o projeto para dentro do WSL (fora do OneDrive), com `.env` de produção.
-- Ligar o app como serviço (systemd ou Docker Compose), subindo sozinho no boot.
-- Instalar o Tailscale, renomear a máquina e ligar o Funnel apontando para a porta 8000.
-- BitLocker no disco onde fica o WSL; backup criptografado.
+Feito em 04/12/2026:
+
+- WSL2 com Ubuntu 26.04, Docker do Ubuntu (`docker.io`, sem Docker Desktop) e a imagem `python:3.12-alpine`.
+- Projeto clonado em `~/Deafio_finalGC` dentro do Ubuntu, com `.env` de produção (`AMBIENTE=producao`,
+  `CORRETOR=docker`, `URL_SITE=https://pythonquest.tailb08857.ts.net`, código de professor próprio).
+- **Ligar é manual** (decisão do dono do PC): abrir o Ubuntu e rodar
+  `cd ~/Deafio_finalGC && bash pythonquest/rodar/servidor.sh` (Ctrl+C desliga). O script guarda uma cópia do banco
+  em `backend/backups/` antes de atualizar. Porta **8100**, separada da 8000 do desenvolvimento no Windows, para o
+  Funnel nunca entregar o servidor de desenvolvimento (que corrige sem Docker).
+- Tailscale no Windows (máquina `pythonquest`), HTTPS ligado e Funnel (`tailscale funnel --bg 8100`, fica ligado
+  mesmo depois de reiniciar; desligar com `tailscale funnel reset`). Com o servidor desligado, o link dá erro 502.
+- Conferido pelo link público: certificado válido (Let's Encrypt), cookie `Secure`, cadastro com aceite, apagar conta,
+  e o IP real do visitante chega no servidor (um `X-Forwarded-For` inventado é ignorado).
+- Robôs da internet começam a varrer o endereço minutos depois de ligar (procuram `/wp-admin`, `/.env`, `/backup.zip`):
+  é normal, todos recebem 404.
+
+Falta:
+
 - Testar de um celular no 4G (fora da rede de casa).
+- BitLocker no disco C: e backup criptografado (o backup diário entra na etapa 3, pelo n8n).
+- E-mail de recuperação de senha (SMTP no `.env`): sem ele, em produção o aluno que esquece a senha fica sem entrar.
+- O Python do Windows recusa o certificado do link (lista de certificados raiz antiga): só afeta scripts no Windows,
+  não os navegadores. Testes por script: rodar no Ubuntu.
 
 ### Etapa 3: n8n (só para professores e para o administrador, nunca para alunos)
 
