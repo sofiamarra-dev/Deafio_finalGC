@@ -4,12 +4,12 @@ ordem: 1
 titulo: Fundamentos de Python
 descricao: Variáveis, tipos, print, input e operadores.
 guia: |
-  print() mostra um valor na tela: print("Olá") escreve Olá.
-  input() lê uma linha digitada e devolve sempre um TEXTO (str).
-  Para fazer conta com o que foi digitado, converta: int(input()) para inteiros, float(input()) para decimais.
-  Variáveis guardam valores: idade = 15.
-  Operadores: + soma, - subtrai, * multiplica, / divide (resultado decimal), // divisão inteira, % resto, `**` potência.
-  Com textos, + junta: "Py" + "thon" vira "Python".
+  print() mostra um valor no terminal. Por exemplo: print("Olá") escreve Olá.
+  input() lê o que foi digitado e devolve sempre uma string (texto).
+  Para fazer conta com o que foi digitado no input é preciso converter o texto (string) para um número: int para inteiros, float para decimais.
+  Variáveis é onde podemos armazenar informações, por exemplo: idade = 15.
+  Operadores: + soma | - subtração |  * multiplicação | / divizão (para decimais) | // divisão (para números inteiros) | % resto | `**` potência.
+  Exemplo de soma de duas strings (texto): "Py" + "thon" vira "Python".
 
 exercicios:
   - id: fundamentos-c1
