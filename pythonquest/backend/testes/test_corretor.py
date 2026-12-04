@@ -163,6 +163,39 @@ def test_sandbox_continua_aceitando_python_comum():
     assert r["saida"] == "4.0|olá\n" and r["codigo_saida"] == 0
 
 
+def test_sandbox_nao_e_enganado_trocando_funcoes_que_a_guarda_usaria():
+    """Ataques reais da auditoria: o aluno troca funções de módulos e de builtins antes de abrir um arquivo."""
+    from app.config import PASTA_BACKEND
+    alvo = repr(str(PASTA_BACKEND / "app" / "config.py"))
+    for truque in ("import os, sys\nos.path.realpath = lambda p: sys.prefix",
+                   "import builtins\nbuiltins.isinstance = lambda *a: True",
+                   "import builtins\nbuiltins.any = lambda *a: True",
+                   "import builtins\nbuiltins.PermissionError = None"):
+        r = _rodar(f"{truque}\nprint(open({alvo}).read()[:50])")
+        assert "Configura" not in r["saida"] and r["codigo_saida"] != 0, truque
+
+
+def test_sandbox_nao_deixa_montar_codigo_a_mao():
+    for codigo in ("def f(): return 1\nf.__code__.replace(co_consts=(None, 2))",
+                   "import marshal\nmarshal.loads(b'')"):
+        r = _rodar(codigo)
+        assert r["codigo_saida"] != 0 and "PermissionError" in r["erro"], codigo
+
+
+def test_sandbox_recusa_modulo_fora_dos_basicos_e_aceita_os_basicos():
+    r = _rodar("import sqlite3")
+    assert r["codigo_saida"] != 0 and "PermissionError" in r["erro"]
+    r = _rodar("import random, statistics, fractions, decimal, dataclasses, itertools, functools, string\n"
+               "from collections import Counter\nprint(Counter('aab')['a'], statistics.mean([1, 3]))")
+    assert r["saida"] == "2 2\n" and r["codigo_saida"] == 0, r["erro"]
+
+
+def test_erro_do_aluno_continua_mostrando_a_linha():
+    r = _rodar("x = 1\nprint(x / 0)")
+    assert 'File "programa.py", line 2' in r["erro"] and "print(x / 0)" in r["erro"]
+    assert r["erro"].strip().endswith("ZeroDivisionError: division by zero")
+
+
 def test_saida_gigante_e_cortada():
     r = _rodar("print('x' * 5_000_000)")
     assert len(r["saida"]) <= 64 * 1024

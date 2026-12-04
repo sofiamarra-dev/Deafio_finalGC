@@ -133,6 +133,20 @@ Além disso, processos filhos sobreviviam ao tempo limite.
 - a saída vai para arquivos e é cortada em 64 KB;
 - a entrada e a saída usam UTF-8, para os acentos saírem certos no Windows.
 
+**Brecha achada depois (03/12/2026) e corrigida:** o guarda conferia o caminho com funções que o próprio aluno
+conseguia trocar. Com duas linhas (`os.path.realpath = ...` ou `builtins.isinstance = ...`), o aluno lia qualquer
+arquivo do servidor, inclusive o `.env` e o banco. Agora:
+
+- o guarda recusa **toda** abertura de arquivo; os módulos comuns (math, random, collections, json, re, datetime,
+  statistics...) são carregados antes de o código do aluno rodar;
+- quando é chamado, o guarda não usa nenhuma função de módulo nem builtin: só compara textos e usa valores
+  guardados na hora de instalar;
+- também bloqueia montar código à mão (`code.replace`, `marshal`);
+- testes: `test_sandbox_nao_e_enganado_trocando_funcoes_que_a_guarda_usaria` e os seguintes, em `test_corretor.py`.
+
+Mesmo assim, não é um isolamento perfeito: quem domina os detalhes internos do Python ainda pode achar brechas.
+Serve para testes com pessoas conhecidas; aberto ao público, use o Docker.
+
 No Docker, o contêiner ganhou nome, limite de arquivos abertos e de tamanho de arquivo, e é removido com
 `docker rm -f` quando estoura o tempo.
 
