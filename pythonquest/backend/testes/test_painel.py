@@ -23,7 +23,7 @@ def test_minha_evolucao_mostra_onde_melhorar(aluno):
 
 def test_painel_da_turma_so_para_o_professor_dono(cliente):
     ana = TestClient(app)
-    assert ana.post("/api/contas/cadastro", json={"nome": "Ana Souza", "email": "ana@x.com", "senha": "12345678",
+    assert ana.post("/api/contas/cadastro", json={"aceite_dados": True, "responsavel_ciente": True, "nome": "Ana Souza", "email": "ana@x.com", "senha": "12345678",
                                                   "codigo_turma": "ABC234"}).status_code == 201
     _resolver(ana, "fundamentos-c1")  # a lição de conceitos abre a sala
     _resolver(ana, "fundamentos-f1")

@@ -238,3 +238,13 @@
 .conquista-destaque label{display:flex;gap:6px;align-items:center;font-size:13px;margin-top:4px}
 .conquista-turma-linha{display:flex;align-items:center;gap:10px;cursor:pointer}
 .lista-conquistas-turma li{align-items:center}
+/* Caixas do aviso de dados no cadastro */
+.campo-caixa{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45;color:var(--texto-2);cursor:pointer}
+.campo-caixa[hidden]{display:none}
+.campo-caixa input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:var(--verde);cursor:pointer}
+.campo-caixa a{color:inherit;text-decoration:underline}
+/* Página "Como cuidamos dos seus dados" */
+.privacidade{max-width:640px}
+.privacidade-bloco h2{font-size:18px;margin:22px 0 6px}
+.privacidade-bloco ul{margin:0;padding-left:20px;display:grid;gap:4px;line-height:1.5}
+.privacidade .botao{margin-top:24px}

@@ -53,17 +53,17 @@ def test_muitas_falhas_do_mesmo_computador_bloqueiam_mesmo_trocando_o_email(clie
 
 def test_muitos_cadastros_do_mesmo_computador_bloqueiam(cliente):
     for i in range(cadastros_por_ip.maximo):
-        r = cliente.post("/api/contas/cadastro", json={"nome": "Aluno", "email": f"a{i}@x.com", "senha": "12345678"})
+        r = cliente.post("/api/contas/cadastro", json={"aceite_dados": True, "responsavel_ciente": True, "nome": "Aluno", "email": f"a{i}@x.com", "senha": "12345678"})
         assert r.status_code == 201, r.text
         cliente.post("/api/contas/sair")
-    r = cliente.post("/api/contas/cadastro", json={"nome": "Aluno", "email": "a99@x.com", "senha": "12345678"})
+    r = cliente.post("/api/contas/cadastro", json={"aceite_dados": True, "responsavel_ciente": True, "nome": "Aluno", "email": "a99@x.com", "senha": "12345678"})
     assert r.status_code == 429
 
 
 def test_uma_turma_inteira_no_mesmo_ip_consegue_se_cadastrar(cliente):
     # Numa sala de aula todos saem pelo mesmo IP: 30 cadastros seguidos não podem ser bloqueados.
     for i in range(30):
-        r = cliente.post("/api/contas/cadastro", json={"nome": "Aluno", "email": f"t{i}@x.com", "senha": "12345678"})
+        r = cliente.post("/api/contas/cadastro", json={"aceite_dados": True, "responsavel_ciente": True, "nome": "Aluno", "email": f"t{i}@x.com", "senha": "12345678"})
         assert r.status_code == 201, r.text
         cliente.post("/api/contas/sair")
 
@@ -96,7 +96,7 @@ def test_visitante_direto_nao_escapa_do_limite_inventando_o_ip(fabrica):
 
 
 def test_cookie_de_sessao_e_protegido(cliente):
-    r = cliente.post("/api/contas/cadastro", json={"nome": "Bia", "email": "bia@x.com", "senha": "12345678"})
+    r = cliente.post("/api/contas/cadastro", json={"aceite_dados": True, "responsavel_ciente": True, "nome": "Bia", "email": "bia@x.com", "senha": "12345678"})
     cookie = r.headers["set-cookie"].lower()
     assert "httponly" in cookie and "samesite=lax" in cookie
 
@@ -137,3 +137,25 @@ def test_indices_novos_existem(fabrica):
     motor = fabrica.kw["bind"]
     assert "ix_duelos_estado" in {i["name"] for i in inspect(motor).get_indexes("duelos")}
     assert "ix_sessoes_expira_em" in {i["name"] for i in inspect(motor).get_indexes("sessoes")}
+
+
+def test_cadastro_exige_o_aviso_de_dados(cliente, fabrica):
+    base = {"nome": "Leo", "email": "leo@x.com", "senha": "12345678"}
+    r = cliente.post("/api/contas/cadastro", json=base)
+    assert r.status_code == 422 and "dados" in r.json()["detail"]
+    r = cliente.post("/api/contas/cadastro", json={**base, "aceite_dados": True})
+    assert r.status_code == 422 and "responsável" in r.json()["detail"]
+    r = cliente.post("/api/contas/cadastro", json={**base, "aceite_dados": True, "responsavel_ciente": True})
+    assert r.status_code == 201
+    with fabrica() as s:
+        leo = s.scalar(select(Usuario).where(Usuario.email == "leo@x.com"))
+        assert leo.aviso_aceito_em is not None and leo.aviso_versao == 1
+
+
+def test_professor_so_precisa_aceitar_o_aviso(cliente, monkeypatch):
+    from app.config import obter_configuracao
+    monkeypatch.setattr(obter_configuracao(), "codigo_professor", "segredo-prof")
+    r = cliente.post("/api/contas/cadastro", json={"nome": "Prof Novo", "email": "novo@x.com", "senha": "12345678",
+                                                   "papel": "professor", "codigo_professor": "segredo-prof",
+                                                   "aceite_dados": True})
+    assert r.status_code == 201, r.text

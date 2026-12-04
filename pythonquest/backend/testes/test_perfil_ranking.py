@@ -5,7 +5,7 @@ def _cadastrar(cliente, nome, email, turma=None):
     dados = {"nome": nome, "email": email, "senha": "12345678"}
     if turma:
         dados["codigo_turma"] = turma
-    assert cliente.post("/api/contas/cadastro", json=dados).status_code == 201
+    assert cliente.post("/api/contas/cadastro", json={"aceite_dados": True, "responsavel_ciente": True, **dados}).status_code == 201
 
 
 def test_perfil_editavel_e_sem_email_no_publico(aluno):

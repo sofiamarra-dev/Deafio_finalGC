@@ -49,7 +49,7 @@ def test_aluno_apaga_a_propria_conta_e_nada_dele_fica_no_banco(aluno, fabrica):
     entrar = aluno.post("/api/contas/entrar", json={"email": "bia@x.com", "senha": "12345678"})
     assert entrar.status_code == 401
     # o e-mail fica livre para uma conta nova
-    assert aluno.post("/api/contas/cadastro", json={"nome": "Bia", "email": "bia@x.com", "senha": "12345678"}).status_code == 201
+    assert aluno.post("/api/contas/cadastro", json={"aceite_dados": True, "responsavel_ciente": True, "nome": "Bia", "email": "bia@x.com", "senha": "12345678"}).status_code == 201
 
 
 def test_professor_nao_apaga_a_conta_por_aqui(cliente):

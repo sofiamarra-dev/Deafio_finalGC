@@ -56,7 +56,7 @@ def test_criatura_so_e_pintada_depois_de_escolher_a_cor(aluno):
 def test_ovo_da_turma_racha_com_a_media_de_salas(cliente, fabrica):
     def novo(nome, email):
         c = TestClient(app)
-        assert c.post("/api/contas/cadastro", json={"nome": nome, "email": email, "senha": "12345678",
+        assert c.post("/api/contas/cadastro", json={"aceite_dados": True, "responsavel_ciente": True, "nome": nome, "email": email, "senha": "12345678",
                                                     "codigo_turma": "ABC234"}).status_code == 201
         return c
     ana, caio = novo("Ana Souza", "ana@x.com"), novo("Caio Lima", "caio@x.com")
