@@ -46,6 +46,9 @@ class Configuracao(BaseSettings):
     ia_chave: str = ""             # chave de acesso, se a IA pedir (nunca vai para o Git: fica no .env)
     ia_url: str = ""               # endereço, para IA que roda num servidor próprio (ex.: Ollama)
     ia_tempo_limite_s: float = 8.0  # passou disso, cai na dica fixa
+    # Cada uso da IA liga separado (PAINEL-PROFESSOR.md, seção 14). As dicas seguem como sempre (ligadas quando há IA).
+    ia_dicas: bool = True
+    ia_gerar_atividades: bool = False  # gerar questões a partir de um PDF (aba Atividades → Importar)
 
     @field_validator("url_banco")
     @classmethod

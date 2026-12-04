@@ -28,8 +28,17 @@ class Ganho:
     partes: list[dict] = field(default_factory=list)
 
 
+def fator_de_xp_pct(erros: int, dicas: int, desconto_erro_pct: int = round(DESCONTO_ERRO * 100),
+                    desconto_dica_pct: int = round(DESCONTO_DICA * 100)) -> int:
+    """A conta comum da trilha e das atividades da turma, em porcentagem inteira: 100%, +50% de primeira,
+    menos o desconto por erro e por dica, nunca abaixo de 40%. Só calcula; quem chama decide onde gravar."""
+    fator = 100 + (round(BONUS_PRIMEIRA * 100) if erros == 0 else 0) - desconto_erro_pct * erros - desconto_dica_pct * dicas
+    return max(fator, round(MINIMO * 100))
+
+
 def calcular_xp(xp_base: int, tentativas: int, dicas: int, modulo_concluido: bool) -> Ganho:
     erros = max(tentativas - 1, 0)
+    # mesma regra de fator_de_xp_pct (um teste garante), mas em float, como sempre foi, para o XP da trilha não mudar
     fator = 1 + (BONUS_PRIMEIRA if erros == 0 else 0) - DESCONTO_ERRO * erros - DESCONTO_DICA * dicas
     fator = max(fator, MINIMO)
     ganho = Ganho()

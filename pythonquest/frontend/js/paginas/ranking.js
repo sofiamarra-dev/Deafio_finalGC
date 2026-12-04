@@ -17,7 +17,8 @@ function linhaRanking(l, escopo) {
       el('span', {}, l.nome, l.eu ? el('small', {}, ' (você)') : null),
       l.titulo ? el('span', { className: 'titulo-jogador' }, l.titulo) : null),
     el('span', { className: 'ranking-nivel' }, `Nível ${l.nivel}`),
-    el('span', { className: 'ranking-xp' }, `${l.xp} XP`, escopo === 'semana' ? el('small', {}, ' na semana') : null));
+    el('span', { className: 'ranking-xp' }, `${l.xp} XP`, escopo === 'semana' ? el('small', {}, ' na semana') : null,
+      escopo === 'turma' && l.xp_turma ? el('small', { className: 'ranking-partes' }, `trilha ${l.xp_trilha} + turma ${l.xp_turma}`) : null));
 }
 
 function podio(linhas) {
@@ -44,7 +45,8 @@ async function conteudoRanking(escopo) {
     ? el('ol', { className: 'lista-ranking lista-eu' }, linhaRanking(dados.eu, escopo)) : null;
   return el('div', {}, ...(dados.ovos_turma || []).map(cartaoOvoTurma),
     dados.linhas.length >= 2 ? podio(dados.linhas) : null, lista, fora,
-    escopo === 'semana' ? el('p', { className: 'nota-ranking' }, 'O ranking da semana recomeça toda segunda-feira à meia-noite.') : null);
+    escopo === 'semana' ? el('p', { className: 'nota-ranking' }, 'O ranking da semana recomeça toda segunda-feira à meia-noite.') : null,
+    escopo === 'turma' ? el('p', { className: 'nota-ranking' }, 'Na turma, conta o XP da trilha mais o XP das atividades que o professor publicou.') : null);
 }
 
 export async function paginaRanking() {

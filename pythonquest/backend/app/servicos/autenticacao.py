@@ -27,6 +27,8 @@ def _hash_token(token: str) -> str:
 def abrir_sessao(sessao: Session, usuario: Usuario, resposta: Response) -> None:
     config = obter_configuracao()
     token = secrets.token_urlsafe(32)
+    # aproveita para apagar as sessões vencidas (de todo mundo): elas não servem para nada e só enchem a tabela
+    sessao.execute(delete(Sessao).where(Sessao.expira_em < agora()))
     sessao.add(Sessao(token_hash=_hash_token(token), usuario_id=usuario.id,
                       expira_em=agora() + timedelta(days=config.dias_sessao)))
     usuario.ultimo_acesso_em = agora()
@@ -94,7 +96,9 @@ class LimiteDeTentativas:
         self._eventos.pop(chave, None)
 
 
-falhas_login = LimiteDeTentativas(maximo=8, janela_s=15 * 60)
+falhas_login = LimiteDeTentativas(maximo=8, janela_s=15 * 60)        # por computador + e-mail
+falhas_por_ip = LimiteDeTentativas(maximo=30, janela_s=15 * 60)       # por computador, somando todos os e-mails
+cadastros_por_ip = LimiteDeTentativas(maximo=20, janela_s=60 * 60)    # contas novas por computador, por hora
 
 _travas: dict[int, threading.Lock] = {}
 

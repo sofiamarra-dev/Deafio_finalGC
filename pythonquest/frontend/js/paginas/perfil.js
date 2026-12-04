@@ -6,6 +6,32 @@ import { layoutApp } from '../componentes/layout.js';
 import { criarOvo, criarCriatura, CRIATURAS, CORES_OVO, ESTAGIOS } from '../componentes/ovo.js';
 import { icone } from '../componentes/icones.js';
 import { cartaoJogador } from './trilha.js';
+import { cartaoConquista } from '../componentes/conquista-professor.js';
+
+/* Conquistas que o professor deu: parte própria, fora do "x de 7" (não dão bytes nem títulos).
+   No próprio perfil o aluno escolhe até 3 para os colegas verem; no perfil de um colega aparecem só as escolhidas. */
+function secaoConquistasDaTurma(perfil) {
+  const lista = perfil.conquistas_turma || [];
+  if (!perfil.proprio) {
+    return lista.length ? el('section', { className: 'secao-perfil' }, el('h2', {}, 'Conquistas da turma'),
+      el('div', { className: 'grade-conquistas-prof' }, lista.map(c => cartaoConquista(c)))) : null;
+  }
+  if (!lista.length) return null;
+  const aviso = el('p', { className: 'campo-ajuda', role: 'status' }, 'Marque até 3 para os colegas verem no seu perfil.');
+  const caixas = lista.map(c => el('input', { type: 'checkbox', checked: c.em_destaque, value: c.id }));
+  const salvar = async () => {
+    const ids = caixas.filter(x => x.checked).map(x => Number(x.value));
+    if (ids.length > 3) { aviso.textContent = 'Só dá para mostrar até 3.'; return false; }
+    try { await api.escolherConquistasDaTurma(ids); aviso.textContent = 'Pronto! Os colegas veem as que você marcou.'; return true; }
+    catch (erro) { aviso.textContent = erro.message; return false; }
+  };
+  caixas.forEach(x => x.addEventListener('change', async () => { if (!await salvar()) x.checked = !x.checked; }));
+  return el('section', { className: 'secao-perfil' }, el('h2', {}, `Conquistas da turma (${lista.length})`),
+    el('p', { className: 'texto-2' }, 'Conquistas que o seu professor deu. Elas não contam nas conquistas acima.'),
+    el('div', { className: 'grade-conquistas-prof' }, lista.map((c, i) => cartaoConquista(c,
+      el('div', { className: 'conquista-destaque' }, el('label', {}, caixas[i], 'Mostrar no perfil'))))),
+    aviso);
+}
 
 const NOME_COR = { original: 'Original (sem cor)', verde: 'Verde', azul: 'Azul', roxo: 'Roxo', laranja: 'Laranja', rosa: 'Rosa', amarelo: 'Amarelo' };
 
@@ -64,20 +90,17 @@ function formularioEdicao(perfil, aoSalvar) {
   return form;
 }
 
-/* Turmas do aluno: sair de uma e entrar em outra (a Arena e o ranking da turma usam isso). */
+/* Turma do aluno (uma só). Para trocar, o professor tira o aluno da turma; aí o campo do código volta a aparecer. */
 function secaoTurmas(perfil, recarregar) {
+  if (perfil.turmas.length) {
+    return el('section', { className: 'secao-perfil' }, el('h2', {}, 'Sua turma'),
+      el('div', { className: 'cartao' },
+        el('ul', { className: 'turmas' }, perfil.turmas.map(t => el('li', {}, el('strong', {}, t.nome)))),
+        el('p', { className: 'campo-ajuda' }, 'Para trocar de turma, peça ao professor para te tirar desta.')));
+  }
   const aviso = el('p', { className: 'aviso erro', hidden: true, role: 'alert' });
   const falhou = erro => { aviso.textContent = erro.message; aviso.hidden = false; };
-  const lista = perfil.turmas.length
-    ? el('ul', { className: 'turmas' }, perfil.turmas.map(t =>
-      el('li', {},
-        el('strong', {}, t.nome),
-        el('button', { type: 'button', className: 'botao secundario pequeno', onclick: async evento => {
-          if (!confirm(`Sair da turma "${t.nome}"? Seu progresso continua. Para voltar, use o código da turma de novo.`)) return;
-          evento.currentTarget.disabled = true;
-          try { sessao.definir(await api.sairDaTurma(t.id)); await recarregar(); } catch (erro) { falhou(erro); }
-        } }, 'Sair da turma'))))
-    : el('p', { className: 'texto-2' }, 'Você não está em nenhuma turma.');
+  const lista = el('p', { className: 'texto-2' }, 'Você não está em nenhuma turma.');
   const campo = el('input', { id: 'perfil-codigo-turma', maxLength: 12, autocomplete: 'off', placeholder: 'Ex.: ABC234',
     autocapitalize: 'characters' });
   const form = el('form', { className: 'arena-turma', onsubmit: async evento => {
@@ -85,10 +108,10 @@ function secaoTurmas(perfil, recarregar) {
     aviso.hidden = true;
     try { sessao.definir(await api.entrarNaTurma(campo.value)); await recarregar(); } catch (erro) { falhou(erro); }
   } },
-    el('label', { htmlFor: 'perfil-codigo-turma' }, perfil.turmas.length ? 'Entrar em outra turma' : 'Entrar em uma turma'),
+    el('label', { htmlFor: 'perfil-codigo-turma' }, 'Entrar em uma turma'),
     el('div', { className: 'arena-turma-linha' }, campo, el('button', { className: 'botao', type: 'submit' }, 'Entrar')),
-    el('p', { className: 'campo-ajuda' }, 'Peça o código ao professor. Os duelos da Arena são com os colegas das suas turmas.'));
-  return el('section', { className: 'secao-perfil' }, el('h2', {}, perfil.turmas.length > 1 ? 'Suas turmas' : 'Sua turma'),
+    el('p', { className: 'campo-ajuda' }, 'Peça o código ao professor. Os duelos da Arena são com os colegas da sua turma.'));
+  return el('section', { className: 'secao-perfil' }, el('h2', {}, 'Sua turma'),
     el('div', { className: 'cartao' }, lista, form, aviso));
 }
 
@@ -99,8 +122,8 @@ function secaoCriatura(c, proprio, pintura = null) {
       el('div', { className: 'cartao criatura-cartao' },
         el('div', { className: 'criatura-desenho misterio', 'aria-hidden': 'true' }, '?'),
         el('div', {}, el('p', { className: 'criatura-nome' }, 'Ainda é cedo'),
-          el('p', { className: 'texto-2' }, 'Acerte o primeiro exercício para ver que criatura está se formando. ' +
-            'Ela depende de quantos dias seguidos você estuda.'))));
+          el('p', { className: 'texto-2' }, `Depois de ${c.minimo} exercícios concluídos dá para ver que criatura está se formando ` +
+            `(você fez ${c.feitos}). Ela depende do seu jeito de estudar, comparado com o da sua turma.`))));
   }
   const nasceu = c.situacao === 'nasceu';
   return el('section', { className: 'secao-perfil' }, el('h2', {}, titulo),
@@ -113,14 +136,22 @@ function secaoCriatura(c, proprio, pintura = null) {
         el('p', { className: 'texto-2' }, c.frase),
         nasceu ? el('p', { className: 'campo-ajuda' }, c.forma >= 3 ? 'Forma final! Não dá para evoluir mais.'
           : el('span', {}, `Forma ${c.forma} de 3. `, proprio ? el('a', { href: '#loja' }, 'Evoluir na lojinha') : null)) : null,
-        nasceu ? null : el('p', { className: 'campo-ajuda' },
-          `Você está com ${c.sequencia === 1 ? '1 dia seguido' : `${c.sequencia} dias seguidos`}. A espécie acompanha a sequência ` +
-          'e fica definida quando o ovo choca, no fim da primeira sala.'),
-        nasceu ? null : el('ul', { className: 'faixas-sequencia', 'aria-label': 'Que criatura nasce com cada sequência' },
-          c.faixas.map(f => el('li', { className: f.especie === c.especie ? 'faixa-atual' : '', style: `--tipo:${CRIATURAS[f.especie]?.corTipo || '#888'}` },
-            el('span', { className: 'faixa-desenho' }, criarCriatura(f.especie)),
-            el('strong', {}, f.dias === c.faixas.length ? `${f.dias}+ dias` : f.dias === 1 ? '1 dia' : `${f.dias} dias`),
-            el('span', {}, f.nome)))))));
+        nasceu ? null : el('p', { className: 'campo-ajuda' }, 'Ainda pode mudar: a espécie só fica definida quando o ovo choca, no fim da primeira sala.'),
+        proprio ? colecao(nasceu ? c.especie : null) : null)));
+}
+
+/* Coleção, como uma enciclopédia de criaturas: só a sua aparece; as outras ficam como sombra e "???".
+   De propósito não diz que jeito de estudar dá cada uma: o aluno descobre estudando. */
+function colecao(minha) {
+  return el('div', { className: 'colecao' },
+    el('p', { className: 'colecao-titulo' }, `Coleção: ${minha ? 1 : 0} de ${Object.keys(CRIATURAS).length} descobertas`),
+    el('ul', { className: 'colecao-lista' }, Object.keys(CRIATURAS).map(id => {
+      const achou = id === minha;
+      return el('li', { className: achou ? 'colecao-achada' : '', style: `--tipo:${CRIATURAS[id].corTipo}` },
+        el('span', { className: 'colecao-desenho', 'aria-hidden': 'true' }, criarCriatura(id, { silhueta: !achou })),
+        el('span', {}, achou ? CRIATURAS[id].nome : '???'));
+    })),
+    el('p', { className: 'campo-ajuda' }, 'Cada criatura nasce de um jeito diferente de estudar. Qual é qual? Descubra!'));
 }
 
 function montar(perfil, pagina) {
@@ -140,6 +171,8 @@ function montar(perfil, pagina) {
   const ganhas = perfil.conquistas.filter(c => c.ganhou).length;
   partes.push(el('section', { className: 'secao-perfil' },
     el('h2', {}, `Conquistas (${ganhas} de ${perfil.conquistas.length})`), gradeConquistas(perfil.conquistas)));
+  const daTurma = secaoConquistasDaTurma(perfil);
+  if (daTurma) partes.push(daTurma);
   if (perfil.proprio && perfil.turmas) {
     partes.push(secaoTurmas(perfil, async () => pagina.replaceChildren(...montar(await api.perfil(), pagina))));
   }

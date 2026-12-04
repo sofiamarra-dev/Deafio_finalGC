@@ -2,6 +2,7 @@
    anda pulando de nó em nó (e passa pela porta quando muda de sala).
    Onde ele está vem do servidor (proximo_exercicio); o navegador só lembra a última parada para animar o caminho. */
 import { sessao } from '../estado.js';
+import { paginaAtual } from '../ciclo.js';
 import { criarOvo } from './ovo.js';
 
 const MAX_PULOS = 8;
@@ -71,6 +72,7 @@ export function colocarAvatar(trilha, dados) {
     reposicionar();
   });
   observador.observe(trilha);
+  paginaAtual().aoSair(() => observador.disconnect());
 
   if (semMovimento || inicio < 0 || inicio >= fim) {
     reposicionar();

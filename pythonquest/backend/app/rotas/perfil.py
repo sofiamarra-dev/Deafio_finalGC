@@ -7,13 +7,15 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import obter_sessao
-from app.modelos import Matricula, Turma, Usuario
+from app.modelos import Usuario
 from app.servicos.autenticacao import exigir_aluno
 from app.servicos.catalogo import visual
 from app.servicos.criatura import criatura_do_aluno, ovo_da_turma
 from app.servicos.jogador import resumo_jogador
 from app.servicos.painel import evolucao_do_aluno, revisao_do_aluno
 from app.servicos.progressao import estagio_do_ovo
+from app.servicos.turmas import turma_do_aluno
+from app.servicos.conquistas_professor import do_aluno as conquistas_do_professor
 from app.servicos.ranking import CORES, conquistas, estatisticas, nome_exibido, ranking
 
 rotas = APIRouter(prefix="/api", tags=["perfil"])
@@ -42,10 +44,12 @@ def _perfil(sessao: Session, usuario: Usuario, proprio: bool) -> dict:
         "conquistas": conquistas(sessao, usuario.id), "proprio": proprio,
         "criatura": criatura_do_aluno(sessao, usuario),
         "visual": visual(usuario),  # título e moldura comprados na loja
+        # conquistas do professor: parte própria, fora do "x de 7"; os colegas só veem as até 3 escolhidas
+        "conquistas_turma": conquistas_do_professor(sessao, usuario.id, so_destaque=not proprio),
     }
     if proprio:
-        turmas = sessao.scalars(select(Turma).join(Matricula, Matricula.turma_id == Turma.id)
-                                .where(Matricula.aluno_id == usuario.id).order_by(Turma.nome)).all()
+        turma = turma_do_aluno(sessao, usuario.id)
+        turmas = [turma] if turma else []
         dados.update(nome=usuario.nome, apelido=usuario.apelido or "", cores=list(CORES),
                      estatisticas=estatisticas(sessao, usuario.id),
                      turmas=[{"id": t.id, "nome": t.nome} for t in turmas])
@@ -89,9 +93,8 @@ def ver_ranking(escopo: Literal["geral", "semana", "turma"] = Query("geral"), al
 
 
 def ovos_das_turmas(sessao: Session, aluno_id: int) -> list[dict]:
-    turmas = sessao.execute(select(Turma).join(Matricula, Matricula.turma_id == Turma.id)
-                            .where(Matricula.aluno_id == aluno_id)).scalars().all()
-    return [{"turma": t.nome, **ovo_da_turma(sessao, t.id)} for t in turmas]
+    turma = turma_do_aluno(sessao, aluno_id)
+    return [{"turma": turma.nome, **ovo_da_turma(sessao, turma.id)}] if turma else []
 
 
 @rotas.get("/evolucao")

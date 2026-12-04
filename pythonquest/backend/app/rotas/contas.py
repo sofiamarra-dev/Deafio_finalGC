@@ -5,16 +5,18 @@ import logging
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import contas_teste
 from app.config import obter_configuracao
 from app.db import obter_sessao
 from app.esquemas.contas import Cadastro, EsqueciSenha, Login, NovaSenha, UsuarioPublico
-from app.modelos import Matricula, Turma, Usuario
+from app.modelos import Turma, Usuario
 from app.servicos import recuperacao, senhas
-from app.servicos.autenticacao import (LimiteDeTentativas, abrir_sessao, exigir_aluno, falhas_login, fechar_sessao,
-                                      usuario_atual)
+from app.servicos.turmas import RegraDeTurma, matricular, turma_do_aluno
+from app.servicos.autenticacao import (LimiteDeTentativas, abrir_sessao, cadastros_por_ip, exigir_aluno, falhas_login,
+                                      falhas_por_ip, fechar_sessao, usuario_atual)
 
 log = logging.getLogger("uvicorn.error")
 rotas = APIRouter(prefix="/api/contas", tags=["contas"])
@@ -24,8 +26,8 @@ pedidos_por_ip = LimiteDeTentativas(maximo=10, janela_s=15 * 60)
 
 
 def publico(sessao: Session, usuario: Usuario) -> UsuarioPublico:
-    turmas = sessao.scalars(select(Turma.nome).join(Matricula, Matricula.turma_id == Turma.id)
-                            .where(Matricula.aluno_id == usuario.id)).all()
+    turma = turma_do_aluno(sessao, usuario.id) if usuario.papel == "aluno" else None
+    turmas = [turma.nome] if turma else []
     return UsuarioPublico(id=usuario.id, nome=usuario.nome, email=usuario.email, papel=usuario.papel,
                           avatar=usuario.avatar,
                           pintura=usuario.avatar if usuario.escolheu_cor else None, turmas=list(turmas))
@@ -48,6 +50,9 @@ def _conferir_codigo_professor(dados: Cadastro, request: Request) -> None:
 def cadastrar(dados: Cadastro, request: Request, resposta: Response,
               sessao: Session = Depends(obter_sessao)) -> UsuarioPublico:
     """Cria uma conta de aluno, ou de professor quando vem o código de professor correto."""
+    ip = request.client.host if request.client else "?"
+    if cadastros_por_ip.bloqueado(ip):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Muitas contas criadas deste computador. Espere um pouco.")
     if dados.papel == "professor":
         _conferir_codigo_professor(dados, request)
     if sessao.scalar(select(Usuario).where(Usuario.email == dados.email)):
@@ -57,11 +62,18 @@ def cadastrar(dados: Cadastro, request: Request, resposta: Response,
         turma = sessao.scalar(select(Turma).where(Turma.codigo_convite == dados.codigo_turma))
         if turma is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Código de turma não encontrado. Confira com o professor.")
+        if turma.encerrada_em is not None:
+            raise HTTPException(status.HTTP_409_CONFLICT, "Essa turma foi encerrada. Peça ao professor o código da turma nova.")
     usuario = Usuario(nome=dados.nome, email=dados.email, senha_hash=senhas.gerar_hash(dados.senha), papel=dados.papel)
     sessao.add(usuario)
-    sessao.flush()
+    try:
+        sessao.flush()
+    except IntegrityError as erro:  # dois cadastros com o mesmo e-mail ao mesmo tempo: o banco recusa o segundo
+        sessao.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "Já existe uma conta com esse e-mail.") from erro
+    cadastros_por_ip.registrar(ip)
     if turma:
-        sessao.add(Matricula(aluno_id=usuario.id, turma_id=turma.id))
+        matricular(sessao, usuario.id, turma)
     abrir_sessao(sessao, usuario, resposta)
     return publico(sessao, usuario)
 
@@ -69,15 +81,18 @@ def cadastrar(dados: Cadastro, request: Request, resposta: Response,
 @rotas.post("/entrar")
 def entrar(dados: Login, request: Request, resposta: Response, sessao: Session = Depends(obter_sessao)) -> UsuarioPublico:
     email = dados.email.strip().lower()
-    chave = f"{request.client.host if request.client else '?'}|{email}"
-    if falhas_login.bloqueado(chave):
+    ip = request.client.host if request.client else "?"
+    chave = f"{ip}|{email}"
+    if falhas_login.bloqueado(chave) or falhas_por_ip.bloqueado(ip):
         mensagem = "Muitas tentativas. Espere alguns minutos e tente de novo."
         if obter_configuracao().ambiente == "desenvolvimento":
             mensagem = "Muitas senhas erradas: este e-mail ficou bloqueado por 15 minutos. Para liberar já, reinicie o servidor."
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, mensagem)
     usuario = sessao.scalar(select(Usuario).where(Usuario.email == email))
-    if usuario is None or not senhas.conferir(dados.senha, usuario.senha_hash):
+    certo = senhas.conferir(dados.senha, usuario.senha_hash) if usuario else senhas.conferir_sem_conta(dados.senha)
+    if not certo:
         falhas_login.registrar(chave)
+        falhas_por_ip.registrar(ip)
         motivo = "não existe conta com esse e-mail" if usuario is None else "senha errada"
         log.info("Login recusado (%s): %s", motivo, email)
         if obter_configuracao().ambiente == "desenvolvimento":
@@ -118,7 +133,8 @@ class EntrarNaTurma(BaseModel):
 @rotas.post("/turma")
 def entrar_na_turma(dados: EntrarNaTurma, request: Request, aluno: Usuario = Depends(exigir_aluno),
                     sessao: Session = Depends(obter_sessao)) -> UsuarioPublico:
-    """Quem criou a conta sem o código da turma entra depois (a Arena e o ovo da turma dependem disso)."""
+    """Quem criou a conta sem o código da turma entra depois (a Arena e o ovo da turma dependem disso).
+    Um aluno fica em uma turma só: quem já está numa turma ativa precisa que o professor o tire dela antes."""
     chave = f"turma|{aluno.id}"
     if falhas_login.bloqueado(chave):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Muitas tentativas. Espere alguns minutos e tente de novo.")
@@ -126,20 +142,10 @@ def entrar_na_turma(dados: EntrarNaTurma, request: Request, aluno: Usuario = Dep
     if turma is None:
         falhas_login.registrar(chave)
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Código de turma não encontrado. Confira com o professor.")
-    if not sessao.scalar(select(Matricula).where(Matricula.aluno_id == aluno.id, Matricula.turma_id == turma.id)):
-        sessao.add(Matricula(aluno_id=aluno.id, turma_id=turma.id))
-        sessao.commit()
-    return publico(sessao, aluno)
-
-
-@rotas.delete("/turma/{turma_id}")
-def sair_da_turma(turma_id: int, aluno: Usuario = Depends(exigir_aluno),
-                  sessao: Session = Depends(obter_sessao)) -> UsuarioPublico:
-    """O aluno sai da turma (para entrar em outra, por exemplo). O progresso dele não muda."""
-    matricula = sessao.scalar(select(Matricula).where(Matricula.aluno_id == aluno.id, Matricula.turma_id == turma_id))
-    if matricula is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Você não está nessa turma.")
-    sessao.delete(matricula)
+    try:
+        matricular(sessao, aluno.id, turma)
+    except RegraDeTurma as erro:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(erro)) from erro
     sessao.commit()
     return publico(sessao, aluno)
 

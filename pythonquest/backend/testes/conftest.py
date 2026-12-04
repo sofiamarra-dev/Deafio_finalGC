@@ -14,7 +14,7 @@ from app.db import Base, criar_motor, obter_sessao  # noqa: E402
 from app.main import app  # noqa: E402
 from app.modelos import Turma, Usuario  # noqa: E402
 from app.servicos import senhas  # noqa: E402
-from app.servicos.autenticacao import falhas_login  # noqa: E402
+from app.servicos.autenticacao import cadastros_por_ip, falhas_login, falhas_por_ip  # noqa: E402
 
 
 @pytest.fixture()
@@ -37,6 +37,8 @@ def fabrica(tmp_path):
 
     app.dependency_overrides[obter_sessao] = sessao_de_teste
     falhas_login._eventos.clear()
+    falhas_por_ip._eventos.clear()
+    cadastros_por_ip._eventos.clear()
     from app.rotas.contas import pedidos_por_email, pedidos_por_ip
     pedidos_por_email._eventos.clear()
     pedidos_por_ip._eventos.clear()
@@ -64,3 +66,13 @@ def relogio_da_batalha(monkeypatch):
     relogio.atual = relogio.Relogio()
     monkeypatch.setattr(batalha, "agora", lambda: relogio.atual())
     return relogio.atual
+
+
+@pytest.fixture(autouse=True)
+def relogio_das_extras(monkeypatch, relogio_da_batalha):
+    """As publicações (status, prazo, agendamento) usam o mesmo relógio de teste: relogio.andar(segundos)."""
+    from app.servicos import publicacoes, respostas_extras, tentativas, xp_turma
+    for modulo in (publicacoes, respostas_extras, tentativas, xp_turma):
+        if hasattr(modulo, "agora"):
+            monkeypatch.setattr(modulo, "agora", lambda: relogio_da_batalha())
+    return relogio_da_batalha

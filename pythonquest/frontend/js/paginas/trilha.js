@@ -1,6 +1,7 @@
 /* A trilha: módulos em sequência, cada um com seus exercícios como nós clicáveis em zigue-zague.
    Tudo o que aparece aqui (estados, progresso, ovo) vem de /api/trilha, calculado no servidor. */
 import { sessao } from '../estado.js';
+import { paginaAtual } from '../ciclo.js';
 import { el, irPara, textoRico, NOME_DIFICULDADE, NOME_TIPO, plural } from '../util.js';
 import { api } from '../api.js';
 import { layoutApp } from '../componentes/layout.js';
@@ -265,7 +266,7 @@ export function cartaoOvoTurma(ovo) {
 function fraseDaCriatura(criatura) {
   if (criatura.situacao === 'nasceu') return `${criatura.nome}: ${criatura.frase}`;
   if (criatura.situacao === 'formando') return `Lá dentro está se formando algo com cara de ${criatura.nome}. Veja no seu perfil.`;
-  return 'Acerte o primeiro exercício para descobrir que criatura está se formando.';
+  return `Conclua ${plural(criatura.minimo - criatura.feitos, 'exercício')} para descobrir que criatura está se formando.`;
 }
 
 function colunaDireita(dados) {
@@ -302,6 +303,7 @@ function colunaDireita(dados) {
 }
 
 export async function paginaTrilha() {
+  const ciclo = paginaAtual();
   try { sessionStorage.removeItem('pq-revisao'); } catch { /* sem armazenamento */ } // saiu da revisão
   let dados;
   try {
@@ -317,9 +319,9 @@ export async function paginaTrilha() {
   });
   const centro = el('div', { className: 'trilha' }, salas);
   centro.addEventListener('click', () => fecharBaloes());
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharBaloes(); }, { once: true });
+  ciclo.ouvir(document, 'keydown', e => { if (e.key === 'Escape') fecharBaloes(); });
   const pagina = layoutApp(centro, { ativo: 'trilha', lateral: colunaDireita(dados) });
   requestAnimationFrame(() => colocarAvatar(centro, dados));
-  if (sessao.usuario?.papel === 'aluno') setTimeout(() => { if (pagina.isConnected) tourDaTrilha(); }, 700);
+  if (sessao.usuario?.papel === 'aluno') ciclo.depois(700, () => tourDaTrilha());
   return pagina;
 }

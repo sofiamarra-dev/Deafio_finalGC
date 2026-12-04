@@ -33,7 +33,7 @@ class Sessao(Base):
     token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
     usuario_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), index=True)
     criada_em: Mapped[datetime] = mapped_column(default=agora)
-    expira_em: Mapped[datetime]
+    expira_em: Mapped[datetime] = mapped_column(index=True)  # índice: as vencidas são apagadas no login
 
 
 class RecuperacaoSenha(Base):
@@ -56,9 +56,14 @@ class Turma(Base):
     codigo_convite: Mapped[str] = mapped_column(String(12), unique=True, index=True)
     professor_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id"))
     criada_em: Mapped[datetime] = mapped_column(default=agora)
+    # Fim do semestre: os alunos ficam livres para entrar em outra turma e não dá mais para publicar nela.
+    # O que foi gravado (respostas, XP da turma, conquistas) continua no banco.
+    encerrada_em: Mapped[datetime | None]
 
 
 class Matricula(Base):
+    """O aluno numa turma. No MVP, cada aluno está em uma turma ativa só (regras em servicos/turmas.py).
+    Quando o professor tira o aluno, a matrícula é apagada; o que ele ganhou fica nas outras tabelas."""
     __tablename__ = "matriculas"
     __table_args__ = (UniqueConstraint("aluno_id", "turma_id"),)
 

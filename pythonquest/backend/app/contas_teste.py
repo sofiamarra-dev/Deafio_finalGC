@@ -57,8 +57,10 @@ def preparar(sessao: Session) -> list[str]:
         sessao.flush()
         feito.append(f"turma criada: {turma.nome} (código {CODIGO_TURMA_TESTE})")
     aluno = usuarios["aluno"]
-    if not sessao.scalar(select(Matricula).where(Matricula.aluno_id == aluno.id, Matricula.turma_id == turma.id)):
-        sessao.add(Matricula(aluno_id=aluno.id, turma_id=turma.id))
+    # só põe o aluno de teste na turma de teste se ele não estiver em nenhuma turma (um aluno, uma turma)
+    from app.servicos.turmas import matricular, turma_do_aluno
+    if turma_do_aluno(sessao, aluno.id) is None and turma.encerrada_em is None:
+        matricular(sessao, aluno.id, turma)
     sessao.commit()
     return feito
 

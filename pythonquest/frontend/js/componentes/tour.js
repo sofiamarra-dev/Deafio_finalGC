@@ -1,6 +1,7 @@
 /* Tour de boas-vindas: na primeira visita à trilha, um balão aponta cada parte do jogo.
    Fica guardado neste navegador que o aluno já viu; dá para pular a qualquer hora (Esc também fecha). */
 import { el } from '../util.js';
+import { paginaAtual } from '../ciclo.js';
 import { tocar } from './som.js';
 
 const CHAVE = 'pq-tour-visto';
@@ -75,6 +76,7 @@ export function iniciarTour(passos) {
   pular.addEventListener('click', fechar);
   document.addEventListener('keydown', teclas);
   window.addEventListener('resize', posicionar);
+  paginaAtual().aoSair(() => { if (camada.isConnected) fechar(); });  // trocou de página no meio do tour
   document.body.append(camada);
   mostrar();
 }

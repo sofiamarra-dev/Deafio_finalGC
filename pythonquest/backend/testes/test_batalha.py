@@ -1,11 +1,26 @@
-from app.servicos.batalha import BYTES_PRIMEIRA_VITORIA, PAUSA_SEGUNDOS, VANTAGEM, tempo_do_treinador_ms
+from app.modelos import Compra, Usuario
+from app.servicos.batalha import (BYTES_PRIMEIRA_VITORIA, DANO_CRIATURA, PAUSA_SEGUNDOS, VIDA_CRIATURA,
+                                   ficha_da_criatura, tempo_do_treinador_ms)
+from app.servicos.criatura import ESPECIES
 from testes.test_trilha_e_permissoes import OBRIGATORIOS_MODULO_1, _linha_da_batalha, _resolver, _vencer_batalha
 
 ANTES_DO_FINAL = OBRIGATORIOS_MODULO_1[:-1]
 
 
-def test_ciclo_de_tipos_fecha():
-    assert len(VANTAGEM) == 5 and len(set(VANTAGEM.values())) == 5
+def test_todas_as_criaturas_batem_igual_em_qualquer_forma(fabrica):
+    """Espécie, tipo e evolução são só visuais: quem começou agora não luta em desvantagem."""
+    with fabrica() as sessao:
+        for i, especie in enumerate(ESPECIES):
+            aluno = Usuario(nome=f"A{i}", email=f"a{i}@x.com", senha_hash="x", papel="aluno", criatura=especie)
+            sessao.add(aluno)
+            sessao.flush()
+            if i % 2:  # metade evoluída até a forma final
+                sessao.add_all([Compra(aluno_id=aluno.id, item_id="evolucao-2", preco=0),
+                                Compra(aluno_id=aluno.id, item_id="evolucao-3", preco=0)])
+                sessao.flush()
+            ficha = ficha_da_criatura(sessao, aluno)
+            assert (ficha["vida"], ficha["dano"]) == (VIDA_CRIATURA, DANO_CRIATURA), especie
+            assert ficha["forma"] == (3 if i % 2 else 1)
 
 
 def test_batalha_so_abre_depois_dos_obrigatorios(aluno):

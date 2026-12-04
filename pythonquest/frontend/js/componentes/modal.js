@@ -1,5 +1,6 @@
 /* Janela modal acessível: foco preso dentro, Esc fecha, foco volta para quem abriu. */
 import { el } from '../util.js';
+import { paginaAtual } from '../ciclo.js';
 
 export function abrirModal({ titulo, conteudo, acoes = [], aoFechar } = {}) {
   const camada = document.getElementById('camada-modal');
@@ -27,6 +28,8 @@ export function abrirModal({ titulo, conteudo, acoes = [], aoFechar } = {}) {
   }
   fundo.addEventListener('click', evento => { if (evento.target === fundo) fechar(); });
   document.addEventListener('keydown', teclas);
+  // o roteador apaga a camada ao trocar de página; o atalho de teclado tem de sair junto
+  paginaAtual().aoSair(() => document.removeEventListener('keydown', teclas));
   camada.append(fundo);
   (caixa.querySelector('.acoes button') || caixa).focus();
   return { fechar, caixa };

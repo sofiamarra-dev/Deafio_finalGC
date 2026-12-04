@@ -1,4 +1,15 @@
-# Dicas por IA
+# IA: dicas e geração de atividades
+
+Dois usos, ligados **separadamente** no `.env`:
+
+- **Dicas** (`IA_DICAS`, padrão `true`): explicado abaixo. O site ainda não chama.
+- **Gerar questões de um PDF** (`IA_GERAR_ATIVIDADES`, padrão `false`): o professor manda um PDF na aba Atividades,
+  marca "Gerar questões com IA" e o resultado entra como rascunho na biblioteca. Detalhes na seção
+  "Gerar atividades" no fim deste arquivo.
+
+Os dois só funcionam com um `IA_PROVEDOR` de verdade. **Nenhum está ligado no projeto.**
+
+## Dicas por IA
 
 Pasta preparada para o PythonQuest dar dicas geradas por uma IA, olhando o código que o aluno escreveu.
 **Ainda nenhuma IA está ligada**: com `IA_PROVEDOR=nenhuma` no `.env` (o padrão), tudo funciona como antes,
@@ -64,3 +75,22 @@ A pasta está pronta, mas o site ainda não chama `gerar_dica`. Quando a IA for 
    (ela já tira um pouco de XP) e manter um limite de pedidos por minuto, porque cada pedido à IA pode custar.
 2. **Site** (`frontend/js/paginas/exercicio.js`): mandar o código do editor junto com o pedido de dica.
 3. **Testes**: usar um provedor falso (como em `testes/test_ia.py`), para os testes nunca chamarem uma IA de verdade.
+
+## Gerar atividades (PDF → rascunho)
+
+```
+professor manda PDF + "Gerar com IA" ──► servicos/biblioteca.importar_com_ia
+    │  recusa (a tela explica): IA desligada, não é PDF, mais de 5 páginas, PDF sem texto, 6ª geração do dia
+    ▼
+ia/atividades.gerar(provedor, texto, titulo)  ── manda INSTRUCOES (com o formato JSON) + o texto do PDF
+    │
+    ├─ a IA não respondeu ou não mandou JSON ──► o PDF entra pelo leitor sem IA (origem "pdf")
+    └─ veio JSON ──► mesmo validador da importação ──► rascunho (origem "ia"), com os problemas, se houver
+```
+
+- `atividades.py`: `INSTRUCOES`, `montar_pedido` (corta o texto em 30.000 letras) e `gerar` (nunca levanta erro).
+- `falso.py`: o **provedor falso** (`IA_PROVEDOR=falso`), que devolve um JSON fixo. Serve para os testes e para ver
+  a tela sem chamar uma IA de verdade. Ele não dá dicas: com ele, as dicas continuam as fixas.
+- Limites (constantes em `servicos/biblioteca.py`): `MAXIMO_PAGINAS_IA = 5`, `MAXIMO_GERACOES_POR_DIA = 5` por professor
+  (dia de Brasília). Cada geração fica anotada na tabela `geracoes_ia`: apagar a atividade não devolve a cota.
+- Quando a resposta tem problemas, a tela mostra os erros e o que a IA mandou, com um link para o editor.

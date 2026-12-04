@@ -1,24 +1,33 @@
-/* Único lugar que fala com o servidor. As páginas chamam estas funções e nunca usam fetch direto. */
+/* Único lugar que fala com o servidor. As páginas chamam estas funções e nunca usam fetch direto.
+   Consultas (GET) ficam presas à página que as pediu: se o usuário troca de página antes da resposta chegar,
+   o pedido é cancelado e a promessa falha com erro.cancelado = true (veja ciclo.js). Pedidos que mudam algo
+   (POST, PUT...) não são cancelados: uma resposta que o aluno mandou não pode sumir no meio do caminho. */
+import { paginaAtual } from './ciclo.js';
 
 export class ErroApi extends Error {
-  constructor(status, mensagem) { super(mensagem); this.status = status; }
+  constructor(status, mensagem, problemas = [], cancelado = false) {
+    super(mensagem); this.status = status; this.problemas = problemas; this.cancelado = cancelado;
+  }
 }
 
-async function pedir(caminho, { metodo = 'GET', corpo } = {}) {
+async function pedir(caminho, { metodo = 'GET', corpo, sinal = metodo === 'GET' ? paginaAtual().sinal : undefined } = {}) {
   let resposta;
   try {
     resposta = await fetch('/api' + caminho, {
       method: metodo,
       credentials: 'same-origin',
       headers: corpo === undefined ? {} : { 'Content-Type': 'application/json' },
-      body: corpo === undefined ? undefined : JSON.stringify(corpo)
+      body: corpo === undefined ? undefined : JSON.stringify(corpo),
+      signal: sinal
     });
-  } catch {
+  } catch (erro) {
+    if (sinal?.aborted || erro?.name === 'AbortError') throw new ErroApi(0, 'Pedido cancelado: a página mudou.', [], true);
     throw new ErroApi(0, 'Sem conexão com o servidor. Ele está ligado?');
   }
   if (resposta.status === 204) return null;
   const dados = await resposta.json().catch(() => ({}));
-  if (!resposta.ok) throw new ErroApi(resposta.status, mensagemDeErro(dados, resposta.status));
+  if (sinal?.aborted) throw new ErroApi(0, 'Pedido cancelado: a página mudou.', [], true);
+  if (!resposta.ok) throw new ErroApi(resposta.status, mensagemDeErro(dados, resposta.status), problemasDoErro(dados));
   return dados;
 }
 
@@ -30,6 +39,11 @@ function mensagemDeErro(dados, status) {
   }
   if (status >= 500) return 'Erro no servidor. Veja a mensagem no terminal onde o servidor (uvicorn) está rodando.';
   return 'Algo deu errado. Tente de novo.';
+}
+
+/* Quando o servidor manda uma lista de problemas (ex.: validador de atividade), a tela mostra um por linha. */
+function problemasDoErro(dados) {
+  return Array.isArray(dados.detail) ? dados.detail.map(d => String(d.msg || '').replace(/^Value error, /, '')) : [];
 }
 
 export const api = {
@@ -58,21 +72,61 @@ export const api = {
   responderBatalha: (moduloId, resposta) =>
     pedir(`/batalha/${encodeURIComponent(moduloId)}/responder`, { metodo: 'POST', corpo: { resposta } }),
   entrarNaTurma: codigo => pedir('/contas/turma', { metodo: 'POST', corpo: { codigo_turma: codigo } }),
-  sairDaTurma: turmaId => pedir(`/contas/turma/${encodeURIComponent(turmaId)}`, { metodo: 'DELETE' }),
   arena: () => pedir('/arena'),
   desafiar: alunoId => pedir('/arena/desafiar', { metodo: 'POST', corpo: { aluno_id: alunoId } }),
   duelo: id => pedir(`/arena/duelos/${id}`),
   acaoDuelo: (id, acao) => pedir(`/arena/duelos/${id}/${acao}`, { metodo: 'POST' }),
   responderDuelo: (id, rodada, resposta) => pedir(`/arena/duelos/${id}/responder`, { metodo: 'POST', corpo: { rodada, resposta } }),
   turmasDoProfessor: () => pedir('/professor/turmas'),
-  extrasDoProfessor: () => pedir('/professor/extras'),
-  exemploExtras: () => pedir('/professor/extras/exemplo'),
-  importarExtras: dados => pedir('/professor/extras', { metodo: 'POST', corpo: dados }),
-  apagarExtra: id => pedir(`/professor/extras/${id}`, { metodo: 'DELETE' }),
+  biblioteca: () => pedir('/professor/atividades'),
+  exemploAtividade: () => pedir('/professor/atividades/exemplo'),
+  tiposDeItem: () => pedir('/professor/atividades/tipos'),
+  criarAtividade: () => pedir('/professor/atividades', { metodo: 'POST' }),
+  importarAtividade: dados => pedir('/professor/atividades/importar', { metodo: 'POST', corpo: dados }),
+  atividade: id => pedir(`/professor/atividades/${id}`),
+  salvarAtividade: (id, conteudo) => pedir(`/professor/atividades/${id}`, { metodo: 'PUT', corpo: { conteudo } }),
+  marcarPronta: id => pedir(`/professor/atividades/${id}/pronta`, { metodo: 'POST' }),
+  apagarAtividade: id => pedir(`/professor/atividades/${id}`, { metodo: 'DELETE' }),
+  publicar: (atividadeId, dados) => pedir(`/professor/atividades/${atividadeId}/publicar`, { metodo: 'POST', corpo: dados }),
+  publicacoesDaTurma: turmaId => pedir(`/professor/turmas/${turmaId}/publicacoes`),
+  publicacao: id => pedir(`/professor/publicacoes/${id}`),
+  mudarDatas: (id, datas) => pedir(`/professor/publicacoes/${id}/datas`, { metodo: 'PATCH', corpo: datas }),
+  salvarPublicacao: (id, conteudo) => pedir(`/professor/publicacoes/${id}/conteudo`, { metodo: 'PUT', corpo: { conteudo } }),
+  publicacaoParaBiblioteca: id => pedir(`/professor/publicacoes/${id}/para-biblioteca`, { metodo: 'POST' }),
+  arquivarPublicacao: id => pedir(`/professor/publicacoes/${id}/arquivar`, { metodo: 'POST' }),
+  cancelarPublicacao: id => pedir(`/professor/publicacoes/${id}`, { metodo: 'DELETE' }),
+  previaExclusao: id => pedir(`/professor/publicacoes/${id}/exclusao`),
+  excluirPublicacao: (id, confirmacao) => pedir(`/professor/publicacoes/${id}/excluir`, { metodo: 'POST', corpo: { confirmacao } }),
   extras: () => pedir('/extras'),
   extra: id => pedir(`/extras/${id}`),
-  responderExtra: (id, resposta) => pedir(`/extras/${id}/responder`, { metodo: 'POST', corpo: { resposta } }),
+  verificarExtra: (id, itemId, resposta) => pedir(`/extras/${id}/itens/${itemId}/verificar`, { metodo: 'POST', corpo: { resposta } }),
+  dicaExtra: (id, itemId) => pedir(`/extras/${id}/itens/${itemId}/dica`, { metodo: 'POST' }),
+  tentarDeNovo: id => pedir(`/extras/${id}/tentativas`, { metodo: 'POST' }),
+  terminarTentativa: id => pedir(`/extras/${id}/terminar`, { metodo: 'POST' }),
+  verGabarito: id => pedir(`/extras/${id}/gabarito`, { metodo: 'POST' }),
+  respostasDaPublicacao: id => pedir(`/professor/publicacoes/${id}/respostas`),
+  trancarAluno: (id, alunoId) => pedir(`/professor/publicacoes/${id}/alunos/${alunoId}/trancar`, { metodo: 'POST' }),
+  destrancarAluno: (id, alunoId) => pedir(`/professor/publicacoes/${id}/alunos/${alunoId}/destrancar`, { metodo: 'POST' }),
+  liberarTentativa: (id, itemIds) => pedir(`/professor/publicacoes/${id}/liberar-tentativa`, { metodo: 'POST', corpo: { item_ids: itemIds } }),
+  previaPublicacao: (atividadeId, dados) => pedir(`/professor/atividades/${atividadeId}/previa`, { metodo: 'POST', corpo: dados }),
+  mudarRegras: (id, regras) => pedir(`/professor/publicacoes/${id}/regras`, { metodo: 'PATCH', corpo: regras }),
+  meuXpDaTurma: () => pedir('/extras-xp'),
+  conquistasProfessor: (arquivadas = false) => pedir(`/professor/conquistas${arquivadas ? '?arquivadas=true' : ''}`),
+  criarConquista: dados => pedir('/professor/conquistas', { metodo: 'POST', corpo: dados }),
+  editarConquista: (id, dados) => pedir(`/professor/conquistas/${id}`, { metodo: 'PUT', corpo: dados }),
+  excluirConquista: id => pedir(`/professor/conquistas/${id}`, { metodo: 'DELETE' }),
+  restaurarConquista: id => pedir(`/professor/conquistas/${id}/restaurar`, { metodo: 'POST' }),
+  conquistasDaTurma: turmaId => pedir(`/professor/turmas/${turmaId}/conquistas`),
+  ativarConquista: (turmaId, id) => pedir(`/professor/turmas/${turmaId}/conquistas/${id}`, { metodo: 'POST' }),
+  desativarConquista: (turmaId, id, confirmar = false) => pedir(`/professor/turmas/${turmaId}/conquistas/${id}${confirmar ? '?confirmar=true' : ''}`, { metodo: 'DELETE' }),
+  darConquista: (turmaId, alunoId, id) => pedir(`/professor/turmas/${turmaId}/alunos/${alunoId}/conquistas/${id}`, { metodo: 'POST' }),
+  minhasConquistasDaTurma: () => pedir('/perfil/conquistas-turma'),
+  escolherConquistasDaTurma: ids => pedir('/perfil/conquistas-turma', { metodo: 'PUT', corpo: { ids } }),
+  situacaoIa: () => pedir('/professor/atividades/ia'),
   criarTurma: nome => pedir('/professor/turmas', { metodo: 'POST', corpo: { nome } }),
+  encerrarTurma: id => pedir(`/professor/turmas/${id}/encerrar`, { metodo: 'POST' }),
+  alunoDaTurma: (turmaId, alunoId) => pedir(`/professor/turmas/${turmaId}/alunos/${alunoId}`),
+  tirarDaTurma: (turmaId, alunoId) => pedir(`/professor/turmas/${turmaId}/alunos/${alunoId}`, { metodo: 'DELETE' }),
   guia: moduloId => pedir(`/modulos/${encodeURIComponent(moduloId)}/guia`),
   exercicio: id => pedir(`/exercicios/${encodeURIComponent(id)}`),
   dica: id => pedir(`/exercicios/${encodeURIComponent(id)}/dicas`, { metodo: 'POST' }),

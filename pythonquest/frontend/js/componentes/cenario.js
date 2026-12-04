@@ -2,6 +2,7 @@
    Cada sala é uma pintura só (num canvas pequeno, ampliado com "pixelated"): chão com manchas naturais,
    um caminho que passa por baixo dos nós, enfeites do tema longe do caminho, luz e sombra.
    A pintura é refeita quando o tamanho da sala muda. Nada vem de imagem externa. */
+import { paginaAtual } from '../ciclo.js';
 import {
   sorteador, ruido, rgb, corDaPaleta, novaTela, preencherPixels, px, elipse, brilho, ENFEITES
 } from './pintura.js';
@@ -271,7 +272,9 @@ export function vestirSala(secao, ordem, { comParticulas = true } = {}) {
     pintarSala(secao, ordem, fundo);
   };
   if ('ResizeObserver' in window) {
-    new ResizeObserver(() => { clearTimeout(espera); espera = setTimeout(repintar, 120); }).observe(secao);
+    const observador = new ResizeObserver(() => { clearTimeout(espera); espera = setTimeout(repintar, 120); });
+    observador.observe(secao);
+    paginaAtual().aoSair(() => { observador.disconnect(); clearTimeout(espera); });
   }
   requestAnimationFrame(() => requestAnimationFrame(repintar));
   if (document.fonts?.ready) document.fonts.ready.then(() => { ultimo = ''; repintar(); });
@@ -463,6 +466,10 @@ export function vestirBatalha(arena, ordem) {
     ultimo = chave;
     pintarBatalha(arena, ordem, fundo, nuvens);
   };
-  if ('ResizeObserver' in window) new ResizeObserver(() => { clearTimeout(espera); espera = setTimeout(repintar, 120); }).observe(arena);
+  if ('ResizeObserver' in window) {
+    const observador = new ResizeObserver(() => { clearTimeout(espera); espera = setTimeout(repintar, 120); });
+    observador.observe(arena);
+    paginaAtual().aoSair(() => { observador.disconnect(); clearTimeout(espera); });
+  }
   requestAnimationFrame(() => requestAnimationFrame(repintar));
 }

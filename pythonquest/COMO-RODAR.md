@@ -251,6 +251,19 @@ pytest
 
 Testes do frontend (precisa do Node.js, https://nodejs.org/): na pasta do projeto, `node --test pythonquest/frontend/testes/`.
 
+### Backup do banco antes de mexer nele
+
+Antes de rodar uma migração num banco com dados que importam, faça uma cópia (com o servidor parado):
+
+```powershell
+cd pythonquestackend
+mkdir backups -Force
+copy pythonquest.db backups\pythonquest-AAAAMMDD.db
+```
+
+A pasta `backups` não vai para o Git (arquivos `.db` são ignorados). Para voltar, pare o servidor e copie o arquivo
+de volta para `pythonquest.db`.
+
 ---
 
 ## 10. Problemas comuns

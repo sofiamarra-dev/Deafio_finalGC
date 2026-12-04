@@ -6,14 +6,19 @@ Como funciona:
 - Corrida de digitação: cada rodada mostra a MESMA linha de código Python para os dois, depois de uma contagem
   (3, 2, 1, Já!). Ganha a rodada quem digitar a linha igualzinho MAIS RÁPIDO: só ele ataca.
   Quanto mais rápido, mais dano (de ×1,5 logo no começo até ×0,75 no fim do tempo).
-  Errou a linha: não ataca (aí basta o outro digitar certo para vencer a rodada). Vantagem de tipo vale +25%.
+  Errou a linha: não ataca (aí basta o outro digitar certo para vencer a rodada). Todas as criaturas batem igual (sem bônus de tipo, espécie ou forma).
   As linhas saem das soluções dos exercícios que os dois já fizeram (e de uma lista básica, se faltar).
 - A rodada fecha quando os dois respondem ou quando o tempo (SEGUNDOS_RODADA) acaba.
 - Acaba quando a vida de alguém zera, ou depois de MAXIMO_RODADAS (vence quem tiver mais vida).
+- Abandono: quem passa RODADAS_PARA_ABANDONO rodadas seguidas sem mandar nada perde (saiu da tela, fechou o navegador).
+  Se os dois sumirem, o duelo acaba sem ninguém preso nele.
+- Mudanças de estado (desafiar, aceitar, recusar, cancelar, desistir, responder) passam uma de cada vez pela
+  TRAVA_ARENA. Sem ela, dois aceites no mesmo instante punham o mesmo aluno em dois duelos.
 
 Tudo é decidido aqui no servidor. O navegador só consulta o estado a cada segundo e manda a resposta.
 Quem está online fica guardado na memória do servidor: reiniciar o servidor só faz todo mundo "entrar" de novo."""
 import random
+import threading
 from datetime import datetime, timedelta
 
 from sqlalchemy import or_, select, update
@@ -22,11 +27,12 @@ from sqlalchemy.orm import Session
 
 from app.modelos import Duelo, Matricula, RespostaDuelo, Usuario
 from app.modelos.tempo import agora
-from app.servicos.batalha import (LINHAS_BASICAS, MS_MINIMO_POR_CARACTERE, VANTAGEM, completar_com_basicas,  # noqa: F401
+from app.servicos.batalha import (LINHAS_BASICAS, MS_MINIMO_POR_CARACTERE, completar_com_basicas,  # noqa: F401
                                   digitou_igual, ficha_da_criatura, linhas_das_solucoes)
 from app.servicos.catalogo import visual
 from app.servicos.progressao import exercicios_concluidos
 from app.servicos.ranking import nome_exibido
+from app.servicos.turmas import turma_do_aluno
 
 SEGUNDOS_RODADA = 20
 PAUSA_SEGUNDOS = 5          # entre uma rodada e outra: a tela mostra os golpes e depois conta 3, 2, 1
@@ -35,7 +41,11 @@ ONLINE_SEGUNDOS = 25
 MAXIMO_RODADAS = 15
 FATOR_MAXIMO, FATOR_MINIMO = 1.5, 0.75   # dano de quem digita na hora / no último segundo
 FATOR_RELAMPAGO = 1.3                    # daqui para cima a tela mostra o golpe como "relâmpago"
+RODADAS_PARA_ABANDONO = 3
 ATIVOS = ("convite", "andamento")
+
+# O PythonQuest roda num processo só (como a trava_do_aluno): esta trava vale para o servidor inteiro.
+TRAVA_ARENA = threading.Lock()
 
 _presenca: dict[int, datetime] = {}
 
@@ -58,8 +68,8 @@ def _ms(delta: timedelta) -> int:
 
 
 def colegas(sessao: Session, aluno: Usuario) -> list[Usuario]:
-    turmas = select(Matricula.turma_id).where(Matricula.aluno_id == aluno.id)
-    ids = select(Matricula.aluno_id).where(Matricula.turma_id.in_(turmas))
+    turma_atual = turma_do_aluno(sessao, aluno.id)
+    ids = select(Matricula.aluno_id).where(Matricula.turma_id == (turma_atual.id if turma_atual else -1))
     return list(sessao.scalars(select(Usuario).where(Usuario.id.in_(ids), Usuario.id != aluno.id,
                                                       Usuario.papel == "aluno").order_by(Usuario.nome)))
 
@@ -75,7 +85,12 @@ def duelos_ativos(sessao: Session, aluno_id: int) -> list[Duelo]:
 
 
 def _em_andamento(sessao: Session, aluno_id: int) -> Duelo | None:
-    return next((d for d in duelos_ativos(sessao, aluno_id) if d.estado == "andamento"), None)
+    for duelo in duelos_ativos(sessao, aluno_id):
+        if duelo.estado == "andamento":
+            avancar(sessao, duelo)  # pode ter acabado pelo tempo enquanto ninguém olhava
+            if duelo.estado == "andamento":
+                return duelo
+    return None
 
 
 def desafiar(sessao: Session, aluno: Usuario, alvo_id: int) -> Duelo:
@@ -142,12 +157,16 @@ def cancelar(sessao: Session, aluno: Usuario, duelo: Duelo) -> None:
 
 
 def desistir(sessao: Session, aluno: Usuario, duelo: Duelo) -> None:
+    sessao.refresh(duelo)  # o estado pode ter mudado enquanto esperava a vez na trava
     avancar(sessao, duelo)
-    if duelo.estado != "andamento":
+    vencedor = duelo.desafiado_id if aluno.id == duelo.desafiante_id else duelo.desafiante_id
+    # só troca se ainda estiver em andamento NO BANCO: não sobrescreve um resultado que acabou de ser decidido
+    trocou = sessao.execute(update(Duelo).where(Duelo.id == duelo.id, Duelo.estado == "andamento").values(
+        estado="terminado", vencedor_id=vencedor,
+        ultimo_resultado={**(duelo.ultimo_resultado or {}), "desistiu": aluno.id})).rowcount
+    sessao.refresh(duelo)
+    if not trocou:
         raise DueloRecusado("Este duelo já terminou.")
-    duelo.estado = "terminado"
-    duelo.vencedor_id = duelo.desafiado_id if aluno.id == duelo.desafiante_id else duelo.desafiante_id
-    duelo.ultimo_resultado = {**(duelo.ultimo_resultado or {}), "desistiu": aluno.id}
 
 
 def _linha(duelo: Duelo, rodada: int | None = None) -> str:
@@ -179,8 +198,7 @@ def _fechar_rodada(sessao: Session, duelo: Duelo) -> bool:
             velocidade = fator_velocidade(r.ms)
         if r and r.correta and eu.id == mais_rapido:
             critico = velocidade >= FATOR_RELAMPAGO  # digitou muito rápido: golpe relâmpago
-            fator = velocidade * (1.25 if VANTAGEM.get(fichas[eu.id]["tipo"]) == fichas[rival.id]["tipo"] else 1.0)
-            dano = round(fichas[eu.id]["dano"] * fator)
+            dano = round(fichas[eu.id]["dano"] * velocidade)  # sem bônus de tipo, espécie ou forma: todos batem igual
             danos[rival.id] += dano
         jogadores[str(eu.id)] = {"respondeu": r is not None, "correta": bool(r and r.correta), "venceu": eu.id == mais_rapido,
                                  "ms": r.ms if r else None, "dano": dano, "critico": critico, "velocidade": velocidade}
@@ -190,12 +208,29 @@ def _fechar_rodada(sessao: Session, duelo: Duelo) -> bool:
                               "jogadores": jogadores}
     fim_da_rodada = min(agora(), duelo.rodada_desde + timedelta(seconds=SEGUNDOS_RODADA))
     duelo.rodada_desde = fim_da_rodada + timedelta(seconds=PAUSA_SEGUNDOS)
-    if duelo.vida_desafiante == 0 or duelo.vida_desafiado == 0 or duelo.rodada >= MAXIMO_RODADAS:
+    sumiram = _quem_abandonou(sessao, duelo, rodada)
+    if duelo.vida_desafiante == 0 or duelo.vida_desafiado == 0 or duelo.rodada >= MAXIMO_RODADAS or sumiram:
         duelo.estado = "terminado"
-        if duelo.vida_desafiante != duelo.vida_desafiado:
-            duelo.vencedor_id = a.id if duelo.vida_desafiante > duelo.vida_desafiado else b.id
+        if len(sumiram) == 1:  # quem ficou vence, mesmo com menos vida
+            duelo.vencedor_id = b.id if sumiram[0] == a.id else a.id
+            duelo.ultimo_resultado = {**duelo.ultimo_resultado, "abandonou": sumiram[0]}
+        else:
+            if sumiram:
+                duelo.ultimo_resultado = {**duelo.ultimo_resultado, "abandonou": "ambos"}
+            if duelo.vida_desafiante != duelo.vida_desafiado:
+                duelo.vencedor_id = a.id if duelo.vida_desafiante > duelo.vida_desafiado else b.id
     sessao.flush()
     return True
+
+
+def _quem_abandonou(sessao: Session, duelo: Duelo, rodada: int) -> list[int]:
+    """Quem não mandou nenhuma resposta nas últimas RODADAS_PARA_ABANDONO rodadas (até esta, que acabou de fechar)."""
+    if rodada + 1 < RODADAS_PARA_ABANDONO:
+        return []
+    responderam = set(sessao.scalars(select(RespostaDuelo.aluno_id).where(
+        RespostaDuelo.duelo_id == duelo.id, RespostaDuelo.rodada > rodada - RODADAS_PARA_ABANDONO,
+        RespostaDuelo.rodada <= rodada).group_by(RespostaDuelo.aluno_id)))
+    return [i for i in (duelo.desafiante_id, duelo.desafiado_id) if i not in responderam]
 
 
 def avancar(sessao: Session, duelo: Duelo) -> None:
@@ -212,6 +247,7 @@ def avancar(sessao: Session, duelo: Duelo) -> None:
 
 
 def responder(sessao: Session, aluno: Usuario, duelo: Duelo, rodada: int, resposta: str) -> None:
+    sessao.refresh(duelo)  # o estado pode ter mudado enquanto esperava a vez na trava
     avancar(sessao, duelo)
     if duelo.estado != "andamento":
         raise DueloRecusado("Este duelo já terminou.")
@@ -257,6 +293,7 @@ def estado_do_duelo(sessao: Session, aluno: Usuario, duelo: Duelo) -> dict:
     if duelo.estado == "terminado":
         vencedor = "empate" if duelo.vencedor_id is None else "eu" if duelo.vencedor_id == aluno.id else "rival"
     desistiu = (duelo.ultimo_resultado or {}).get("desistiu")
+    abandonou = (duelo.ultimo_resultado or {}).get("abandonou")
     return {
         "id": duelo.id, "estado": duelo.estado, "rodada": duelo.rodada, "maximo_rodadas": MAXIMO_RODADAS,
         "segundos_rodada": SEGUNDOS_RODADA,
@@ -271,6 +308,7 @@ def estado_do_duelo(sessao: Session, aluno: Usuario, duelo: Duelo) -> dict:
         "ja_respondi": aluno.id in respostas, "rival_respondeu": rival_id in respostas,
         "ultimo_resultado": resultado, "vencedor": vencedor,
         "desistencia": None if not desistiu else "eu" if desistiu == aluno.id else "rival",
+        "abandono": None if not abandonou else "ambos" if abandonou == "ambos" else "eu" if abandonou == aluno.id else "rival",
     }
 
 
@@ -286,8 +324,11 @@ def arena(sessao: Session, aluno: Usuario) -> dict:
     marcar_presenca(aluno.id)
     _expirar_convites(sessao)
     turma = colegas(sessao, aluno)
-    ocupados = {i for d in sessao.scalars(select(Duelo).where(Duelo.estado == "andamento"))
-                for i in (d.desafiante_id, d.desafiado_id)}
+    ocupados = set()
+    for d in sessao.scalars(select(Duelo).where(Duelo.estado == "andamento")):
+        avancar(sessao, d)  # fecha o que já acabou pelo tempo: ninguém fica "em um duelo" para sempre
+        if d.estado == "andamento":
+            ocupados.update((d.desafiante_id, d.desafiado_id))
     ativos = duelos_ativos(sessao, aluno.id)
     andamento = next((d for d in ativos if d.estado == "andamento"), None)
     enviado = next((d for d in ativos if d.estado == "convite" and d.desafiante_id == aluno.id), None)
@@ -305,8 +346,7 @@ def arena(sessao: Session, aluno: Usuario) -> dict:
 
     nomes = {u.id: nome_exibido(u) for u in turma}
     return {
-        "criatura": ficha(aluno), "tem_turma": bool(turma) or bool(sessao.scalar(
-            select(Matricula.id).where(Matricula.aluno_id == aluno.id).limit(1))),
+        "criatura": ficha(aluno), "tem_turma": bool(turma) or turma_do_aluno(sessao, aluno.id) is not None,
         "colegas": sorted(({"id": u.id, "nome": nomes[u.id], "online": esta_online(u.id), "criatura": ficha(u),
                             "ocupado": u.id in ocupados} for u in turma), key=lambda c: (not c["online"], c["nome"])),
         "convites": [{"id": d.id, "de": nomes.get(d.desafiante_id, "Colega"), "expira_em_ms": expira_ms(d)} for d in recebidos],

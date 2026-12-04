@@ -46,7 +46,7 @@ export function layoutApp(conteudo, { ativo = 'trilha', lateral = null } = {}) {
       el('a', { className: 'menu-item', href: '#arena', 'aria-current': ativo === 'arena' ? 'page' : null },
         icone('duelo'), el('span', {}, 'Arena')),
       el('a', { className: 'menu-item', href: '#extras', 'aria-current': ativo === 'extras' ? 'page' : null },
-        icone('prancheta'), el('span', {}, 'Extras')),
+        icone('prancheta'), el('span', {}, 'Atividades')),
       el('a', { className: 'menu-item', href: '#ranking', 'aria-current': ativo === 'ranking' ? 'page' : null },
         icone('trofeu'), el('span', {}, 'Ranking')),
       el('a', { className: 'menu-item', href: '#evolucao', 'aria-current': ativo === 'evolucao' ? 'page' : null },

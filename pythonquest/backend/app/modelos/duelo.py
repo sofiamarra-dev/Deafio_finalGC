@@ -17,7 +17,7 @@ class Duelo(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     desafiante_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), index=True)
     desafiado_id: Mapped[int] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), index=True)
-    estado: Mapped[str] = mapped_column(String(12), default="convite")  # convite | andamento | terminado | recusado | cancelado
+    estado: Mapped[str] = mapped_column(String(12), default="convite", index=True)  # convite | andamento | terminado | recusado | cancelado
     perguntas: Mapped[list] = mapped_column(JSON, default=list)  # ids dos exercícios sorteados
     rodada: Mapped[int] = mapped_column(default=0)
     vida_desafiante: Mapped[int] = mapped_column(default=0)

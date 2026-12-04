@@ -1,10 +1,15 @@
 /* Rotas por #hash. Cada rota desenha a página inteira dentro de #conteudo.
-   "acesso" só decide para onde mandar na interface; quem protege os dados é o servidor. */
+   "acesso" só decide para onde mandar na interface; quem protege os dados é o servidor.
+
+   Ciclo de vida (ciclo.js): cada página desenhada ganha um CicloDaPagina. Quando o usuário vai para outra página,
+   o ciclo da anterior é encerrado: os pedidos ao servidor que ainda estavam no meio são cancelados,
+   os temporizadores param, os eventos registrados saem e a página velha não consegue mais navegar.
+   Sem isso, uma consulta da Arena que voltava depois da troca de página puxava o aluno de volta para o duelo. */
 import { sessao } from './estado.js';
+import { CicloDaPagina, trocarCiclo } from './ciclo.js';
 
 const rotas = new Map();
 let rotaPadrao = null;
-let geracao = 0;
 
 export function registrarRota(nome, desenhar, { padrao = false, acesso = 'todos' } = {}) {
   rotas.set(nome, { desenhar, acesso });
@@ -21,8 +26,25 @@ function destinoInicial(usuario) {
   return usuario.papel === 'professor' ? 'professor' : 'trilha';
 }
 
+/* Quando uma página falha ao abrir, a tela diz o que houve (antes ficava em branco, com o erro só no console). */
+function telaDeErro(erro) {
+  const caixa = document.createElement('main');
+  caixa.className = 'cartao aviso-pagina';
+  const titulo = document.createElement('h1');
+  titulo.textContent = 'Não deu para abrir esta página';
+  const texto = document.createElement('p');
+  texto.textContent = erro?.message || 'Algo deu errado.';
+  const botao = document.createElement('button');
+  botao.type = 'button';
+  botao.className = 'botao';
+  botao.textContent = 'Tentar de novo';
+  botao.addEventListener('click', () => desenhar());
+  caixa.append(titulo, texto, botao);
+  return caixa;
+}
+
 async function desenhar() {
-  const minhaGeracao = ++geracao;
+  const ciclo = trocarCiclo(new CicloDaPagina());  // a página anterior para tudo o que estava fazendo
   const principal = document.getElementById('conteudo');
   const { nome, parametros } = rotaAtual();
   const { desenhar: pagina, acesso } = rotas.get(nome);
@@ -34,8 +56,15 @@ async function desenhar() {
     location.replace('#' + destinoInicial(usuario)); return;
   }
 
-  const conteudo = await pagina(...parametros);
-  if (minhaGeracao !== geracao) return; // o usuário já foi para outra página
+  let conteudo;
+  try {
+    conteudo = await pagina(...parametros);
+  } catch (erro) {
+    if (!ciclo.ativo || erro?.cancelado) return;   // o usuário já foi para outra página
+    console.error(erro);
+    conteudo = telaDeErro(erro);
+  }
+  if (!ciclo.ativo) return; // o usuário já foi para outra página
   document.getElementById('camada-modal').replaceChildren();
   principal.replaceChildren(conteudo);
   window.scrollTo(0, 0);

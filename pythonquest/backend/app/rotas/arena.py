@@ -20,12 +20,14 @@ def _duelo(sessao: Session, aluno: Usuario, duelo_id: int):
 
 
 def _executar(sessao: Session, acao):
-    try:
-        resultado = acao()
-    except (servico.DueloRecusado, BatalhaRecusada) as erro:
-        sessao.rollback()
-        raise HTTPException(status.HTTP_409_CONFLICT, str(erro)) from erro
-    sessao.commit()
+    """Ações que mudam um duelo passam uma de cada vez (TRAVA_ARENA) e já gravadas: a próxima vê o estado novo."""
+    with servico.TRAVA_ARENA:
+        try:
+            resultado = acao()
+        except (servico.DueloRecusado, BatalhaRecusada) as erro:
+            sessao.rollback()
+            raise HTTPException(status.HTTP_409_CONFLICT, str(erro)) from erro
+        sessao.commit()
     return resultado
 
 

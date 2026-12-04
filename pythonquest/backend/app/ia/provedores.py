@@ -34,3 +34,11 @@ def obter_provedor(config) -> Provedor | None:
     except Exception:  # noqa: BLE001 - chave faltando, pacote não instalado... cai na dica fixa
         log.warning("Não consegui preparar a IA %s; usando as dicas fixas.", nome, exc_info=True)
         return None
+
+
+def _falso(config):
+    from app.ia.falso import ProvedorFalso
+    return ProvedorFalso()
+
+
+PROVEDORES["falso"] = _falso  # sem IA de verdade: devolve um JSON fixo (testes e demonstração)
