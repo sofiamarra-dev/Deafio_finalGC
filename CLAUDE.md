@@ -11,8 +11,9 @@ lojinha, batalhas, Arena (duelos) e painel do professor.
 - Backend: FastAPI + SQLAlchemy + Alembic + SQLite (`pythonquest/backend/`). Testes com `pytest` em `backend/`.
 - Frontend: HTML/CSS/JS puro, sem build (`pythonquest/frontend/`), rotas por `#hash`, um arquivo por página em `js/paginas/`.
 - Conteúdo: exercícios em YAML (`backend/conteudo/`, formato em `backend/conteudo/LEIA-ME.md`).
-- IA: pasta `backend/app/ia/` com provedores plugáveis (`IA_PROVEDOR` no `.env`); hoje só gera dicas e nenhuma IA está ligada.
-- Documentação: `pythonquest/README.md`, `pythonquest/O-QUE-JA-FOI-FEITO.md` e `pythonquest/COMO-RODAR.md`.
+- IA: pasta `backend/app/ia/` com provedores plugáveis (`IA_PROVEDOR` no `.env`): dicas e geração de questões a partir de PDF; hoje só existe o provedor falso.
+- Documentação: `pythonquest/README.md`, `pythonquest/O-QUE-JA-FOI-FEITO.md`, `pythonquest/COMO-RODAR.md`,
+  `pythonquest/AUDITORIA.md` (segurança), `pythonquest/PAINEL-PROFESSOR.md` e `pythonquest/PUBLICACAO.md` (plano de publicação).
 - A pasta `codequest/` (versão antiga) não é usada.
 
 ### Como rodar
@@ -34,73 +35,35 @@ O `.env`, o `.venv` e o banco (`pythonquest.db`) não vão para o Git: cada comp
 
 ### Branches
 
-- `claude/project-thread-nzmv3s`: branch principal de desenvolvimento com o Claude.
-- `testepainelprofessor`: branch para a reformulação do painel do professor (abaixo). Antes de começar,
-  traga o que houver de novo no `claude/project-thread-nzmv3s`.
+- `noite/painel-fases`: branch onde o trabalho está acontecendo agora (painel do professor e publicação).
+- `main`: branch principal (os PRs vão para ela).
+- `claude/project-thread-nzmv3s` e `testepainelprofessor`: branches antigas de desenvolvimento.
 
-## Em andamento: reformular o painel do professor
+## Painel do professor (feito)
 
-Status em 02/12/2026: **só ideias, nada implementado ainda.** A pessoa quer debater o desenho antes de codar.
-Status em 03/12/2026: O desenho completo do painel do professor e das atividades extras está em pythonquest/PAINEL-PROFESSOR.md. Leia antes de codar e siga as fases da seção 15.
+O desenho está em `pythonquest/PAINEL-PROFESSOR.md`. As fases 1 a 9 da seção 15 foram implementadas
+(abas e seletor, regras de turma, gráficos e alunos, biblioteca e editor, publicação, tentativas, XP da turma,
+conquistas e geração por IA a partir de PDF). A fase 9 só tem o **provedor falso**: nenhuma IA de verdade está ligada.
 
-### O que já existe hoje (ponto de partida)
+## Em andamento: publicar na internet (decidido em 04/12/2026)
 
-- `frontend/js/paginas/professor.js`: uma página só, com a lista de turmas, a criação de turma e o painel de cada turma.
-- `backend/app/rotas/professor.py`: `GET/POST /api/professor/turmas` e `GET /api/professor/turmas/{id}/painel`.
-- `backend/app/servicos/painel.py`: erros mais comuns, assuntos difíceis, atividade de 14 dias, exercícios em que os alunos
-  travam e alunos parados. Também tem `evolucao_do_aluno` e `revisao_do_aluno`, que servem de base para a visão por aluno.
-- **Atividades extras** (`servicos/extras.py`, `rotas/extras.py`, `modelos/extras.py`, `frontend/js/paginas/extras.js`):
-  - o professor importa um **JSON** (tipos `material`, `multipla_escolha` e `programa`) ou um **PDF**, para uma turma;
-  - o PDF vira material de leitura, e as questões de múltipla escolha no formato `1) ... a) ... Resposta: b` viram atividades;
-  - as atividades ficam fora da trilha;
-  - não existe edição: só importar e apagar.
-- Os tipos de exercício da trilha (YAML) são `multipla_escolha`, `completar`, `montar`, `achar_erro`, `programa`
-  e a lição de conceitos.
+**Leia `pythonquest/PUBLICACAO.md` antes de mexer em qualquer coisa disto.** Ele tem a arquitetura, os motivos
+de cada escolha e as pendências em ordem, com status.
 
-### Objetivos
+Resumo do que foi decidido:
 
-1. **Layout com painel lateral (abas)** no lugar da página única:
-   - **Turmas**: criar turmas novas e ver os códigos de convite.
-   - **Visão da turma**: um **seletor de turma** no topo, para ver uma turma por vez, com as informações gerais.
-   - **Atividades**: criar e importar atividades novas.
-   - **Validação/edição**: revisar as questões geradas.
-   - **Gráficos**: dados da turma, no estilo de "Minha evolução".
-   - **Alunos**: visão detalhada de cada aluno.
-2. **Engine de atividades por JSON**:
-   - um formato de JSON único e versionado, que o professor pode mandar pronto;
-   - o formato precisa aceitar todos os tipos: marcar (múltipla escolha), ordenar blocos (`montar`), escrever código (`programa`),
-     encaixar blocos de código na lacuna (`completar`), achar o erro e material;
-   - **deixar espaço para tipos novos**: um registro de tipos (validador, corretor e componente de frontend por tipo),
-     em vez de `if/else` espalhado;
-   - o ideal é reaproveitar os mesmos tipos da trilha (YAML), para as extras e a trilha usarem o mesmo motor.
-3. **PDF → LLM → JSON**:
-   - o professor manda só o PDF;
-   - o backend extrai o texto e chama uma LLM, passando o **schema do JSON esperado**, e a LLM devolve as questões nesse formato;
-   - a resposta é validada pelo mesmo validador da importação por JSON;
-   - reaproveitar `backend/app/ia/` (provedores plugáveis) e criar um uso novo além das dicas;
-   - sem IA configurada, continua o leitor de PDF atual.
-4. **Aba de validação/edição**:
-   - o que veio do JSON ou da LLM entra como **rascunho**;
-   - o professor edita tudo (enunciado, alternativas, blocos, casos de teste, dicas), cria questões novas do zero
-     e apaga questões;
-   - só depois **publica** para a turma;
-   - os alunos nunca veem rascunho.
-5. **Painel de gráficos da turma**, no estilo de "Minha evolução": atividade por dia, taxa de acerto por assunto,
-   erros mais comuns e progresso na trilha.
-6. **Painel por aluno**: histórico de questões (tentativas, acertos, erros, tipo de erro, dicas abertas, tempo até acertar),
-   progresso na trilha e nas extras. Os dados já estão no banco (`envios`, `resultados_teste`, `dicas_vistas`, `progresso_exercicio`).
-7. **Recompensas e insígnias**:
-   - ao criar uma atividade, o professor define a recompensa (bytes e/ou XP, com limites decididos pelo servidor);
-   - o professor também cria **insígnias** (nome, ícone e descrição) e dá a alunos, por atividade ou manualmente;
-   - o aluno escolhe quais insígnias mostra no perfil.
+- ~20 alunos, não simultâneos; **pode haver menores de idade** (cuidados de LGPD obrigatórios); **n8n é exigência** do trabalho.
+- Servidor no **PC de casa** (Ryzen 5800X3D, 40 GB, RX 6600 8 GB), ligado o dia todo, com tudo dentro do **WSL2**
+  e **fora do OneDrive**.
+- Acesso público por **Tailscale Funnel** (link fixo `*.ts.net`, HTTPS, sem domínio, sem abrir porta; os alunos não instalam nada).
+  Plano B: Cloudflare quick tunnel.
+- **Corretor no Docker** (Docker Engine no WSL2). O `CORRETOR=local` não é sandbox de verdade e não vai para a internet.
+  A correção de código continua no servidor (corrigir no navegador permitiria fraude).
+- **n8n** no mesmo PC, painel sem acesso público, lendo uma rota do app com token que só entrega dados agregados.
+  Automações só para professores e administrador: resumo semanal, aviso de prazo, monitor do servidor e backup.
+- **IA dividida**: dicas para o aluno com IA **local** (LM Studio/Ollama com Vulkan no Windows, porque a RX 6600 não
+  tem ROCm no WSL), para o código de menores não sair de casa; geração de questões a partir de PDF com **LLM externa**
+  (só material do professor). Em aberto: LLM paga sem treino com os dados ou grátis.
 
-### Pontos em aberto para debater
-
-- Recompensa em XP pode distorcer o ranking, que hoje mede só estudo. Talvez as extras deem só bytes e insígnias,
-  ou o XP delas tenha um teto.
-- Qual LLM usar e onde fica a chave (`.env`, nunca no Git). Limite de tamanho do PDF e de custo por chamada.
-- Rascunhos: tabela nova (atividade com estado `rascunho`/`publicada`) ou um campo novo em `atividades_extras`.
-- Insígnia por turma ou global do professor; ícones de uma lista fixa em pixel art ou enviados pelo professor.
-- Biblioteca de gráficos: SVG feito à mão (combina com o resto, que não tem build) ou uma lib leve.
-- Ordem sugerida: layout com abas e seletor → painel por aluno e gráficos (só leitura, usam dados que já existem)
-  → engine de tipos e JSON → rascunho, edição e publicação → PDF com LLM → recompensas e insígnias.
+Ordem: etapa 1 (pendências antes da internet) → etapa 2 (hospedagem) → etapa 3 (n8n) → etapa 4 (IA).
+Comece pela primeira pendência com status "A fazer" na etapa 1 do `PUBLICACAO.md`.

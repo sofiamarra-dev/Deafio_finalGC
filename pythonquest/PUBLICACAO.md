@@ -1,0 +1,106 @@
+# Plano de publicação do PythonQuest
+
+Decidido em 04/12/2026. Este documento guarda **o que foi decidido e por quê** e **o que falta fazer**, na ordem.
+Nada daqui foi implementado ainda (o status de cada item está nas tabelas).
+
+## 1. Cenário
+
+- Cerca de **20 pessoas**, que **não** usam ao mesmo tempo.
+- **Pode haver menores de idade** entre os alunos: os cuidados com dados (LGPD, art. 14) são obrigatórios.
+- O **n8n é uma exigência** do trabalho.
+- Sem gastar com domínio.
+
+## 2. Arquitetura escolhida
+
+O servidor roda num **PC de casa** que fica ligado o dia todo (Ryzen 7 5800X3D, 40 GB de RAM, RX 6600 com 8 GB).
+
+```
+Aluno (navegador, não instala nada)
+   │  https://pythonquest.<tailnet>.ts.net
+   ▼
+Tailscale Funnel (HTTPS, endereço fixo, sem abrir porta no roteador)
+   ▼
+PC de casa
+  WSL2 (Ubuntu), com o projeto FORA do OneDrive
+   ├─ app PythonQuest (FastAPI, 1 processo, SQLite)
+   │    ├─ corretor: um contêiner Docker por envio (sem rede, sem segredos)
+   │    ├─ n8n (painel só acessível no próprio PC) ─► SMTP ─► e-mail dos professores
+   │    ├─ IA local no Windows (LM Studio ou Ollama com Vulkan, na RX 6600) ─► dicas para o aluno
+   │    └─ LLM externa ─► gerar questões a partir do PDF do professor
+   └─ tudo sobe sozinho quando o PC liga (Docker com restart, Tailscale como serviço)
+```
+
+### Por que cada escolha
+
+| Escolha | Motivo | Alternativas descartadas |
+|---|---|---|
+| **PC de casa** | Já existe, aguenta folgado e tem GPU para a IA local | VPS paga; PC da faculdade |
+| **Tailscale Funnel** | Público, grátis, endereço fixo, HTTPS, não expõe o IP de casa, funciona com CGNAT | Cloudflare quick tunnel (o endereço muda a cada reinício: fica de **plano B**); ngrok grátis (mostra uma página de aviso); DuckDNS (precisa abrir porta) |
+| **WSL2 + Docker Engine** | O código do aluno fica longe dos arquivos pessoais do Windows; dispensa o Docker Desktop | Rodar direto no Windows |
+| **Corretor no Docker** | Executar código de estranhos só é seguro isolado. O guarda do `CORRETOR=local` é um *audit hook* e, como diz a PEP 578, **não é sandbox** | Corretor local em produção |
+| **Corrigir código no servidor (manter)** | Corrigir no navegador deixa qualquer aluno mandar "passei" para a API | Corrigir no navegador; só tipos sem execução; serviço externo (código de menores indo para terceiros) |
+| **IA local para as dicas** | A dica olha o código do aluno (dado de menor): assim nada sai de casa | API externa para as dicas |
+| **LLM externa para os PDFs** | O material é do professor (sem dado de aluno) e precisa de um modelo mais forte que os 7–8B que cabem em 8 GB | Gerar no PC (fraco demais para essa tarefa) |
+| **SQLite, 1 processo** | Sobra para 20 pessoas. Os limites de tentativa e a trava da Arena ficam na memória e só valem com 1 processo | PostgreSQL, vários workers |
+
+### Observações
+
+- **RX 6600 é AMD**: o ROCm não suporta oficialmente essa placa, e no WSL2 a GPU AMD praticamente não serve para IA.
+  Por isso a IA local roda **no Windows**, com **Vulkan** (LM Studio, ou Ollama com Vulkan), e o app no WSL chama
+  pelo endereço do Windows. Modelos de 7–8B (ex.: Qwen 2.5 Coder 7B) cabem nos 8 GB. **Confirmar na prática.**
+- **Funnel é público**: qualquer um com o link abre, e o endereço `*.ts.net` aparece nos registros públicos de
+  certificados (robôs acham). A segurança vem do login e da etapa 1, nunca de "o link é segredo".
+- Renomear a máquina no Tailscale (ex.: `pythonquest`) **antes** de ligar o Funnel, para o nome do PC não ir no link.
+- O Funnel só usa as portas 443, 8443 e 10000; ele repassa para a 8000 do app.
+- **LLM externa**: decidir entre plano pago sem treino com os dados (ex.: Claude Haiku, centavos por PDF) e plano
+  grátis (que costuma usar o conteúdo para treinar). **Em aberto.**
+
+## 3. Pendências, na ordem
+
+### Etapa 1: antes de ir para a internet
+
+| # | Pendência | Por quê | Status |
+|---|---|---|---|
+| 1.1 | Commit do reforço do guarda do corretor (`executor.py`) | Já estava pronto e testado | Feito (04/12/2026) |
+| 1.2 | Limites por IP lendo o IP real | Atrás do Funnel todos chegam como `127.0.0.1`: um aluno errando a senha bloquearia o site inteiro. E numa sala de aula todos dividem o mesmo IP (o limite de 20 cadastros por hora trava a 21ª conta). Descobrir qual cabeçalho o Funnel manda com o IP do visitante e rever os números | A fazer |
+| 1.3 | Banco e projeto fora do OneDrive em produção | O OneDrive sincroniza dados de alunos para a nuvem e pode corromper o SQLite no meio de uma gravação | A fazer |
+| 1.4 | Aviso de dados no cadastro | O aluno (e o responsável, se for menor) precisa saber o que é coletado e quem vê | A fazer |
+| 1.5 | "Apagar minha conta" (ou comando do administrador) | Direito garantido pela LGPD; hoje não existe | A fazer |
+| 1.6 | Retenção: anonimizar dados de turmas encerradas depois de um prazo | Minimizar o que fica guardado | A fazer (decidir o prazo) |
+| 1.7 | Imagem de conquista visível só para quem é da turma | Hoje qualquer aluno abre a imagem de conquista de qualquer professor (`servicos/conquistas_professor.py`, função que libera para `papel == "aluno"`) | A fazer |
+| 1.8 | Rodar os testes com `CORRETOR=docker` | O corretor com Docker nunca foi testado na auditoria | A fazer (no WSL) |
+| 1.9 | `URL_SITE` com o endereço do Funnel e `AMBIENTE=producao` | O link de recuperação de senha e o cookie `Secure` dependem disso | A fazer |
+
+### Etapa 2: hospedagem
+
+- Instalar o WSL2 (Ubuntu), o Docker Engine dentro dele e baixar a imagem `python:3.12-alpine`.
+- Copiar o projeto para dentro do WSL (fora do OneDrive), com `.env` de produção.
+- Ligar o app como serviço (systemd ou Docker Compose), subindo sozinho no boot.
+- Instalar o Tailscale, renomear a máquina e ligar o Funnel apontando para a porta 8000.
+- BitLocker no disco onde fica o WSL; backup criptografado.
+- Testar de um celular no 4G (fora da rede de casa).
+
+### Etapa 3: n8n (só para professores e para o administrador, nunca para alunos)
+
+O n8n roda num contêiner no mesmo PC, com o painel **sem acesso público**. Ele lê de uma **rota nova do app,
+protegida por token**, que entrega **só dados agregados** (nome e números; sem código e sem e-mail de aluno).
+
+1. **Resumo semanal da turma** para o professor: alunos parados há 7 dias ou mais, erros mais comuns, quem concluiu cada sala.
+2. **Aviso de prazo** para o professor: atividade que fecha em 48 h e quantos alunos ainda não fizeram.
+3. **Monitor do servidor**: consulta `/api/saude` a cada 5 minutos e avisa o administrador se cair.
+4. **Backup diário** do banco (cópia criptografada) e aviso se falhar.
+
+### Etapa 4: IA
+
+- Um provedor por uso: `IA_PROVEDOR_DICAS` (local) e `IA_PROVEDOR_ATIVIDADES` (externa), no lugar do `IA_PROVEDOR` único.
+- Provedor local compatível com o LM Studio ou Ollama, rodando no Windows.
+- Provedor externo para os PDFs (depois de decidir qual).
+- Ligar as dicas por IA no site (`rotas/exercicios.py` e `paginas/exercicio.js`, veja `backend/app/ia/LEIA-ME.md`).
+- Aviso na tela de importação sobre direitos autorais do material enviado.
+
+## 4. Plano B
+
+Se o PC de casa deixar de servir, existe um meio-termo que roda em hospedagem grátis sem Docker: o "Executar" continua
+no navegador; os tipos que não executam código valem XP e nota normalmente (corrigidos no servidor); o "escrever
+programa" é corrigido no navegador, mas só como treino (sem XP, nota ou ranking). É um rebaixamento pedagógico,
+então só entra se o plano principal falhar.
