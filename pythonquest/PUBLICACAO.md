@@ -62,12 +62,12 @@ PC de casa
 | # | Pendência | Por quê | Status |
 |---|---|---|---|
 | 1.1 | Commit do reforço do guarda do corretor (`executor.py`) | Já estava pronto e testado | Feito (04/12/2026) |
-| 1.2 | Limites por IP lendo o IP real | Atrás do Funnel todos chegam como `127.0.0.1`: um aluno errando a senha bloquearia o site inteiro. E numa sala de aula todos dividem o mesmo IP (o limite de 20 cadastros por hora trava a 21ª conta). Descobrir qual cabeçalho o Funnel manda com o IP do visitante e rever os números | A fazer |
+| 1.2 | Limites por IP lendo o IP real | Atrás do Funnel todos chegam como `127.0.0.1`: um aluno errando a senha bloquearia o site inteiro. E numa sala de aula todos dividem o mesmo IP (o limite de 20 cadastros por hora trava a 21ª conta). Feito: o app lê o `X-Forwarded-For` só quando o pedido vem do próprio PC (`PROXIES_CONFIAVEIS`, padrão `127.0.0.1,::1`), e os limites por IP ficaram folgados para sala de aula (100 falhas/15 min, 60 cadastros/h); o limite por e-mail continua protegendo cada conta. **Conferir na etapa 2** que o Funnel manda o cabeçalho | Feito (04/12/2026) |
 | 1.3 | Banco e projeto fora do OneDrive em produção | O OneDrive sincroniza dados de alunos para a nuvem e pode corromper o SQLite no meio de uma gravação | A fazer |
 | 1.4 | Aviso de dados no cadastro | O aluno (e o responsável, se for menor) precisa saber o que é coletado e quem vê | A fazer |
 | 1.5 | "Apagar minha conta" (ou comando do administrador) | Direito garantido pela LGPD; hoje não existe | A fazer |
 | 1.6 | Retenção: anonimizar dados de turmas encerradas depois de um prazo | Minimizar o que fica guardado | A fazer (decidir o prazo) |
-| 1.7 | Imagem de conquista visível só para quem é da turma | Hoje qualquer aluno abre a imagem de conquista de qualquer professor (`servicos/conquistas_professor.py`, função que libera para `papel == "aluno"`) | A fazer |
+| 1.7 | Imagem de conquista visível só para quem é da turma | Hoje qualquer aluno abre a imagem de conquista de qualquer professor (`servicos/conquistas_professor.py`). Agora o aluno só vê se a conquista está ativa na turma dele, se ele ganhou ou se alguém a pôs em destaque no perfil | Feito (04/12/2026) |
 | 1.8 | Rodar os testes com `CORRETOR=docker` | O corretor com Docker nunca foi testado na auditoria | A fazer (no WSL) |
 | 1.9 | `URL_SITE` com o endereço do Funnel e `AMBIENTE=producao` | O link de recuperação de senha e o cookie `Secure` dependem disso | A fazer |
 

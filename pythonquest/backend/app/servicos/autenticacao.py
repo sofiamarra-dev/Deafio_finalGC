@@ -96,9 +96,19 @@ class LimiteDeTentativas:
         self._eventos.pop(chave, None)
 
 
-falhas_login = LimiteDeTentativas(maximo=8, janela_s=15 * 60)        # por computador + e-mail
-falhas_por_ip = LimiteDeTentativas(maximo=30, janela_s=15 * 60)       # por computador, somando todos os e-mails
-cadastros_por_ip = LimiteDeTentativas(maximo=20, janela_s=60 * 60)    # contas novas por computador, por hora
+# "Por IP" quer dizer por rede, e não por computador: numa sala de aula a turma inteira sai pelo mesmo IP.
+# Por isso os limites por IP são folgados (uma turma de ~30 se cadastrando e errando a senha na mesma aula passa);
+# quem protege cada conta contra chute de senha é o limite por e-mail.
+falhas_login = LimiteDeTentativas(maximo=8, janela_s=15 * 60)        # por IP + e-mail
+falhas_por_ip = LimiteDeTentativas(maximo=100, janela_s=15 * 60)     # por IP, somando todos os e-mails
+cadastros_por_ip = LimiteDeTentativas(maximo=60, janela_s=60 * 60)   # contas novas por IP, por hora
+
+
+def ip_do_visitante(request: Request) -> str:
+    """O IP de quem fez o pedido. Atrás do Tailscale Funnel (ou de outro proxy no próprio PC), o pedido chega
+    vindo de 127.0.0.1; o IP real vem no cabeçalho X-Forwarded-For, que o ProxyHeadersMiddleware (main.py)
+    já colocou em request.client, e só quando o pedido veio de um proxy confiável."""
+    return request.client.host if request.client else "?"
 
 _travas: dict[int, threading.Lock] = {}
 

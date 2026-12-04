@@ -7,6 +7,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 from sqlalchemy.exc import OperationalError
 
 from app.config import obter_configuracao
@@ -128,6 +129,11 @@ def criar_app() -> FastAPI:
         if not alvo.is_relative_to(pasta) or not alvo.is_file():
             raise HTTPException(404, "Arquivo não encontrado.")
         return FileResponse(alvo, headers={"Cache-Control": "public, max-age=31536000, immutable"})
+
+    # O IP real do visitante (usado nos limites de tentativas) vem do X-Forwarded-For, mas só quando o pedido chega
+    # de um proxy confiável (o Tailscale Funnel, no próprio PC). Fica aqui, e não só na linha de comando do uvicorn,
+    # para valer de qualquer jeito que o servidor seja ligado. Adicionado por último, roda antes de todos.
+    app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=obter_configuracao().proxies_confiaveis)
 
     # O frontend vem por último para não esconder as rotas da API.
     app.mount("/", FrontendSempreAtual(directory=obter_configuracao().pasta_frontend, html=True), name="frontend")
