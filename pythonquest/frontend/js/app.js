@@ -16,6 +16,7 @@ import { paginaArena } from './paginas/arena.js';
 import { paginaExtras } from './paginas/extras.js';
 import { ligarSensacoes } from './componentes/sentir.js';
 import { paginaPrivacidade } from './paginas/privacidade.js';
+import { observarCliques } from './componentes/carregamento.js';
 
 registrarRota('inicio', paginaInicio, { padrao: true, acesso: 'visitante' });
 registrarRota('entrar', paginaEntrar, { acesso: 'visitante' });
@@ -36,5 +37,6 @@ registrarRota('extras', paginaExtras, { acesso: 'aluno' });
 registrarRota('professor', paginaProfessor, { acesso: 'professor' });
 
 ligarSensacoes();
+observarCliques(); // o botão clicado gira enquanto o servidor responde
 await sessao.carregar();
 iniciarRoteador();

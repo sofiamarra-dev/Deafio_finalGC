@@ -66,4 +66,19 @@ Resumo do que foi decidido:
   (só material do professor). Em aberto: LLM paga sem treino com os dados ou grátis.
 
 Ordem: etapa 1 (pendências antes da internet) → etapa 2 (hospedagem) → etapa 3 (n8n) → etapa 4 (IA).
-Comece pela primeira pendência com status "A fazer" na etapa 1 do `PUBLICACAO.md`.
+
+### Situação em 04/12/2026: **no ar**, testado pelo 4G
+
+- Etapas 1 e 2 feitas. Site público: `https://pythonquest.tailb08857.ts.net` (Tailscale Funnel → porta 8100).
+- Servidor de produção: cópia do repositório **dentro do Ubuntu (WSL2)** em `~/Deafio_finalGC`, com `.env` de produção
+  próprio (não vai para o Git). **Ligar é manual** (decisão do dono): no Ubuntu,
+  `cd ~/Deafio_finalGC && git pull && bash pythonquest/rodar/servidor.sh` (Ctrl+C desliga).
+- A pasta do OneDrive (Windows) continua sendo onde se desenvolve (`rodar/windows.bat`, porta 8000, `CORRETOR=local`).
+  Fluxo: desenvolver no Windows → commit/push → `git pull` no Ubuntu → religar o servidor.
+- Pelo `wsl.exe` a partir do Git Bash: use `MSYS_NO_PATHCONV=1` para caminhos `/mnt/...`, e variáveis `$X` dentro de
+  `bash -lc '...'` se perdem (o comando passa por dois shells). Testes por script contra o link público: rode no Ubuntu
+  (o Python do Windows tem certificados raiz antigos e recusa o certificado do Let's Encrypt).
+- Testes com `CORRETOR=docker` no Ubuntu levam ~17 min (um contêiner por correção); no Windows, ~4 min.
+
+Próximos passos (ver `PUBLICACAO.md`): e-mail de recuperação de senha (SMTP; o dono ainda vai decidir, sugerido
+Gmail com senha de app), BitLocker, depois etapa 3 (n8n).

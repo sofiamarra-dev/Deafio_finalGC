@@ -57,6 +57,18 @@
 
 .carregando{color:var(--texto-2);padding:40px 0;text-align:center}
 
+/* Esperando o servidor (js/componentes/carregamento.js): barra no topo da tela e o botão clicado girando. */
+.barra-carregando{position:fixed;top:0;left:0;right:0;height:3px;z-index:1000;pointer-events:none;overflow:hidden;
+  background:var(--verde-fundo)}
+.barra-carregando::before{content:"";position:absolute;inset:0 auto 0 0;width:40%;background:var(--verde-claro);
+  box-shadow:0 0 8px var(--verde);animation:barra-corre 1.1s ease-in-out infinite}
+@keyframes barra-corre{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+.botao-carregando{cursor:progress}
+.botao-carregando::after{content:"";width:1em;height:1em;flex:none;border-radius:50%;
+  border:2px solid currentColor;border-right-color:transparent;animation:girar .7s linear infinite}
+.botao-carregando:not(.botao)::after{display:inline-block;margin-left:.5em;vertical-align:-.15em}
+@keyframes girar{to{transform:rotate(360deg)}}
+
 /* "Peso" nas interações (js/componentes/sentir.js): amassa ao apertar, estica ao soltar.
    Usa a propriedade scale, que soma com o transform que cada botão já tem. */
 .apertou{scale:1.07 .9;transition:scale .06s ease-out}
