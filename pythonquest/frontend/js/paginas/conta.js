@@ -124,6 +124,15 @@ export function paginaCadastro() {
   const campoProfessor = campo('Código de professor', { name: 'codigo_professor', type: 'password', maxLength: 128, autocomplete: 'off' },
     'Fornecido por quem administra o PythonQuest na sua escola.');
   campoProfessor.hidden = true;
+  /* Aviso de dados (LGPD). O servidor recusa o cadastro sem as caixas; o "required" aqui só avisa antes de enviar.
+     A caixa do responsável é para todos os alunos e não pergunta a idade: quem tem 18 anos ou mais pode marcar também. */
+  const caixaDados = el('label', { className: 'campo-caixa' },
+    el('input', { type: 'checkbox', name: 'aceite_dados', required: true }),
+    el('span', {}, 'Li ', el('a', { href: '#privacidade', target: '_blank', rel: 'noopener' }, 'como o PythonQuest cuida dos meus dados'),
+      ' e concordo.'));
+  const caixaResponsavel = el('label', { className: 'campo-caixa' },
+    el('input', { type: 'checkbox', name: 'responsavel_ciente', required: true }),
+    el('span', {}, 'Se eu tiver menos de 18 anos, alguém responsável por mim (mãe, pai ou quem cuida de mim) sabe que vou usar o PythonQuest e concorda.'));
 
   const opcoes = ['aluno', 'professor'].map(valor => el('button', {
     type: 'button', className: 'opcao-papel', role: 'radio', 'aria-checked': String(valor === papel),
@@ -135,6 +144,8 @@ export function paginaCadastro() {
     campoTurma.hidden = valor !== 'aluno';
     campoProfessor.hidden = valor !== 'professor';
     campoProfessor.querySelector('input').required = valor === 'professor';
+    caixaResponsavel.hidden = valor !== 'aluno';
+    caixaResponsavel.querySelector('input').required = valor === 'aluno';
   }
 
   return formulario({
@@ -145,12 +156,15 @@ export function paginaCadastro() {
       campo('E-mail', { name: 'email', type: 'email', autocomplete: 'email', required: true }),
       campoSenha('Senha', { name: 'senha', autocomplete: 'new-password', required: true, minLength: 8 },
         'Pelo menos 8 caracteres. Anote: sem e-mail configurado, só dá para recuperar pelo terminal do servidor.'),
-      campoTurma, campoProfessor
+      campoTurma, campoProfessor, caixaDados, caixaResponsavel
     ],
     rodape: ['Já tem conta? ', el('a', { href: '#entrar' }, 'Entrar')],
-    enviar: dados => api.cadastrar(papel === 'professor'
-      ? { nome: dados.nome, email: dados.email, senha: dados.senha, papel, codigo_professor: dados.codigo_professor }
-      : { nome: dados.nome, email: dados.email, senha: dados.senha, papel, codigo_turma: dados.codigo_turma || null })
+    enviar: dados => {
+      const aceite = { aceite_dados: dados.aceite_dados === 'on', responsavel_ciente: dados.responsavel_ciente === 'on' };
+      return api.cadastrar(papel === 'professor'
+        ? { nome: dados.nome, email: dados.email, senha: dados.senha, papel, codigo_professor: dados.codigo_professor, ...aceite }
+        : { nome: dados.nome, email: dados.email, senha: dados.senha, papel, codigo_turma: dados.codigo_turma || null, ...aceite });
+    }
   });
 }
 

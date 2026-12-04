@@ -33,7 +33,7 @@ def _aluno(nome, email, turma="ABC234", chocar=True):
     corpo = {"nome": nome, "email": email, "senha": "12345678"}
     if turma:
         corpo["codigo_turma"] = turma
-    assert c.post("/api/contas/cadastro", json=corpo).status_code == 201
+    assert c.post("/api/contas/cadastro", json={"aceite_dados": True, "responsavel_ciente": True, **corpo}).status_code == 201
     if chocar:
         for exercicio_id in OBRIGATORIOS_MODULO_1[:-1]:  # termina os Fácil e Intermediário: o ovo choca
             _resolver(c, exercicio_id)

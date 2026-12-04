@@ -13,6 +13,7 @@ from app.config import obter_configuracao
 from app.db import obter_sessao
 from app.esquemas.contas import Cadastro, EsqueciSenha, Login, NovaSenha, UsuarioPublico
 from app.modelos import Turma, Usuario
+from app.modelos.tempo import agora
 from app.servicos import recuperacao, senhas
 from app.servicos.turmas import RegraDeTurma, matricular, turma_do_aluno
 from app.servicos.autenticacao import (COOKIE, LimiteDeTentativas, abrir_sessao, cadastros_por_ip, exigir_aluno, falhas_login,
@@ -21,6 +22,8 @@ from app.servicos.autenticacao import (COOKIE, LimiteDeTentativas, abrir_sessao,
 
 log = logging.getLogger("uvicorn.error")
 rotas = APIRouter(prefix="/api/contas", tags=["contas"])
+# Aumente quando o texto da página #privacidade mudar de um jeito que importe (as contas guardam a versão aceita).
+VERSAO_AVISO = 1
 # no máximo 3 links por e-mail e 30 por IP a cada 15 minutos (evita encher a caixa de alguém)
 pedidos_por_email = LimiteDeTentativas(maximo=3, janela_s=15 * 60)
 pedidos_por_ip = LimiteDeTentativas(maximo=30, janela_s=15 * 60)  # por IP (a sala de aula toda divide um)
@@ -54,6 +57,13 @@ def cadastrar(dados: Cadastro, request: Request, resposta: Response,
     ip = ip_do_visitante(request)
     if cadastros_por_ip.bloqueado(ip):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Muitas contas criadas deste computador. Espere um pouco.")
+    if not dados.aceite_dados:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY,
+                            "Para criar a conta, leia como cuidamos dos seus dados e marque que concorda.")
+    if dados.papel == "aluno" and not dados.responsavel_ciente:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY,
+                            "Marque a caixa do responsável. Se você tem menos de 18 anos, mostre o PythonQuest para "
+                            "quem cuida de você antes de criar a conta.")
     if dados.papel == "professor":
         _conferir_codigo_professor(dados, request)
     if sessao.scalar(select(Usuario).where(Usuario.email == dados.email)):
@@ -65,7 +75,8 @@ def cadastrar(dados: Cadastro, request: Request, resposta: Response,
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Código de turma não encontrado. Confira com o professor.")
         if turma.encerrada_em is not None:
             raise HTTPException(status.HTTP_409_CONFLICT, "Essa turma foi encerrada. Peça ao professor o código da turma nova.")
-    usuario = Usuario(nome=dados.nome, email=dados.email, senha_hash=senhas.gerar_hash(dados.senha), papel=dados.papel)
+    usuario = Usuario(nome=dados.nome, email=dados.email, senha_hash=senhas.gerar_hash(dados.senha), papel=dados.papel,
+                      aviso_aceito_em=agora(), aviso_versao=VERSAO_AVISO)
     sessao.add(usuario)
     try:
         sessao.flush()

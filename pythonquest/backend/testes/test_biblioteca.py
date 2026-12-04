@@ -152,7 +152,7 @@ def test_professor_so_ve_a_propria_biblioteca(fabrica):
         corpo = {"json": {"conteudo": {}}} if metodo == "put" else {}
         assert getattr(outra, metodo)(f"/api/professor/atividades/{a['id']}{caminho}", **corpo).status_code == 404
     aluno = TestClient(app)
-    aluno.post("/api/contas/cadastro", json={"nome": "Ana", "email": "ana@x.com", "senha": "12345678"})
+    aluno.post("/api/contas/cadastro", json={"aceite_dados": True, "responsavel_ciente": True, "nome": "Ana", "email": "ana@x.com", "senha": "12345678"})
     assert aluno.get("/api/professor/atividades").status_code == 403
     assert prof.delete(f"/api/professor/atividades/{a['id']}").status_code == 204
     assert prof.get(f"/api/professor/atividades/{a['id']}").status_code == 404
