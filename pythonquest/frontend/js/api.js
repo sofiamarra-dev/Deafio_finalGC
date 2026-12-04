@@ -52,6 +52,7 @@ export const api = {
   entrar: (email, senha) => pedir('/contas/entrar', { metodo: 'POST', corpo: { email, senha } }),
   cadastrar: dados => pedir('/contas/cadastro', { metodo: 'POST', corpo: dados }),
   sair: () => pedir('/contas/sair', { metodo: 'POST' }),
+  apagarConta: senha => pedir('/contas/apagar', { metodo: 'POST', corpo: { senha } }),
   contasTeste: () => pedir('/contas/teste'),
   esqueciSenha: email => pedir('/contas/esqueci-senha', { metodo: 'POST', corpo: { email } }),
   conferirLinkSenha: codigo => pedir(`/contas/nova-senha/${encodeURIComponent(codigo)}`),
