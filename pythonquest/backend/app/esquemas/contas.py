@@ -60,7 +60,6 @@ class UsuarioPublico(BaseModel):
     email: str
     papel: str
     avatar: str
-    pintura: str | None = None  # cor que pinta a criatura (só depois que o aluno escolhe uma cor)
     turmas: list[str] = []
 
 

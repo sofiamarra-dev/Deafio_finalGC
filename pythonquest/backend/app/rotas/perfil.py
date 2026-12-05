@@ -16,14 +16,13 @@ from app.servicos.painel import evolucao_do_aluno, revisao_do_aluno
 from app.servicos.progressao import estagio_do_ovo
 from app.servicos.turmas import turma_do_aluno
 from app.servicos.conquistas_professor import do_aluno as conquistas_do_professor
-from app.servicos.ranking import CORES, conquistas, estatisticas, nome_exibido, ranking
+from app.servicos.ranking import conquistas, estatisticas, nome_exibido, ranking
 
 rotas = APIRouter(prefix="/api", tags=["perfil"])
 
 
 class EdicaoPerfil(BaseModel):
     apelido: str | None = Field(default=None, max_length=30)
-    cor: Literal[CORES + ("original",)] | None = None  # type: ignore[valid-type]  # "original": sem cor nenhuma
 
     @field_validator("apelido")
     @classmethod
@@ -39,7 +38,6 @@ class EdicaoPerfil(BaseModel):
 def _perfil(sessao: Session, usuario: Usuario, proprio: bool) -> dict:
     dados = {
         "id": usuario.id, "nome_exibido": nome_exibido(usuario), "cor": usuario.avatar,
-        "pintura": usuario.avatar if usuario.escolheu_cor else None,
         "ovo": estagio_do_ovo(sessao, usuario.id), "jogador": resumo_jogador(sessao, usuario.id),
         "conquistas": conquistas(sessao, usuario.id), "proprio": proprio,
         "criatura": criatura_do_aluno(sessao, usuario),
@@ -50,7 +48,7 @@ def _perfil(sessao: Session, usuario: Usuario, proprio: bool) -> dict:
     if proprio:
         turma = turma_do_aluno(sessao, usuario.id)
         turmas = [turma] if turma else []
-        dados.update(nome=usuario.nome, apelido=usuario.apelido or "", cores=list(CORES),
+        dados.update(nome=usuario.nome, apelido=usuario.apelido or "",
                      estatisticas=estatisticas(sessao, usuario.id),
                      turmas=[{"id": t.id, "nome": t.nome} for t in turmas])
     return dados
@@ -66,10 +64,6 @@ def editar_perfil(dados: EdicaoPerfil, aluno: Usuario = Depends(exigir_aluno),
                   sessao: Session = Depends(obter_sessao)) -> dict:
     if dados.apelido is not None:
         aluno.apelido = dados.apelido or None
-    if dados.cor is not None:
-        # "original" volta ao padrão: ovo verde e criatura com as cores do desenho
-        aluno.escolheu_cor = dados.cor != "original"
-        aluno.avatar = "verde" if dados.cor == "original" else dados.cor
     sessao.commit()
     return _perfil(sessao, aluno, proprio=True)
 

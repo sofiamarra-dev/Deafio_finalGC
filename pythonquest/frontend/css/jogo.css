@@ -1,0 +1,220 @@
+/* Pele de jogo: a mesma linguagem visual em todas as telas do aluno (dentro da casca .app).
+   Painéis com moldura em pixel (borda preta chapada + filete claro por dentro + sombra chapada), cantos retos,
+   títulos em fonte pixelada e abas como botões de menu de jogo. Só aparência: nenhuma regra muda aqui. */
+:root{
+  --painel:#171b1f;
+  --painel-2:#1f252a;
+  --filete:#2f363c;
+  --contorno:#0b0d0f;
+  --moldura:inset 0 0 0 2px var(--filete),0 6px 0 rgba(0,0,0,.45);
+}
+
+/* Painéis */
+.app .cartao,.app .numero-perfil,.app .conquista,.app .linha-ranking:not([class*="moldura-"]),.app .grafico,.app .lista-simples li,
+.app .colega,.app .extra-item,.app .grade-loja > *,.app .loja-topo,.app .arena-placar,.app .criatura-cartao,
+.app .perfil-topo:not([class*="moldura-"]){
+  border-radius:0;border:3px solid var(--contorno);background:var(--painel);box-shadow:var(--moldura)}
+.app .cartao h2{font:500 17px var(--fonte-titulo);letter-spacing:.8px;color:var(--dourado);text-transform:uppercase}
+
+/* Títulos das páginas: faixa com a fonte do jogo e um filete dourado embaixo */
+.app .titulo-pagina{display:inline-block;font-size:38px;letter-spacing:1px;color:#fff;text-shadow:0 3px 0 var(--contorno);
+  padding-bottom:6px;margin-bottom:10px;background:linear-gradient(var(--dourado),var(--dourado)) left bottom/56px 4px no-repeat}
+.app .secao-perfil > h2,.app .arena-subtitulo,.app .pagina-evolucao h2,.app .pagina-extras h2{font:500 20px var(--fonte-titulo);letter-spacing:.8px;color:var(--texto)}
+
+/* Abas: botões de menu de jogo */
+.app .aba{border-radius:0;border:3px solid var(--contorno);background:var(--painel-2);box-shadow:inset 0 -4px 0 var(--contorno),inset 0 0 0 2px var(--filete)}
+.app .aba:hover{background:#262d33;color:var(--texto)}
+.app .aba[aria-selected="true"]{background:#12321a;color:var(--verde-claro);border-color:var(--contorno);
+  box-shadow:inset 0 0 0 2px var(--verde),inset 0 -5px 0 var(--verde-escuro)}
+
+/* Botões: cantos quase retos, contorno preto (o "lado" 2D continua) */
+.app .botao{border-radius:4px;outline:3px solid var(--contorno);outline-offset:0}
+.app .botao:focus-visible{outline-color:var(--verde-claro)}
+.app .botao.secundario{border:0;box-shadow:0 4px 0 var(--lado),inset 0 0 0 2px var(--filete)}
+
+/* Barras de progresso: trilho afundado e preenchimento chapado */
+.app .barra{border-radius:0;border:0;background:#20262b;box-shadow:inset 0 3px 0 var(--contorno)}
+.app .barra > i{border-radius:0}
+
+/* Avisos */
+.app .aviso{border-radius:0;border-left-width:6px}
+
+/* Conquistas: medalhas */
+.app .conquista-ganha{border-color:var(--contorno);box-shadow:inset 0 0 0 2px var(--dourado),0 4px 0 var(--contorno)}
+.app .conquista-icone{border-radius:0;background:#0e1114;box-shadow:inset 0 0 0 2px var(--filete)}
+.app .conquista-ganha .conquista-icone{box-shadow:inset 0 0 0 2px var(--dourado)}
+
+/* Números (atributos) */
+.app .numero-perfil strong{font-size:34px;text-shadow:0 3px 0 var(--contorno)}
+
+/* Ranking */
+.app .linha-eu{box-shadow:inset 0 0 0 2px var(--verde),0 6px 0 rgba(0,0,0,.45);background:#12261a}
+.app .podio-degrau{border-radius:0;box-shadow:inset 0 0 0 3px var(--contorno)}
+
+/* Colegas da Arena */
+.app .colega-retrato,.app .extra-icone,.app .criatura-desenho{border-radius:0;box-shadow:inset 0 0 0 2px var(--filete);border:0;background:#0e1114}
+.app .colega-online{box-shadow:inset 0 0 0 2px var(--verde-escuro),0 6px 0 rgba(0,0,0,.45)}
+
+/* Campos de texto */
+.app .campo input,.app .form-perfil input,.app .arena-turma input{border-radius:0;border:3px solid var(--contorno);background:#0e1114;
+  box-shadow:inset 0 0 0 2px var(--filete)}
+.app .campo input:focus,.app .form-perfil input:focus,.app .arena-turma input:focus{box-shadow:inset 0 0 0 2px var(--verde)}
+
+/* Modal com a mesma moldura */
+.modal{border-radius:0;border:3px solid var(--contorno);box-shadow:inset 0 0 0 2px var(--filete),0 8px 0 rgba(0,0,0,.5)}
+
+/* Elementos ganham leve "flutuar" ao passar o mouse quando são clicáveis */
+.app a.linha-ranking:hover,.app .extra-item:hover,.app .colega:hover{translate:0 -2px;transition:translate .12s}
+
+/* ===== Perfil: ficha de personagem ===== */
+.ficha-personagem{display:grid;grid-template-columns:400px minmax(0,1fr);gap:32px;align-items:start}
+.ficha-coluna-retrato{position:sticky;top:calc(var(--altura-hud) + 24px)}
+.ficha-retrato{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0;border-radius:0;overflow:hidden;text-align:left}
+.ficha-identidade .titulo-pagina{display:block;width:max-content;max-width:100%}
+.ficha-identidade p.titulo-jogador{display:block;margin:4px 0 0}
+.ficha-palco{position:relative;height:290px;display:grid;place-items:end center;padding-bottom:26px;overflow:hidden;isolation:isolate}
+.ficha-palco > .lutador-palco{position:relative;z-index:3;width:210px;height:190px}
+.ficha-criatura{animation:avatar-pula 1.6s ease-in-out infinite}
+.ficha-criatura svg{width:190px;height:auto;filter:drop-shadow(0 4px 0 rgba(0,0,0,.35))}
+.ficha-criatura svg.criatura-forma-1{transform:scale(1.35);transform-origin:50% 96%}
+.ficha-criatura svg.criatura-forma-2{transform:scale(1.1);transform-origin:50% 96%}
+.ficha-identidade{padding:18px 20px 20px;border-top:3px solid var(--contorno);background:var(--painel)}
+.ficha-identidade .titulo-pagina{font-size:32px;margin-bottom:6px}
+.ficha-nivel{display:flex;align-items:center;gap:12px;margin:12px 0 10px;padding:8px;background:#0e1114;box-shadow:inset 0 0 0 2px var(--filete)}
+.ficha-nv{display:flex;flex-direction:column;align-items:center;justify-content:center;width:50px;height:50px;flex:none;
+  background:var(--verde);color:#fff;font:26px/1 var(--fonte-titulo);box-shadow:inset 0 -4px 0 var(--verde-escuro),inset 0 3px 0 rgba(255,255,255,.25)}
+.ficha-nv small{font:700 9px/1 var(--fonte-texto);letter-spacing:.8px;text-transform:uppercase;opacity:.9}
+.ficha-xp{display:flex;flex-direction:column;gap:5px;flex:1;min-width:0;text-align:left}
+.ficha-xp-texto{display:flex;justify-content:space-between;gap:10px;font-size:13px;line-height:1}
+.ficha-xp-texto b{font-family:var(--fonte-titulo);font-weight:500;font-size:15px;color:var(--dourado)}
+.ficha-xp-texto small{color:var(--texto-2)}
+.ficha-barra{display:block;height:10px;background:#20262b;box-shadow:inset 0 2px 0 #0b0d0f}
+.ficha-barra i{display:block;height:100%;background:var(--dourado);box-shadow:inset 0 -3px 0 var(--dourado-lado),inset 0 2px 0 rgba(255,255,255,.35);
+  transition:width .6s cubic-bezier(.2,.9,.3,1.2)}
+.ficha-detalhes > .secao-perfil:first-child{margin-top:0}
+.ficha-detalhes .numeros-perfil{grid-template-columns:repeat(4,1fr)}
+.ficha-detalhes .conquistas{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+@media (max-width:1180px){.ficha-personagem{grid-template-columns:330px minmax(0,1fr);gap:22px}.ficha-palco{height:240px}}
+@media (max-width:900px){.ficha-personagem{grid-template-columns:1fr}.ficha-coluna-retrato{position:static}}
+
+/* ===== Arena: portão pintado e desafiantes ===== */
+.arena-portao{position:relative;display:grid;grid-template-columns:280px 1fr 300px;align-items:end;gap:20px;min-height:360px;padding:22px 26px 26px;
+  overflow:hidden;isolation:isolate;border:3px solid var(--contorno);box-shadow:var(--moldura);margin-bottom:20px}
+.arena-portao > :not(.sala-pintura):not(.sala-ar):not(.arena-nuvens){position:relative;z-index:3}
+.portao-lutador{display:flex;flex-direction:column;align-items:center;gap:6px}
+.portao-lutador .lutador-palco{width:220px;height:180px}
+.portao-lutador .lutador-palco svg{width:180px;height:auto;animation:avatar-pula 1.6s ease-in-out infinite}
+.portao-placa,.portao-centro,.app .arena-portao .arena-placar{background:rgba(11,13,15,.82);border:3px solid var(--contorno);box-shadow:inset 0 0 0 2px var(--filete)}
+.portao-placa{padding:6px 14px;text-align:center}
+.portao-placa p{margin:0}
+.portao-centro{align-self:start;justify-self:center;max-width:560px;padding:16px 22px;text-align:center}
+.portao-centro .titulo-pagina{font-size:44px;background-position:center bottom}
+.portao-texto{margin:6px 0 0;color:var(--texto-2);font-size:14px}
+.portao-vs{position:absolute;left:50%;bottom:-62px;translate:-50% 0;font:500 40px var(--fonte-titulo);color:var(--erro);
+  text-shadow:0 4px 0 var(--contorno),3px 0 0 var(--contorno),-3px 0 0 var(--contorno);animation:respirar 1.6s ease-in-out infinite}
+.app .arena-portao .arena-placar{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0;padding:10px}
+.placar-bloco{display:flex;flex-direction:column;align-items:center;padding:8px 4px;background:#0e1114;box-shadow:inset 0 0 0 2px var(--filete)}
+.placar-bloco b{font:500 32px/1 var(--fonte-titulo);text-shadow:0 3px 0 var(--contorno)}
+.placar-bloco span{font-size:12px;color:var(--texto-2);text-transform:uppercase;letter-spacing:.6px;margin-top:4px}
+.placar-vitorias b{color:var(--verde-claro)}.placar-derrotas b{color:var(--erro)}.placar-empates b{color:var(--dourado)}
+.app .lista-colegas{grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+.app .colega{padding:12px 14px}
+.app .colega-retrato{width:72px;height:72px}
+.app .colega-retrato svg{width:64px;height:auto}
+.app .convite-duelo{box-shadow:inset 0 0 0 2px var(--dourado),0 6px 0 rgba(0,0,0,.45);animation:convite-chama 1.2s ease-in-out infinite alternate}
+@keyframes convite-chama{to{box-shadow:inset 0 0 0 2px #ffd27a,0 6px 0 rgba(0,0,0,.45),0 0 18px rgba(242,180,67,.35)}}
+@media (max-width:1180px){.arena-portao{grid-template-columns:220px 1fr}.app .arena-portao .arena-placar{grid-column:1 / -1}.portao-vs{display:none}}
+
+/* ===== Ranking: pódio grande num palco pintado, na largura toda, e a lista embaixo ===== */
+.ranking-conteudo.com-podio{display:flex;flex-direction:column;gap:22px}
+.ranking-coluna-palco{display:flex;flex-direction:column;gap:16px}
+.ranking-palco{position:relative;height:370px;overflow:hidden;isolation:isolate;border:3px solid var(--contorno);box-shadow:var(--moldura);
+  display:flex;align-items:flex-end;justify-content:center}
+.ranking-palco > .podio{position:relative;z-index:3;margin:0;gap:12px;width:min(680px,100%);padding:0 20px}
+.app .podio-lugar{width:32%;gap:4px}
+.app .podio-ovo svg{width:84px}
+.app .lugar-1 .podio-ovo svg{width:104px}
+.app .podio-ovo svg.criatura{width:100px}
+.app .lugar-1 .podio-ovo svg.criatura{width:126px}
+.app .podio-ovo{animation:avatar-pula 1.6s ease-in-out infinite}
+.app .lugar-2 .podio-ovo{animation-delay:.3s}.app .lugar-3 .podio-ovo{animation-delay:.6s}
+.app .podio-nome,.app .podio-xp{background:rgba(11,13,15,.84);padding:3px 12px;box-shadow:inset 0 0 0 2px var(--filete)}
+.app .podio-nome{font-size:15px}
+.app .podio-xp{color:var(--dourado);font-size:15px;font-weight:700}
+.app .lugar-1 .podio-nome{font-size:17px;color:var(--dourado)}
+.app .podio-degrau{font-size:36px;text-shadow:0 3px 0 rgba(0,0,0,.35);margin-top:6px;
+  background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.14) 0 3px,transparent 3px 24px),repeating-linear-gradient(0deg,rgba(0,0,0,.14) 0 3px,transparent 3px 20px)}
+.app .lugar-1 .podio-degrau{height:118px}.app .lugar-2 .podio-degrau{height:86px}.app .lugar-3 .podio-degrau{height:62px}
+.app .podio-lugar .titulo-jogador{margin:0;padding:2px 8px;background:rgba(11,13,15,.88);font-size:13px}
+/* lugar ainda sem ninguém: degrau apagado e tracejado */
+.app .podio-vago .podio-nome{color:var(--texto-2);font-weight:400;font-size:14px}
+.app .podio-vago .podio-degrau{background:rgba(11,13,15,.45);color:rgba(255,255,255,.35);box-shadow:inset 0 0 0 3px rgba(255,255,255,.25);
+  background-image:none;text-shadow:none}
+.app .linha-ranking{grid-template-columns:52px 60px 1fr auto auto;padding:14px 20px}
+.app .ranking-posicao{font-size:26px}
+.app .ranking-ovo svg{width:48px}
+.app .ranking-nome > span:first-child{font-size:16px}
+
+/* ===== Loja: uma barraca na oficina, com toldo listrado ===== */
+.app .loja-barraca{position:relative;overflow:hidden;isolation:isolate;min-height:240px;padding:44px 26px 22px;align-items:flex-end;gap:26px}
+.loja-barraca > :not(.sala-pintura):not(.sala-ar):not(.arena-nuvens){position:relative;z-index:3}
+/* o toldo: faixas listradas com babados redondos pendurados, e um contorno escuro por trás (o ::after, 3px mais baixo) */
+.loja-barraca::before,.loja-barraca::after{content:"";position:absolute;left:0;right:0;top:0;height:40px;pointer-events:none;
+  -webkit-mask:linear-gradient(#000,#000) 0 0/100% 20px no-repeat,radial-gradient(circle 20px at 20px 20px,#000 19.5px,transparent 20px) 0 0/40px 100% repeat-x;
+  mask:linear-gradient(#000,#000) 0 0/100% 20px no-repeat,radial-gradient(circle 20px at 20px 20px,#000 19.5px,transparent 20px) 0 0/40px 100% repeat-x}
+.loja-barraca::before{z-index:5;background:linear-gradient(rgba(0,0,0,.18),rgba(0,0,0,0) 8px),repeating-linear-gradient(90deg,#c4452f 0 40px,#f3e3c3 40px 80px)}
+.loja-barraca::after{z-index:4;top:3px;background:var(--contorno)}
+.loja-barraca .loja-palco.lutador-palco{width:170px;height:150px}
+.loja-barraca .loja-palco svg{width:130px}
+.loja-barraca .loja-saldo,.loja-barraca .loja-resumo li{background:rgba(11,13,15,.84);box-shadow:inset 0 0 0 2px var(--filete)}
+.loja-barraca .loja-saldo{padding:12px 18px;border:3px solid var(--contorno)}
+.loja-barraca .loja-resumo li{border-radius:0;border:3px solid var(--contorno)}
+.app .grade-loja{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.app .item-loja{transition:translate .12s}
+.app .item-loja:hover{translate:0 -3px}
+.app .loja-previa{border-radius:0}
+
+/* ===== HUD do topo: barra de jogo =====
+   Faixa sólida com borda em pixel (sem vidro), menu como barra de atalhos e os contadores em molduras iguais. */
+.hud-topo{background:#111418;backdrop-filter:none;border-bottom:3px solid #0b0d0f;
+  box-shadow:inset 0 -2px 0 #2a3138,0 4px 0 rgba(0,0,0,.35);gap:18px}
+.hud-topo .marca{padding-right:16px;box-shadow:2px 0 0 #232a30}
+.menu-topo{gap:4px;align-items:center}
+.menu-item{height:54px;min-width:70px;padding:0 6px;gap:2px;font-size:11px;letter-spacing:.6px;text-transform:uppercase;
+  border:2px solid transparent;transition:color .15s,background .15s,border-color .15s}
+.menu-item svg{width:26px;height:26px}
+.menu-item:hover{background:#181d22;border-color:#2a3138}
+.menu-item::after{display:none}
+.menu-item[aria-current="page"]{background:#15241a;border-color:#0b0d0f;color:var(--verde-claro);
+  box-shadow:inset 0 0 0 2px var(--verde-escuro),inset 0 -4px 0 var(--verde)}
+.menu-item:active{translate:0 2px}
+.hud-jogador{gap:8px}
+.hud-chip,.hud-botao{height:40px;border:2px solid #0b0d0f;background:#181d22;box-shadow:inset 0 0 0 2px #2a3138,inset 0 -4px 0 #0e1114}
+.hud-botao{width:40px;color:var(--texto-2)}
+.hud-botao:hover{background:#20262c;color:var(--texto);border-color:#0b0d0f}
+.hud-botao:active,.hud-chip:active{translate:0 2px;box-shadow:inset 0 0 0 2px #2a3138}
+.hud-bytes:hover{border-color:#0b0d0f;box-shadow:inset 0 0 0 2px var(--dourado-lado),inset 0 -4px 0 #0e1114}
+.hud-fogo-aceso{border-color:#0b0d0f;box-shadow:inset 0 0 0 2px #8a3a2a,inset 0 -4px 0 #0e1114}
+.hud-nivel{padding:4px 10px 4px 4px;background:#181d22;border:2px solid #0b0d0f;box-shadow:inset 0 0 0 2px #2a3138}
+.hud-selo{width:34px;height:36px;font-size:18px}
+.hud-xp{width:140px}
+.hud-xp-barra{border:0;background:#0b0d0f;box-shadow:inset 0 0 0 1px #2f363c;height:8px}
+.hud-acoes{gap:6px}
+
+/* ===== Tudo em pixel art =====
+   Nenhum canto arredondado no site: cartas, botões, etiquetas, barras e caixas ficam com canto reto, como os sprites.
+   Ficam ovais só as sombras dos lutadores e os efeitos de golpe da batalha (formas, não caixas). */
+*,*::before,*::after{border-radius:0 !important}
+.lutador-sombra,.golpe-onda,.golpe-projetil.golpe-estilo-fogo,.golpe-rastro.golpe-estilo-fogo,
+.previa-bola.golpe-estilo-fogo,.previa-rastro.golpe-estilo-fogo{border-radius:50% !important}
+/* brilhos em degradê suave viram cor chapada com um chão em faixa, como no resto do jogo */
+/* Fundo dos cartões das criaturas: um brilho desfocado na cor do tipo atrás do bicho, mais forte no hover */
+.cartao-criatura-desenho{isolation:isolate;background:radial-gradient(120% 90% at 50% 100%,color-mix(in srgb,var(--cor) 16%,#12161a),#12161a 70%);box-shadow:none}
+.cartao-criatura-desenho::before{content:"";position:absolute;z-index:-1;pointer-events:none;border-radius:50% !important}
+.cartao-criatura-desenho::before{left:12%;right:12%;top:18%;bottom:14%;background:var(--cor);opacity:.38;filter:blur(30px);transition:opacity .3s,transform .3s}
+.cartao-criatura:hover .cartao-criatura-desenho::before{opacity:.6;transform:scale(1.12)}
+@media (prefers-reduced-motion:reduce){.cartao-criatura-desenho::before{transition:none}}
+.passo-desenho{background:var(--superficie-2);box-shadow:inset 0 -14px 0 #1a2a1c}
+.cartao-ovo .ovo-palco{background:#0e1114;box-shadow:inset 0 -12px 0 #1a2a1c}
+.evoluiu{background:none}
+.passo::after{background:none}

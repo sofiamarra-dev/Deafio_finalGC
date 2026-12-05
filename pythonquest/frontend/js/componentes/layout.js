@@ -1,6 +1,10 @@
-/* As duas cascas de página: pública (início, entrar, cadastro) e do app (aluno logado). */
+/* As duas cascas de página: pública (início, entrar, cadastro) e do app (aluno logado).
+
+   A casca do app é a de um jogo: uma barra de HUD no topo (marca, navegação e o progresso do jogador)
+   e o conteúdo ocupando a largura da tela. No celular, a navegação desce para uma barra embaixo. */
 import { el, irPara } from '../util.js';
 import { sessao } from '../estado.js';
+import { api } from '../api.js';
 import { icone } from './icones.js';
 import { alternarSom, somLigado } from './som.js';
 import { atualizarStatusServidor } from './status-servidor.js';
@@ -23,44 +27,102 @@ export function layoutPublico(conteudo, { acoesTopo = [] } = {}) {
       el('span', { className: 'rodape-credito' }, 'Criaturas: ', el('a', { href: 'https://scarloxy.itch.io/mpwsp01', target: '_blank', rel: 'noopener' }, 'MyPixelWorld #01, de Scarloxy'))));
 }
 
-export function layoutApp(conteudo, { ativo = 'trilha', lateral = null } = {}) {
-  const sair = el('button', { className: 'menu-item', type: 'button', onclick: async () => {
+/* ---------- HUD do jogador: nível, XP, bytes e sequência (tudo calculado no servidor) ---------- */
+
+/* Guarda o último resumo do jogador por alguns segundos, para trocar de página sem pedir de novo. */
+let ultimoJogador = null, pedidoEm = 0;
+const VALIDADE_MS = 20000;
+
+/** As páginas que já receberam o jogador do servidor avisam aqui (assim o HUD não pede de novo). */
+export function lembrarJogador(jogador) {
+  if (!jogador) return;
+  ultimoJogador = { ...ultimoJogador, ...jogador };
+  pedidoEm = Date.now();
+}
+
+function hudJogador(jogador) {
+  const { xp, nivel, xp_inicio_nivel: inicio, xp_proximo_nivel: proximo, sequencia } = jogador;
+  const pct = Math.max(0, Math.min(100, Math.round(100 * (xp - inicio) / (proximo - inicio))));
+  const dias = sequencia?.dias ?? 0;
+  return [
+    el('div', { className: 'hud-nivel', title: `Nível ${nivel} · ${xp} XP · faltam ${proximo - xp} XP para o nível ${nivel + 1}` },
+      el('span', { className: 'hud-selo', 'aria-hidden': 'true' }, String(nivel)),
+      el('div', { className: 'hud-xp' },
+        el('span', { className: 'hud-xp-texto' }, el('b', {}, `Nível ${nivel}`), ` ${xp - inicio}/${proximo - inicio} XP`),
+        el('span', { className: 'hud-xp-barra', role: 'progressbar', 'aria-label': `XP até o nível ${nivel + 1}`,
+          'aria-valuemin': inicio, 'aria-valuemax': proximo, 'aria-valuenow': xp }, el('i', { style: `width:${pct}%` })))),
+    el('span', { className: `hud-chip hud-fogo${sequencia?.estudou_hoje ? ' hud-fogo-aceso' : ''}`,
+      title: dias === 1 ? '1 dia seguido de estudo' : `${dias} dias seguidos de estudo` },
+      icone('fogo', { tamanho: 20 }), el('span', {}, String(dias)), el('span', { className: 'visualmente-oculto' }, ' dias seguidos')),
+    jogador.bytes === undefined ? null : el('a', { className: 'hud-chip hud-bytes', href: '#loja', title: 'Seus bytes. Gaste na loja.' },
+      icone('moeda', { tamanho: 32 }), el('span', {}, String(jogador.bytes)), el('span', { className: 'visualmente-oculto' }, ' bytes'))
+  ];
+}
+
+function preencherHud(caixa, jogador) {
+  if (jogador) caixa.replaceChildren(...hudJogador(jogador).filter(Boolean));
+}
+
+let hudNaTela = null;
+
+/** Atualiza o HUD que está na tela (ex.: depois de uma compra na loja, os bytes mudam). */
+export function atualizarHud(jogador) {
+  lembrarJogador(jogador);
+  if (hudNaTela?.isConnected) preencherHud(hudNaTela, ultimoJogador);
+}
+
+function montarHud(jogador) {
+  const caixa = el('div', { className: 'hud-jogador', 'aria-label': 'Seu progresso' });
+  hudNaTela = caixa;
+  if (jogador) { lembrarJogador(jogador); preencherHud(caixa, ultimoJogador); return caixa; }
+  if (ultimoJogador && Date.now() - pedidoEm < VALIDADE_MS) { preencherHud(caixa, ultimoJogador); return caixa; }
+  // a página não trouxe o jogador: pede o resumo (o mesmo da trilha) e preenche quando chegar
+  if (ultimoJogador) preencherHud(caixa, ultimoJogador);
+  api.trilha().then(t => { lembrarJogador(t.jogador); preencherHud(caixa, ultimoJogador); }).catch(() => {});
+  return caixa;
+}
+
+/* ---------- Casca do app ---------- */
+
+const PAGINAS_DO_ALUNO = [
+  ['arena', 'duelo', 'Arena'], ['extras', 'prancheta', 'Atividades'], ['ranking', 'trofeu', 'Ranking'],
+  ['evolucao', 'evolucao', 'Evolução'], ['loja', 'lojinha', 'Loja'], ['perfil', 'pessoa', 'Perfil']
+];
+
+/* jogador: o resumo que a página já tem (nível, XP, sequência, bytes). Sem ele, o HUD busca sozinho.
+   largo: a página usa a largura toda (a arena, por exemplo). largo: 'mundo' tira também as margens: o cenário vai de
+   uma borda à outra da tela (a trilha). */
+export function layoutApp(conteudo, { ativo = 'trilha', lateral = null, jogador = null, largo = false } = {}) {
+  const aluno = sessao.usuario?.papel === 'aluno';
+  const sair = el('button', { className: 'hud-botao', type: 'button', 'aria-label': 'Sair', title: 'Sair', onclick: async () => {
     await sessao.sair();
     irPara('entrar');
-  } }, icone('sair'), el('span', {}, 'Sair'));
+  } }, icone('sair', { tamanho: 22 }));
 
-  const som = el('button', { className: 'menu-item', type: 'button', 'aria-pressed': String(somLigado()) });
+  const som = el('button', { className: 'hud-botao', type: 'button', 'aria-pressed': String(somLigado()) });
   const desenharSom = () => {
     const ligado = somLigado();
     som.setAttribute('aria-pressed', String(ligado));
-    som.replaceChildren(icone(ligado ? 'som' : 'mudo'), el('span', {}, ligado ? 'Som ligado' : 'Som desligado'));
+    som.setAttribute('aria-label', ligado ? 'Som ligado' : 'Som desligado');
+    som.title = ligado ? 'Som ligado (clique para desligar)' : 'Som desligado (clique para ligar)';
+    som.replaceChildren(icone(ligado ? 'som' : 'mudo', { tamanho: 22 }));
   };
   som.addEventListener('click', () => { alternarSom(); desenharSom(); });
   desenharSom();
 
-  const menu = el('nav', { className: 'menu-lateral', 'aria-label': 'Menu principal' },
-    marca(),
-    el('a', { className: 'menu-item', href: '#trilha', 'aria-current': ativo === 'trilha' ? 'page' : null },
-      icone('trilha'), el('span', {}, 'Aprender')),
-    sessao.usuario?.papel === 'aluno' ? [
-      el('a', { className: 'menu-item', href: '#arena', 'aria-current': ativo === 'arena' ? 'page' : null },
-        icone('duelo'), el('span', {}, 'Arena')),
-      el('a', { className: 'menu-item', href: '#extras', 'aria-current': ativo === 'extras' ? 'page' : null },
-        icone('prancheta'), el('span', {}, 'Atividades')),
-      el('a', { className: 'menu-item', href: '#ranking', 'aria-current': ativo === 'ranking' ? 'page' : null },
-        icone('trofeu'), el('span', {}, 'Ranking')),
-      el('a', { className: 'menu-item', href: '#evolucao', 'aria-current': ativo === 'evolucao' ? 'page' : null },
-        icone('evolucao'), el('span', {}, 'Evolução')),
-      el('a', { className: 'menu-item', href: '#loja', 'aria-current': ativo === 'loja' ? 'page' : null },
-        icone('lojinha'), el('span', {}, 'Loja')),
-      el('a', { className: 'menu-item', href: '#perfil', 'aria-current': ativo === 'perfil' ? 'page' : null },
-        icone('pessoa'), el('span', {}, 'Perfil'))] : null,
-    el('div', { className: 'rodape-menu' },
-      el('span', { className: 'quem' }, sessao.usuario ? sessao.usuario.nome : ''), som, sair));
+  const item = (rota, ic, nome) => el('a', { className: 'menu-item', href: '#' + rota, 'aria-current': ativo === rota ? 'page' : null, title: nome },
+    icone(ic, { tamanho: 26 }), el('span', {}, nome));
+  const menu = el('nav', { className: 'menu-topo', 'aria-label': 'Menu principal' },
+    item('trilha', 'trilha', 'Aprender'),
+    aluno ? PAGINAS_DO_ALUNO.map(([rota, ic, nome]) => item(rota, ic, nome)) : null);
 
-  return el('div', { className: 'app' }, menu,
-    el('header', { className: 'topo-celular' }, marca()),
-    el('div', { className: 'app-corpo' },
+  const hud = el('header', { className: 'hud-topo' },
+    marca(), menu,
+    aluno ? montarHud(jogador) : el('span', { className: 'hud-quem' }, sessao.usuario?.nome || ''),
+    el('div', { className: 'hud-acoes' }, som, sair));
+
+  return el('div', { className: `app${largo ? ' app-largo' : ''}${largo === 'mundo' ? ' app-mundo' : ''}` }, hud,
+    el('div', { className: `app-corpo${lateral ? ' app-com-lateral' : ''}` },
       el('main', { className: 'coluna-centro' }, conteudo),
-      lateral ? el('aside', { className: 'coluna-direita', 'aria-label': 'Seu progresso' }, lateral) : null));
+      lateral ? el('aside', { className: 'coluna-direita', 'aria-label': 'Painel da missão' }, lateral) : null));
 }

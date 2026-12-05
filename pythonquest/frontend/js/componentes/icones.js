@@ -4,7 +4,9 @@ const SVG = 'http://www.w3.org/2000/svg';
 /* Cada ícone é uma grade de texto: cada letra é uma cor da paleta, "." é vazio. */
 const PALETA = {
   v: '#00b312', V: '#3ddc4f', G: '#0a6e18', c: '#f3f3f3', g: '#8a939b', e: '#0b0d0f', d: '#f2b443', D: '#b07b1c',
-  y: '#fff1b8', r: '#ff7a59', R: '#c4452f', a: '#e3e9ee', s: '#8e9aa5', m: '#7a5028', M: '#a8733d', p: '#a855f7', P: '#dcb8ff'
+  y: '#fff1b8', r: '#ff7a59', R: '#c4452f', a: '#e3e9ee', s: '#8e9aa5', m: '#7a5028', M: '#a8733d', p: '#a855f7', P: '#dcb8ff',
+  // moeda (bytes)
+  k: '#3d2208', h: '#a8601e', b: '#dc952f', l: '#f5c451', w: '#fff3b0', o: '#7a4212'
 };
 
 const ICONES = {
@@ -58,9 +60,11 @@ const ICONES = {
     'vvvvvvvvvv', 'vVVVVVVVVv', 'vVccVVVVVv', 'vVcVVVVVVv', 'vVVVVVVVVv',
     'vVVVVVVVVv', '.vVVVVVVv.', '.vVVVVVVv.', '..vVVVVv..', '...vvvv...'
   ],
-  moeda: [
-    '...dddd...', '..dddddd..', '.ddDDDDdd.', '.dDddddDd.', '.dDdccdDd.',
-    '.dDdccdDd.', '.dDddddDd.', '.ddDDDDdd.', '..dddddd..', '...dddd...'
+  moeda: [ // 16 x 16: aro claro em cima, sombra embaixo à direita, contorno marrom e o "$" em relevo
+    '................', '....kkkkkkkk....', '...kwwwwwlllk...', '..kwwhhhhhhllk..',
+    '.kwwhllwbbbhlhk.', '.kwhllwwwwbbbhk.', '.kwhlwwhwhhbbhk.', '.kwhlbwwwwbbbhk.',
+    '.kwhbbbwhwwbbhk.', '.klhbbwwwwhhbok.', '.klhbbbwhhhbbok.', '.kllhbbbhbbbook.',
+    '..kllbbbbbbook..', '...khhhhhoook...', '....kkkkkkkk....', '................'
   ],
   fogo: [
     '....r.....', '....rr....', '...rrr..r.', '..rrrrr.rr', '..rrdrrrrr',

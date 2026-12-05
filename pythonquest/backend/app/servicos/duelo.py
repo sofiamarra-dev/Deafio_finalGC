@@ -341,8 +341,7 @@ def arena(sessao: Session, aluno: Usuario) -> dict:
         if not u.criatura:
             return None
         f = ficha_da_criatura(sessao, u)
-        return {"especie": f["especie"], "forma": f["forma"], "nome": f["nome"], "tipo": f["tipo"],
-                "pintura": f["pintura"]}
+        return {"especie": f["especie"], "forma": f["forma"], "nome": f["nome"], "tipo": f["tipo"]}
 
     nomes = {u.id: nome_exibido(u) for u in turma}
     return {

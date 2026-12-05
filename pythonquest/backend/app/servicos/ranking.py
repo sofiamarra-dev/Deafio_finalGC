@@ -67,7 +67,6 @@ def ranking(sessao: Session, aluno_id: int, escopo: str) -> dict:
         total = xp_total(sessao, l.Usuario.id) if escopo != "geral" else l.xp  # o nível é só da trilha
         estilo = visual(l.Usuario)
         return {"posicao": posicao, "id": l.Usuario.id, "nome": nome_exibido(l.Usuario), "cor": l.Usuario.avatar,
-                "pintura": l.Usuario.avatar if l.Usuario.escolheu_cor else None,
                 "xp": int(l.xp), "nivel": nivel_de(int(total)), "ovo": estagio_do_ovo(sessao, l.Usuario.id),
                 "especie": l.Usuario.criatura,
                 "forma": forma_da_criatura(sessao, l.Usuario.id) if l.Usuario.criatura else 1,

@@ -11,10 +11,10 @@ def _cadastrar(cliente, nome, email, turma=None):
 def test_perfil_editavel_e_sem_email_no_publico(aluno):
     p = aluno.get("/api/perfil").json()
     assert p["nome_exibido"] == "Bia" and p["cor"] == "verde" and p["jogador"]["xp"] == 0
-    assert aluno.patch("/api/perfil", json={"apelido": "Bia Coder", "cor": "roxo"}).json()["nome_exibido"] == "Bia Coder"
-    assert aluno.patch("/api/perfil", json={"cor": "dourado-falso"}).status_code == 422
+    assert aluno.patch("/api/perfil", json={"apelido": "Bia Coder"}).json()["nome_exibido"] == "Bia Coder"
+    assert aluno.patch("/api/perfil", json={"apelido": "B"}).status_code == 422
     publico = aluno.get(f"/api/perfil/{p['id']}").json()
-    assert "email" not in publico and publico["cor"] == "roxo"
+    assert "email" not in publico and publico["cor"] == "verde"
 
 
 def test_conquista_primeiro_passo(aluno):

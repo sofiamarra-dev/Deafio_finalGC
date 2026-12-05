@@ -25,7 +25,7 @@ export const ESTAGIOS = [
   { nome: 'Abrindo', frase: 'Dá para ver uma luz saindo pelas frestas.' },
   { nome: 'Quase lá', frase: 'Pedaços da casca estão soltos. Um olho apareceu!' },
   { nome: 'Eclodindo', frase: 'A cabeça já está para fora.' },
-  { nome: 'Eclodiu!', frase: 'Sua criatura nasceu da sua sequência de dias de estudo. Junte bytes para evoluí-la na lojinha.' }
+  { nome: 'Eclodiu!', frase: 'Sua criatura nasceu do seu jeito de estudar. Junte bytes para evoluí-la na lojinha.' }
 ];
 
 function pixel(alvo, x, y, cor) {
@@ -58,12 +58,11 @@ function desenharCasca(grupo, estagio, mancha) {
 export { CRIATURAS, criarCriatura, nomeDaCriatura } from './criaturas.js';
 import { criarCriatura } from './criaturas.js';
 
-/* pintura: nome da cor que pinta a criatura depois que ela nasce (null = cores originais do desenho). */
-export function criarOvo(estagio = 0, { animar = true, cor = 'verde', especie = null, forma = 1, pintura = null } = {}) {
+export function criarOvo(estagio = 0, { animar = true, cor = 'verde', especie = null, forma = 1 } = {}) {
   estagio = Math.max(0, Math.min(estagio, ESTAGIOS.length - 1));
   if (estagio >= 6) {
     // eclodiu: só a criatura, de corpo inteiro
-    const criatura = criarCriatura(especie || 'exploradora', { forma, pintura: CORES_OVO[pintura] || null });
+    const criatura = criarCriatura(especie || 'exploradora', { forma });
     criatura.classList.add('ovo', 'ovo-eclodido');
     if (animar) criatura.classList.add('criatura-feliz');
     return criatura;

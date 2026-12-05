@@ -43,14 +43,13 @@ def test_criatura_aparece_depois_do_minimo_de_exercicios(aluno):
     assert "tracos" not in criatura  # o jeito de estudar de cada criatura é segredo
 
 
-def test_criatura_so_e_pintada_depois_de_escolher_a_cor(aluno):
-    assert aluno.get("/api/perfil").json()["pintura"] is None
-    assert aluno.patch("/api/perfil", json={"apelido": "Bibi"}).json()["pintura"] is None  # só o apelido: não pinta
-    perfil = aluno.patch("/api/perfil", json={"cor": "verde"}).json()
-    assert perfil["pintura"] == "verde"  # escolheu o verde de propósito: agora pinta
-    assert aluno.get("/api/contas/eu").json()["pintura"] == "verde"
-    original = aluno.patch("/api/perfil", json={"cor": "original"}).json()  # volta ao padrão, sem cor
-    assert original["pintura"] is None and original["cor"] == "verde"
+def test_criatura_nao_troca_de_cor(aluno):
+    """A troca de cor saiu do jogo: toda criatura aparece com as cores do desenho e o pedido de cor é ignorado."""
+    perfil = aluno.get("/api/perfil").json()
+    assert "pintura" not in perfil and "cores" not in perfil
+    depois = aluno.patch("/api/perfil", json={"apelido": "Bibi", "cor": "roxo"}).json()
+    assert depois["nome_exibido"] == "Bibi" and depois["cor"] == perfil["cor"]  # o apelido muda, a cor não
+    assert "pintura" not in aluno.get("/api/contas/eu").json()
 
 
 def test_ovo_da_turma_racha_com_a_media_de_salas(cliente, fabrica):

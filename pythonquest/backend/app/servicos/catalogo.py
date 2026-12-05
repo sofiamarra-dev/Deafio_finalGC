@@ -5,7 +5,7 @@ Fica separado de servicos/loja.py para o ranking, o perfil e as batalhas poderem
 Categorias:
 - evolucao: elixires que evoluem a criatura (uma vez cada);
 - escudo / recuperar: protegem ou consertam a sequência de dias (dá para comprar de novo);
-- cenario, golpe, comemoracao: aparecem nas batalhas;
+- cenario, comemoracao: aparecem nas batalhas;
 - titulo, moldura: aparecem no perfil e no ranking.
 Os itens de visual são comprados uma vez e o aluno escolhe qual usar (um por categoria)."""
 from dataclasses import dataclass
@@ -21,7 +21,7 @@ class Item:
     categoria: str
     preco: int
     nivel: int = 1
-    valor: str | int | None = None    # o que o item muda: número do cenário, estilo do golpe, texto do título...
+    valor: str | int | None = None    # o que o item muda: número do cenário, texto do título...
     conquista: str | None = None      # id da conquista que precisa ter para comprar (títulos especiais)
 
 
@@ -40,10 +40,6 @@ CATALOGO = [
     Item("cenario-oficina", "Oficina dos canos", "Duelos entre canos, engrenagens e vapor.", "cenario", 60, 3, valor=5),
     Item("cenario-caverna", "Caverna de cristal", "Duelos no escuro, com cristais brilhando.", "cenario", 80, 4, valor=6),
 
-    Item("golpe-estrelas", "Chuva de estrelas", "Seu golpe vira uma estrela que gira e deixa um rastro de estrelinhas.", "golpe", 50, valor="estrelas"),
-    Item("golpe-fogo", "Bola de fogo", "Seu golpe pega fogo e deixa fumaça pelo caminho.", "golpe", 60, 2, valor="fogo"),
-    Item("golpe-raio", "Raio", "Seu golpe vira um raio que corta a arena em zigue-zague.", "golpe", 60, 3, valor="raio"),
-    Item("golpe-binario", "Código binário", "Seu golpe solta uma trilha de zeros e uns, como num filme de hacker.", "golpe", 80, 4, valor="binario"),
 
     Item("comemora-gg", "print('GG')", "Quando você vence, sua criatura solta um print('GG').", "comemoracao", 30, valor="print('GG')"),
     Item("comemora-bug", "Bug resolvido!", "Quando você vence, sua criatura grita: Bug resolvido!", "comemoracao", 30, valor="Bug resolvido!"),
@@ -64,12 +60,12 @@ CATALOGO = [
 ITENS = {i.id: i for i in CATALOGO}
 
 REPETIVEIS = {"escudo", "recuperar"}                              # dá para comprar mais de uma vez
-VISUAIS = ("cenario", "golpe", "comemoracao", "titulo", "moldura")  # compra uma vez, escolhe qual usar
+VISUAIS = ("cenario", "comemoracao", "titulo", "moldura")  # compra uma vez, escolhe qual usar
 
 
 def visual(usuario: Usuario) -> dict:
-    """O que o aluno escolheu usar, já traduzido: {"cenario": 3, "golpe": "fogo", "titulo": "Fera do loop", ...}.
-    Categoria sem nada escolhido vem como None (cenário 1 = campo, golpe normal, sem título...)."""
+    """O que o aluno escolheu usar, já traduzido: {"cenario": 3, "titulo": "Fera do loop", ...}.
+    Categoria sem nada escolhido vem como None (cenário 1 = campo, sem título...)."""
     escolhidos = usuario.equipados or {}
     resultado = {}
     for categoria in VISUAIS:

@@ -54,7 +54,7 @@ export function colocarAvatar(trilha, dados) {
   avatar.setAttribute('aria-hidden', 'true');
   const corpo = document.createElement('div');
   corpo.className = 'avatar-corpo';
-  corpo.append(criarOvo(dados.ovo.estagio, { animar: false, cor: sessao.usuario?.avatar, pintura: sessao.usuario?.pintura, especie: dados.criatura?.especie, forma: dados.criatura?.forma }));
+  corpo.append(criarOvo(dados.ovo.estagio, { animar: false, cor: sessao.usuario?.avatar, especie: dados.criatura?.especie, forma: dados.criatura?.forma }));
   avatar.append(corpo);
   trilha.append(avatar);
 
