@@ -56,7 +56,9 @@ def _perfil(sessao: Session, usuario: Usuario, proprio: bool) -> dict:
 
 @rotas.get("/perfil")
 def meu_perfil(aluno: Usuario = Depends(exigir_aluno), sessao: Session = Depends(obter_sessao)) -> dict:
-    return _perfil(sessao, aluno, proprio=True)
+    dados = _perfil(sessao, aluno, proprio=True)
+    sessao.commit()  # se o ovo chocou agora, a espécie sorteada fica gravada (não muda a cada visita)
+    return dados
 
 
 @rotas.patch("/perfil")
@@ -74,7 +76,9 @@ def perfil_publico(usuario_id: int, aluno: Usuario = Depends(exigir_aluno),
     outro = sessao.get(Usuario, usuario_id)
     if outro is None or outro.papel != "aluno":
         raise HTTPException(404, "Aluno não encontrado.")
-    return _perfil(sessao, outro, proprio=outro.id == aluno.id)
+    dados = _perfil(sessao, outro, proprio=outro.id == aluno.id)
+    sessao.commit()
+    return dados
 
 
 @rotas.get("/ranking")

@@ -72,21 +72,20 @@ Seis tipos de exercício:
 
 ### O ovo e a criatura
 - O ovo racha a cada exercício da primeira sala e choca quando ela é concluída.
-- A criatura que nasce depende do **jeito de estudar, comparado com a turma**. São 5 notas de 0 a 100, todas
-  medidas mesmo num dia só de uso. Nasce a criatura da nota em que o aluno **mais passa da média da turma**
-  (e não a da nota mais alta): assim, mesmo com a turma toda testando no mesmo dia, as criaturas saem variadas.
-  Com poucos colegas para comparar, a média usa valores de referência. A criatura aparece "em formação" depois
-  de 3 exercícios, pode mudar até o ovo chocar (fim da primeira sala) e depois não muda mais.
+- A criatura que nasce é **sorteada pelo servidor** na hora em que o ovo choca. O sorteio é equilibrado: sai uma
+  das espécies que menos aparecem na turma (sem turma, entre todos os alunos). Assim, numa sala cheia, as cinco
+  aparecem quase na mesma quantidade. Antes de chocar, o ovo é surpresa; depois, a espécie fica gravada para sempre.
+- Quando o ovo choca, aparece uma **animação**: o ovo treme três vezes, a luz escapa pelas rachaduras, vem um clarão,
+  os cacos voam e o CodeMon salta para fora. O nome só aparece quando ele nasce.
   O perfil mostra uma **coleção** das 5 criaturas: só a do aluno aparece; as outras ficam como sombra e "???".
-  De propósito, o site não diz que jeito de estudar dá cada criatura: o aluno descobre estudando.
 
-| Criatura | Jeito de estudar (nota) | Tipo | Grito no golpe relâmpago |
-|---|---|---|---|
-| Splashy | acerta de primeira | Água | Assert Certeiro |
-| Whilinho | acerta depois de errar 2 ou mais vezes | Fogo | While True |
-| Pytinho | quantidade de exercícios feitos | Planta | import antigravity |
-| Lambdinha | acerta sem abrir dica | Sombra | Função Anônima |
-| Yieldo | abre dica e chega lá | Elétrico | Yield Diário |
+| Criatura | Tipo | Grito no golpe relâmpago |
+|---|---|---|
+| Splashy | Água | Assert Certeiro |
+| Whilinho | Fogo | While True |
+| Pytinho | Planta | import antigravity |
+| Lambdinha | Sombra | Função Anônima |
+| Yieldo | Elétrico | Yield Diário |
 
 - **Na batalha, todas as criaturas são iguais**: mesma vida e mesmo dano, qualquer que seja a espécie, o tipo
   ou a forma. Habilidade, tipo e evolução são só visuais, para quem está começando em Python não lutar em

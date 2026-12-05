@@ -2,45 +2,49 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from testes.test_trilha_e_permissoes import _resolver
-from app.servicos.criatura import MINIMO_EXERCICIOS, ORDEM, REFERENCIA, especie_de, media_da_turma
+import random
+
+from app.modelos import Usuario
+from app.servicos.criatura import ORDEM, sortear_especie
+from testes.test_trilha_e_permissoes import OBRIGATORIOS_MODULO_1
 
 
-def _notas(**valores):
-    return {"feitos": 5, "valores": {t: valores.get(t, REFERENCIA[t]) for t in ORDEM}}
+def test_sorteio_deixa_a_turma_variada(fabrica):
+    """Numa sala cheia, cada ovo sorteia entre as espécies que menos aparecem: as cinco saem quase iguais."""
+    with fabrica() as sessao:
+        alunos = [Usuario(nome=f"Aluno {i}", email=f"a{i}@x.com", senha_hash="x", papel="aluno") for i in range(23)]
+        sessao.add_all(alunos)
+        sessao.flush()
+        sorteio = random.Random(7)
+        for aluno in alunos:
+            aluno.criatura = sortear_especie(sessao, aluno.id, sorteio)
+            sessao.flush()
+        contagem = [sum(a.criatura == e for a in alunos) for e in ORDEM]
+        assert set(contagem) <= {4, 5} and sum(contagem) == 23   # 23 alunos: 5, 5, 5, 4, 4
 
 
-def test_nasce_a_do_jeito_em_que_mais_passa_da_media():
-    media = dict(REFERENCIA)
-    # quase todo mundo acerta sem dica: 90 em "independente" fica pouco acima da média (75);
-    # 50 em "persistente" fica bem acima (20), então nasce o Whilinho
-    assert especie_de({**media, "independente": 90, "persistente": 50}, media) == "persistente"
-    assert especie_de({**media, "constante": 60}, media) == "constante"
-    assert especie_de(media, media) == "certeira"  # empate: a ordem das espécies
+def test_sorteio_e_aleatorio(fabrica):
+    """Sem colegas com criatura, qualquer uma das cinco pode sair."""
+    with fabrica() as sessao:
+        aluno = Usuario(nome="Solo", email="solo@x.com", senha_hash="x", papel="aluno")
+        sessao.add(aluno)
+        sessao.flush()
+        saiu = {sortear_especie(sessao, aluno.id, random.Random(semente)) for semente in range(40)}
+        assert saiu == set(ORDEM)
 
 
-def test_turma_que_estuda_igual_no_mesmo_dia_fica_variada():
-    """48 alunos no mesmo dia: cada um nasce do que tem de diferente dos colegas, não todos iguais."""
-    jeitos = [dict(certeira=95, independente=100), dict(persistente=60), dict(exploradora=70),
-              dict(independente=100, certeira=50), dict(constante=80, independente=40)]
-    notas = {i: _notas(**jeitos[i % len(jeitos)]) for i in range(48)}
-    especies = {especie_de(notas[i]["valores"], media_da_turma(notas, sem=i)) for i in notas}
-    assert especies == set(ORDEM)
-
-
-def test_media_usa_a_referencia_quando_a_turma_e_pequena():
-    notas = {1: _notas(certeira=100), 2: {"feitos": 1, "valores": {t: 0 for t in ORDEM}}}  # o 2 ainda não conta
-    media = media_da_turma(notas)
-    assert media["certeira"] == round((100 + REFERENCIA["certeira"] * 3) / 4)
-    assert media["independente"] == REFERENCIA["independente"]
-
-
-def test_criatura_aparece_depois_do_minimo_de_exercicios(aluno):
-    assert aluno.get("/api/perfil").json()["criatura"]["situacao"] == "cedo"
-    for exercicio_id in ("fundamentos-c1", "fundamentos-f1", "fundamentos-f2")[:MINIMO_EXERCICIOS]:
-        _resolver(aluno, exercicio_id)
+def test_ovo_e_surpresa_ate_chocar(aluno):
     criatura = aluno.get("/api/perfil").json()["criatura"]
-    assert criatura["situacao"] == "formando" and criatura["especie"] in ORDEM
-    assert "tracos" not in criatura  # o jeito de estudar de cada criatura é segredo
+    assert criatura["situacao"] == "ovo" and criatura["especie"] is None
+    for exercicio_id in OBRIGATORIOS_MODULO_1[:3]:
+        _resolver(aluno, exercicio_id)
+    assert aluno.get("/api/perfil").json()["criatura"]["situacao"] == "ovo"   # estudar não revela nada antes de chocar
+    for exercicio_id in OBRIGATORIOS_MODULO_1[3:]:
+        _resolver(aluno, exercicio_id)
+    nasceu = aluno.get("/api/perfil").json()["criatura"]
+    assert nasceu["situacao"] == "nasceu" and nasceu["especie"] in ORDEM
+    # a espécie fica gravada: não muda a cada visita
+    assert all(aluno.get("/api/trilha").json()["criatura"]["especie"] == nasceu["especie"] for _ in range(3))
 
 
 def test_criatura_nao_troca_de_cor(aluno):
@@ -67,4 +71,6 @@ def test_ovo_da_turma_racha_com_a_media_de_salas(cliente, fabrica):
     for exercicio_id in obrigatorios:
         _resolver(caio, exercicio_id)
     ovo = caio.get("/api/ranking?escopo=turma").json()["ovos_turma"][0]
-    assert ovo["estagio"] == 1 and ovo["especie"] == "certeira"
+    assert ovo["estagio"] == 1 and ovo["especie"] in ORDEM
+    especies = {v["especie"] for v in ovo["votos"]}
+    assert len(especies) == 2   # na mesma turma, o sorteio evita repetir enquanto houver espécie sobrando

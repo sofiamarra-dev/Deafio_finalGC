@@ -25,7 +25,7 @@ export const ESTAGIOS = [
   { nome: 'Abrindo', frase: 'Dá para ver uma luz saindo pelas frestas.' },
   { nome: 'Quase lá', frase: 'Pedaços da casca estão soltos. Um olho apareceu!' },
   { nome: 'Eclodindo', frase: 'A cabeça já está para fora.' },
-  { nome: 'Eclodiu!', frase: 'Sua criatura nasceu do seu jeito de estudar. Junte bytes para evoluí-la na lojinha.' }
+  { nome: 'Eclodiu!', frase: 'Sua criatura nasceu! Junte bytes para evoluí-la na lojinha.' }
 ];
 
 function pixel(alvo, x, y, cor) {

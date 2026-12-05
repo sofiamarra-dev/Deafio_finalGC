@@ -36,7 +36,7 @@ function comoFunciona() {
 
   const passos = [
     [codigo, 'Resolva desafios', 'Exercícios curtos de Python, do primeiro print até classes, em seis arenas.'],
-    [ovo, 'Seu ovo choca', 'Cada acerto racha a casca. A criatura que nasce depende do seu jeito de estudar.'],
+    [ovo, 'Seu ovo choca', 'Cada acerto racha a casca. A criatura que nasce é surpresa: pode ser qualquer uma das cinco.'],
     [duelo, 'Duele com a turma', 'Corridas de digitação de código ao vivo contra colegas e o treinador de cada arena.']
   ];
   return el('section', { className: 'secao-inicio' },
