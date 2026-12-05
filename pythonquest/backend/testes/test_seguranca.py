@@ -6,7 +6,10 @@ from sqlalchemy import inspect, select, text
 from app.modelos import Usuario
 from app.modelos.pessoas import Sessao
 from app.modelos.tempo import agora
-from app.servicos.autenticacao import _hash_token
+from fastapi.testclient import TestClient
+
+from app.main import app
+from app.servicos.autenticacao import _hash_token, cadastros_por_ip, falhas_por_ip
 
 
 def test_toda_resposta_vem_com_os_cabecalhos_de_seguranca(cliente):
@@ -41,24 +44,59 @@ def test_em_producao_o_erro_de_login_nao_diz_se_o_email_existe(aluno, monkeypatc
 
 
 def test_muitas_falhas_do_mesmo_computador_bloqueiam_mesmo_trocando_o_email(cliente):
-    # 30 falhas espalhadas por e-mails diferentes (nenhum e-mail chega ao limite dele)
-    for i in range(30):
+    # falhas espalhadas por e-mails diferentes (nenhum e-mail chega ao limite dele)
+    for i in range(falhas_por_ip.maximo):
         cliente.post("/api/contas/entrar", json={"email": f"pessoa{i}@x.com", "senha": "errada!!"})
     r = cliente.post("/api/contas/entrar", json={"email": "outra@x.com", "senha": "errada!!"})
     assert r.status_code == 429
 
 
 def test_muitos_cadastros_do_mesmo_computador_bloqueiam(cliente):
-    for i in range(20):
-        r = cliente.post("/api/contas/cadastro", json={"nome": "Aluno", "email": f"a{i}@x.com", "senha": "12345678"})
+    for i in range(cadastros_por_ip.maximo):
+        r = cliente.post("/api/contas/cadastro", json={"aceite_dados": True, "responsavel_ciente": True, "nome": "Aluno", "email": f"a{i}@x.com", "senha": "12345678"})
         assert r.status_code == 201, r.text
         cliente.post("/api/contas/sair")
-    r = cliente.post("/api/contas/cadastro", json={"nome": "Aluno", "email": "a99@x.com", "senha": "12345678"})
+    r = cliente.post("/api/contas/cadastro", json={"aceite_dados": True, "responsavel_ciente": True, "nome": "Aluno", "email": "a99@x.com", "senha": "12345678"})
+    assert r.status_code == 429
+
+
+def test_uma_turma_inteira_no_mesmo_ip_consegue_se_cadastrar(cliente):
+    # Numa sala de aula todos saem pelo mesmo IP: 30 cadastros seguidos não podem ser bloqueados.
+    for i in range(30):
+        r = cliente.post("/api/contas/cadastro", json={"aceite_dados": True, "responsavel_ciente": True, "nome": "Aluno", "email": f"t{i}@x.com", "senha": "12345678"})
+        assert r.status_code == 201, r.text
+        cliente.post("/api/contas/sair")
+
+
+def _falhar_ate_bloquear(cliente, cabecalhos):
+    for i in range(falhas_por_ip.maximo):
+        cliente.post("/api/contas/entrar", json={"email": f"p{i}@x.com", "senha": "errada!!"}, headers=cabecalhos)
+    return cliente.post("/api/contas/entrar", json={"email": "z@x.com", "senha": "errada!!"}, headers=cabecalhos)
+
+
+def test_atras_do_proxy_o_limite_vale_por_ip_real(fabrica):
+    # O Tailscale Funnel entrega tudo a partir de 127.0.0.1 e manda o IP real no X-Forwarded-For.
+    proxy = TestClient(app, client=("127.0.0.1", 50000))
+    assert _falhar_ate_bloquear(proxy, {"X-Forwarded-For": "203.0.113.7"}).status_code == 429
+    # outro visitante, pelo mesmo proxy, não foi bloqueado junto
+    r = proxy.post("/api/contas/entrar", json={"email": "z@x.com", "senha": "errada!!"},
+                   headers={"X-Forwarded-For": "198.51.100.9"})
+    assert r.status_code == 401
+
+
+def test_visitante_direto_nao_escapa_do_limite_inventando_o_ip(fabrica):
+    # Quem não é o proxy não pode escolher o próprio IP pelo cabeçalho.
+    direto = TestClient(app, client=("192.0.2.50", 50000))
+    for i in range(falhas_por_ip.maximo):
+        direto.post("/api/contas/entrar", json={"email": f"p{i}@x.com", "senha": "errada!!"},
+                    headers={"X-Forwarded-For": f"10.0.0.{i}"})
+    r = direto.post("/api/contas/entrar", json={"email": "z@x.com", "senha": "errada!!"},
+                    headers={"X-Forwarded-For": "10.9.9.9"})
     assert r.status_code == 429
 
 
 def test_cookie_de_sessao_e_protegido(cliente):
-    r = cliente.post("/api/contas/cadastro", json={"nome": "Bia", "email": "bia@x.com", "senha": "12345678"})
+    r = cliente.post("/api/contas/cadastro", json={"aceite_dados": True, "responsavel_ciente": True, "nome": "Bia", "email": "bia@x.com", "senha": "12345678"})
     cookie = r.headers["set-cookie"].lower()
     assert "httponly" in cookie and "samesite=lax" in cookie
 
@@ -99,3 +137,25 @@ def test_indices_novos_existem(fabrica):
     motor = fabrica.kw["bind"]
     assert "ix_duelos_estado" in {i["name"] for i in inspect(motor).get_indexes("duelos")}
     assert "ix_sessoes_expira_em" in {i["name"] for i in inspect(motor).get_indexes("sessoes")}
+
+
+def test_cadastro_exige_o_aviso_de_dados(cliente, fabrica):
+    base = {"nome": "Leo", "email": "leo@x.com", "senha": "12345678"}
+    r = cliente.post("/api/contas/cadastro", json=base)
+    assert r.status_code == 422 and "dados" in r.json()["detail"]
+    r = cliente.post("/api/contas/cadastro", json={**base, "aceite_dados": True})
+    assert r.status_code == 422 and "responsável" in r.json()["detail"]
+    r = cliente.post("/api/contas/cadastro", json={**base, "aceite_dados": True, "responsavel_ciente": True})
+    assert r.status_code == 201
+    with fabrica() as s:
+        leo = s.scalar(select(Usuario).where(Usuario.email == "leo@x.com"))
+        assert leo.aviso_aceito_em is not None and leo.aviso_versao == 1
+
+
+def test_professor_so_precisa_aceitar_o_aviso(cliente, monkeypatch):
+    from app.config import obter_configuracao
+    monkeypatch.setattr(obter_configuracao(), "codigo_professor", "segredo-prof")
+    r = cliente.post("/api/contas/cadastro", json={"nome": "Prof Novo", "email": "novo@x.com", "senha": "12345678",
+                                                   "papel": "professor", "codigo_professor": "segredo-prof",
+                                                   "aceite_dados": True})
+    assert r.status_code == 201, r.text

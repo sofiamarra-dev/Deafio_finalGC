@@ -33,6 +33,11 @@ class Configuracao(BaseSettings):
     smtp_senha: str = ""
     smtp_remetente: str = ""       # vazio = usa o SMTP_USUARIO
 
+    # Proxies em que o servidor confia para dizer o IP real do visitante (cabeçalho X-Forwarded-For), separados por
+    # vírgula. O Tailscale Funnel entrega os pedidos a partir do próprio PC (127.0.0.1). Nunca use "*": aí qualquer
+    # visitante inventaria o próprio IP e escaparia dos limites de tentativas.
+    proxies_confiaveis: str = "127.0.0.1,::1"
+
     # Corretor: "docker" (seguro, padrão) ou "local" (só desenvolvimento e testes; recusado em produção)
     corretor: Literal["docker", "local"] = "docker"
     sandbox_imagem: str = "python:3.12-alpine"

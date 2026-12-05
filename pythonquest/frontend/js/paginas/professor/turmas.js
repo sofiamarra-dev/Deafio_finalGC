@@ -10,7 +10,8 @@ function botaoEncerrar(turma) {
   return el('button', { type: 'button', className: 'botao secundario pequeno', onclick: async evento => {
     const ok = await confirmar({ titulo: `Encerrar a turma ${turma.nome}?`, rotulo: 'Encerrar turma', perigo: true,
       texto: 'Use no fim do semestre. Os alunos ficam livres para entrar em outra turma e não dá mais para mandar ' +
-        'atividades para esta. Tudo o que foi gravado continua guardado. Não tem como reabrir.' });
+        'atividades para esta. Os dados dos alunos nesta turma ficam guardados por mais 6 meses e depois são apagados. ' +
+        'Não tem como reabrir.' });
     if (!ok) return;
     evento.target.disabled = true;
     try { await api.encerrarTurma(turma.id); irPara(`professor/turma/${turma.id}/turmas`); }
@@ -27,7 +28,9 @@ function cartaoTurma(turma) {
         el('strong', {}, turma.nome, turma.encerrada ? el('span', { className: 'selo-encerrada' }, 'Encerrada') : null),
         el('div', { className: 'turma-info' }, `${plural(turma.alunos, 'aluno')} · ${plural(turma.ovo?.salas || 0, 'sala concluída', 'salas concluídas')}`),
         el('div', { className: 'turma-info' }, `Ovo: ${ESTAGIOS[estagio].nome}` + (turma.ovo?.nome_especie ? ` · ${turma.ovo.nome_especie}` : '')))),
-    turma.encerrada ? el('p', { className: 'turma-info' }, 'Turma encerrada: os alunos já podem entrar em outra.')
+    turma.encerrada ? el('p', { className: 'turma-info' }, turma.dados_apagados
+      ? 'Turma encerrada há mais de 6 meses: os dados dos alunos foram apagados.'
+      : 'Turma encerrada: os alunos já podem entrar em outra. Os dados deles ficam guardados por 6 meses.')
       : el('div', { className: 'turma-convite' },
         el('div', {}, el('small', {}, 'Código de convite'), el('code', {}, turma.codigo_convite)),
         botaoCopiar(turma.codigo_convite)),

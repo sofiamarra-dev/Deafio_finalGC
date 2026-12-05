@@ -159,6 +159,22 @@ def test_imagem_servida_com_tipo_do_conteudo(fabrica):
     assert _outro_professor(fabrica).get(f"/api/conquistas/{c['id']}/imagem").status_code == 404
 
 
+def test_imagem_so_para_a_turma_ou_quando_alguem_mostra_no_perfil(fabrica):
+    from testes.test_publicacoes import _turma_b
+    _turma_b(fabrica)
+    prof = _professor()
+    ana = _aluno("Ana Souza", "ana@x.com", "ABC234")
+    rui = _aluno("Rui Melo", "rui@x.com", "XYZ789")  # turma B
+    c = _conquista(prof)  # ativa só na turma 1
+    url = f"/api/conquistas/{c['id']}/imagem"
+    assert ana.get(url).status_code == 200
+    assert rui.get(url).status_code == 404            # outra turma e ninguém mostra
+    _dar(prof, ana.id, c["id"])
+    assert rui.get(url).status_code == 404            # ganhou, mas não pôs em destaque
+    ana.put("/api/perfil/conquistas-turma", json={"ids": [c["id"]]})
+    assert rui.get(url).status_code == 200            # em destaque no perfil: pública
+
+
 def test_editar_muda_para_quem_ja_tem(fabrica):
     prof = _professor()
     ana = _aluno("Ana Souza", "ana@x.com", "ABC234")

@@ -53,7 +53,7 @@ def cliente(fabrica):
 
 @pytest.fixture()
 def aluno(cliente):
-    resposta = cliente.post("/api/contas/cadastro", json={"nome": "Bia", "email": "bia@x.com", "senha": "12345678"})
+    resposta = cliente.post("/api/contas/cadastro", json={"aceite_dados": True, "responsavel_ciente": True, "nome": "Bia", "email": "bia@x.com", "senha": "12345678"})
     assert resposta.status_code == 201, resposta.text
     return cliente
 

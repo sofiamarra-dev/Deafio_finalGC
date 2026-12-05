@@ -5,25 +5,25 @@ def test_cadastro_entra_automaticamente_e_eu_responde(aluno):
 
 
 def test_cadastro_com_codigo_de_turma_matricula(cliente):
-    r = cliente.post("/api/contas/cadastro", json={"nome": "Caio", "email": "caio@x.com", "senha": "12345678",
+    r = cliente.post("/api/contas/cadastro", json={"aceite_dados": True, "responsavel_ciente": True, "nome": "Caio", "email": "caio@x.com", "senha": "12345678",
                                                    "codigo_turma": "abc234"})
     assert r.status_code == 201
     assert r.json()["turmas"] == ["Turma A"]
 
 
 def test_codigo_de_turma_inexistente(cliente):
-    r = cliente.post("/api/contas/cadastro", json={"nome": "Caio", "email": "caio@x.com", "senha": "12345678",
+    r = cliente.post("/api/contas/cadastro", json={"aceite_dados": True, "responsavel_ciente": True, "nome": "Caio", "email": "caio@x.com", "senha": "12345678",
                                                    "codigo_turma": "NAOEXISTE"})
     assert r.status_code == 404
 
 
 def test_email_repetido(aluno):
-    r = aluno.post("/api/contas/cadastro", json={"nome": "Outra", "email": "BIA@x.com", "senha": "12345678"})
+    r = aluno.post("/api/contas/cadastro", json={"aceite_dados": True, "responsavel_ciente": True, "nome": "Outra", "email": "BIA@x.com", "senha": "12345678"})
     assert r.status_code == 409
 
 
 def test_senha_curta_recusada(cliente):
-    r = cliente.post("/api/contas/cadastro", json={"nome": "Bia", "email": "b@x.com", "senha": "123"})
+    r = cliente.post("/api/contas/cadastro", json={"aceite_dados": True, "responsavel_ciente": True, "nome": "Bia", "email": "b@x.com", "senha": "123"})
     assert r.status_code == 422
 
 
@@ -42,13 +42,13 @@ def test_muitas_tentativas_de_login_bloqueiam(cliente):
 
 
 def test_cookie_de_sessao_e_httponly(cliente):
-    r = cliente.post("/api/contas/cadastro", json={"nome": "Bia", "email": "bia@x.com", "senha": "12345678"})
+    r = cliente.post("/api/contas/cadastro", json={"aceite_dados": True, "responsavel_ciente": True, "nome": "Bia", "email": "bia@x.com", "senha": "12345678"})
     cabecalho = r.headers["set-cookie"].lower()
     assert "httponly" in cabecalho and "samesite=lax" in cabecalho
 
 
 def _cadastro_professor(cliente, codigo):
-    return cliente.post("/api/contas/cadastro", json={"nome": "Prof Nova", "email": "nova@escola.br", "senha": "12345678",
+    return cliente.post("/api/contas/cadastro", json={"aceite_dados": True, "responsavel_ciente": True, "nome": "Prof Nova", "email": "nova@escola.br", "senha": "12345678",
                                                       "papel": "professor", "codigo_professor": codigo})
 
 
@@ -111,7 +111,7 @@ def test_perfil_de_colega_nao_mostra_as_turmas(aluno):
     from fastapi.testclient import TestClient
     from app.main import app
     outro = TestClient(app)
-    outro.post("/api/contas/cadastro", json={"nome": "Caio", "email": "caio@x.com", "senha": "12345678",
+    outro.post("/api/contas/cadastro", json={"aceite_dados": True, "responsavel_ciente": True, "nome": "Caio", "email": "caio@x.com", "senha": "12345678",
                                              "codigo_turma": "ABC234"})
     caio_id = outro.get("/api/contas/eu").json()["id"]
     assert "turmas" not in aluno.get(f"/api/perfil/{caio_id}").json()

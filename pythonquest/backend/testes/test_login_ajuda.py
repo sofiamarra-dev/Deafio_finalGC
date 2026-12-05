@@ -38,7 +38,7 @@ def test_em_producao_a_mensagem_e_a_mesma_nos_dois_casos(cliente, producao):
 
 def test_entrar_de_novo_depois_de_criar_a_conta(cliente):
     """A conta criada continua entrando com a mesma senha, mesmo sem o cookie da sessão (como depois de reiniciar)."""
-    assert cliente.post("/api/contas/cadastro", json={"nome": "Bia", "email": "Bia@Escola.br",
+    assert cliente.post("/api/contas/cadastro", json={"aceite_dados": True, "responsavel_ciente": True, "nome": "Bia", "email": "Bia@Escola.br",
                                                       "senha": "senha-da-bia"}).status_code == 201
     cliente.cookies.clear()
     assert entrar(cliente, " bia@escola.br ", "senha-da-bia").status_code == 200

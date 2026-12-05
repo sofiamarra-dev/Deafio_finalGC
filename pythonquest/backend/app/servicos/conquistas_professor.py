@@ -273,8 +273,21 @@ def escolher_destaque(sessao: Session, aluno_id: int, ids: list[int]) -> None:
 
 
 def pode_ver_imagem(sessao: Session, usuario: Usuario, c: ConquistaProfessor) -> bool:
-    """O professor dono; e alunos (a imagem aparece no perfil dos colegas e na atividade)."""
-    return c.professor_id == usuario.id or usuario.papel == "aluno"
+    """Quem pode ver a imagem: o professor dono; o aluno quando a conquista está ativa na turma dele (aparece nas
+    atividades) ou quando ele ganhou; e qualquer aluno quando alguém a escolheu para mostrar no perfil
+    (o perfil é visto por colegas e pelo ranking). Conquista de outra turma, que ninguém mostra, fica escondida."""
+    if c.professor_id == usuario.id:
+        return True
+    if usuario.papel != "aluno":
+        return False
+    from app.servicos.turmas import turma_do_aluno
+    turma = turma_do_aluno(sessao, usuario.id)
+    if turma is not None and sessao.scalar(select(ConquistaNaTurma.id).where(
+            ConquistaNaTurma.conquista_id == c.id, ConquistaNaTurma.turma_id == turma.id)):
+        return True
+    return sessao.scalar(select(ConquistaDada.id).where(
+        ConquistaDada.conquista_id == c.id,
+        (ConquistaDada.aluno_id == usuario.id) | ConquistaDada.em_destaque.is_(True)).limit(1)) is not None
 
 
 def da_turma_para_alunos(sessao: Session, turma_id: int) -> list[dict]:

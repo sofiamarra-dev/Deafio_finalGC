@@ -24,6 +24,9 @@ class Usuario(Base):
     fuso: Mapped[str] = mapped_column(String(40), default="America/Sao_Paulo")
     criado_em: Mapped[datetime] = mapped_column(default=agora)
     ultimo_acesso_em: Mapped[datetime | None]
+    # Aviso de dados aceito no cadastro (LGPD): quando e qual versão do texto. Contas de antes do aviso ficam vazias.
+    aviso_aceito_em: Mapped[datetime | None]
+    aviso_versao: Mapped[int | None]
 
 
 class Sessao(Base):

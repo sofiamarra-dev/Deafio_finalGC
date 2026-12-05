@@ -1,8 +1,11 @@
 /* Único lugar que fala com o servidor. As páginas chamam estas funções e nunca usam fetch direto.
    Consultas (GET) ficam presas à página que as pediu: se o usuário troca de página antes da resposta chegar,
    o pedido é cancelado e a promessa falha com erro.cancelado = true (veja ciclo.js). Pedidos que mudam algo
-   (POST, PUT...) não são cancelados: uma resposta que o aluno mandou não pode sumir no meio do caminho. */
+   (POST, PUT...) não são cancelados: uma resposta que o aluno mandou não pode sumir no meio do caminho.
+   Enquanto um pedido demora, aparece a barra de carregamento no topo, e o botão clicado gira (componentes/carregamento.js).
+   Consultas que se repetem sozinhas (Arena, duelo, saúde) são "silenciosas": não mostram nada. */
 import { paginaAtual } from './ciclo.js';
+import { esperar, esperarBotao } from './componentes/carregamento.js';
 
 export class ErroApi extends Error {
   constructor(status, mensagem, problemas = [], cancelado = false) {
@@ -10,7 +13,13 @@ export class ErroApi extends Error {
   }
 }
 
-async function pedir(caminho, { metodo = 'GET', corpo, sinal = metodo === 'GET' ? paginaAtual().sinal : undefined } = {}) {
+async function pedir(caminho, opcoes = {}) {
+  const consulta = (opcoes.metodo || 'GET') === 'GET';
+  const terminar = opcoes.silencioso ? () => {} : consulta ? esperar() : esperarBotao();
+  try { return await fazerPedido(caminho, opcoes); } finally { terminar(); }
+}
+
+async function fazerPedido(caminho, { metodo = 'GET', corpo, sinal = metodo === 'GET' ? paginaAtual().sinal : undefined } = {}) {
   let resposta;
   try {
     resposta = await fetch('/api' + caminho, {
@@ -47,11 +56,12 @@ function problemasDoErro(dados) {
 }
 
 export const api = {
-  saude: () => pedir('/saude'),
+  saude: () => pedir('/saude', { silencioso: true }),
   eu: () => pedir('/contas/eu'),
   entrar: (email, senha) => pedir('/contas/entrar', { metodo: 'POST', corpo: { email, senha } }),
   cadastrar: dados => pedir('/contas/cadastro', { metodo: 'POST', corpo: dados }),
   sair: () => pedir('/contas/sair', { metodo: 'POST' }),
+  apagarConta: senha => pedir('/contas/apagar', { metodo: 'POST', corpo: { senha } }),
   contasTeste: () => pedir('/contas/teste'),
   esqueciSenha: email => pedir('/contas/esqueci-senha', { metodo: 'POST', corpo: { email } }),
   conferirLinkSenha: codigo => pedir(`/contas/nova-senha/${encodeURIComponent(codigo)}`),
@@ -72,9 +82,9 @@ export const api = {
   responderBatalha: (moduloId, resposta) =>
     pedir(`/batalha/${encodeURIComponent(moduloId)}/responder`, { metodo: 'POST', corpo: { resposta } }),
   entrarNaTurma: codigo => pedir('/contas/turma', { metodo: 'POST', corpo: { codigo_turma: codigo } }),
-  arena: () => pedir('/arena'),
+  arena: () => pedir('/arena', { silencioso: true }),
   desafiar: alunoId => pedir('/arena/desafiar', { metodo: 'POST', corpo: { aluno_id: alunoId } }),
-  duelo: id => pedir(`/arena/duelos/${id}`),
+  duelo: id => pedir(`/arena/duelos/${id}`, { silencioso: true }),
   acaoDuelo: (id, acao) => pedir(`/arena/duelos/${id}/${acao}`, { metodo: 'POST' }),
   responderDuelo: (id, rodada, resposta) => pedir(`/arena/duelos/${id}/responder`, { metodo: 'POST', corpo: { rodada, resposta } }),
   turmasDoProfessor: () => pedir('/professor/turmas'),

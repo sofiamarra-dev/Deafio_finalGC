@@ -7,6 +7,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 from sqlalchemy.exc import OperationalError
 
 from app.config import obter_configuracao
@@ -67,8 +68,19 @@ def pagina_com_versao(pasta: Path) -> str:
 
 @asynccontextmanager
 async def ciclo_de_vida(_app: FastAPI):
-    for aviso in conferir_banco():
+    avisos = conferir_banco()
+    for aviso in avisos:
         log.warning("\n\n  >>> %s\n", aviso)
+    if not avisos:  # banco pronto: apaga os dados de turmas encerradas há mais de 6 meses (LGPD)
+        try:
+            from app.db import FabricaSessao
+            from app.servicos.retencao import limpar_turmas_antigas
+            with FabricaSessao() as sessao:
+                limpas = limpar_turmas_antigas(sessao)
+            if limpas:
+                log.info("Retenção: dados dos alunos apagados em %d turma(s) encerrada(s) há mais de 6 meses.", len(limpas))
+        except Exception:  # noqa: BLE001 - a limpeza nunca impede o servidor de ligar
+            log.warning("Retenção: não consegui limpar as turmas antigas.", exc_info=True)
     yield
 
 
@@ -128,6 +140,11 @@ def criar_app() -> FastAPI:
         if not alvo.is_relative_to(pasta) or not alvo.is_file():
             raise HTTPException(404, "Arquivo não encontrado.")
         return FileResponse(alvo, headers={"Cache-Control": "public, max-age=31536000, immutable"})
+
+    # O IP real do visitante (usado nos limites de tentativas) vem do X-Forwarded-For, mas só quando o pedido chega
+    # de um proxy confiável (o Tailscale Funnel, no próprio PC). Fica aqui, e não só na linha de comando do uvicorn,
+    # para valer de qualquer jeito que o servidor seja ligado. Adicionado por último, roda antes de todos.
+    app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=obter_configuracao().proxies_confiaveis)
 
     # O frontend vem por último para não esconder as rotas da API.
     app.mount("/", FrontendSempreAtual(directory=obter_configuracao().pasta_frontend, html=True), name="frontend")

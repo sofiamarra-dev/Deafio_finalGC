@@ -15,10 +15,13 @@ import { paginaBatalha } from './paginas/batalha.js';
 import { paginaArena } from './paginas/arena.js';
 import { paginaExtras } from './paginas/extras.js';
 import { ligarSensacoes } from './componentes/sentir.js';
+import { paginaPrivacidade } from './paginas/privacidade.js';
+import { observarCliques } from './componentes/carregamento.js';
 
 registrarRota('inicio', paginaInicio, { padrao: true, acesso: 'visitante' });
 registrarRota('entrar', paginaEntrar, { acesso: 'visitante' });
 registrarRota('cadastro', paginaCadastro, { acesso: 'visitante' });
+registrarRota('privacidade', paginaPrivacidade); // aberta para todos: o responsável lê sem ter conta
 registrarRota('esqueci-senha', paginaEsqueciSenha, { acesso: 'visitante' });
 registrarRota('nova-senha', paginaNovaSenha); // o link do e-mail funciona mesmo com alguém logado
 registrarRota('trilha', paginaTrilha, { acesso: 'aluno' });
@@ -34,5 +37,6 @@ registrarRota('extras', paginaExtras, { acesso: 'aluno' });
 registrarRota('professor', paginaProfessor, { acesso: 'professor' });
 
 ligarSensacoes();
+observarCliques(); // o botão clicado gira enquanto o servidor responde
 await sessao.carregar();
 iniciarRoteador();

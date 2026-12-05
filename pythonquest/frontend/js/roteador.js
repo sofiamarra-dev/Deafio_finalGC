@@ -7,6 +7,7 @@
    Sem isso, uma consulta da Arena que voltava depois da troca de página puxava o aluno de volta para o duelo. */
 import { sessao } from './estado.js';
 import { CicloDaPagina, trocarCiclo } from './ciclo.js';
+import { esperar } from './componentes/carregamento.js';
 
 const rotas = new Map();
 let rotaPadrao = null;
@@ -57,12 +58,15 @@ async function desenhar() {
   }
 
   let conteudo;
+  const terminar = esperar();  // a página velha fica na tela até a nova chegar: a barra no topo mostra que está vindo
   try {
     conteudo = await pagina(...parametros);
   } catch (erro) {
     if (!ciclo.ativo || erro?.cancelado) return;   // o usuário já foi para outra página
     console.error(erro);
     conteudo = telaDeErro(erro);
+  } finally {
+    terminar();
   }
   if (!ciclo.ativo) return; // o usuário já foi para outra página
   document.getElementById('camada-modal').replaceChildren();

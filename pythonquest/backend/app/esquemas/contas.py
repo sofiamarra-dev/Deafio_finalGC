@@ -10,6 +10,9 @@ class Cadastro(BaseModel):
     codigo_turma: str | None = Field(default=None, max_length=12)
     papel: Literal["aluno", "professor"] = "aluno"
     codigo_professor: str | None = Field(default=None, max_length=128)
+    # As duas caixas do aviso de dados (página #privacidade). O servidor recusa o cadastro sem elas.
+    aceite_dados: bool = False
+    responsavel_ciente: bool = False
 
     @field_validator("nome")
     @classmethod

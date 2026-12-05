@@ -12,7 +12,7 @@ def _aluno(nome, email, codigo=None):
     dados = {"nome": nome, "email": email, "senha": "12345678"}
     if codigo:
         dados["codigo_turma"] = codigo
-    r = c.post("/api/contas/cadastro", json=dados)
+    r = c.post("/api/contas/cadastro", json={"aceite_dados": True, "responsavel_ciente": True, **dados})
     assert r.status_code == 201, r.text
     c.id = r.json()["id"]
     return c
@@ -101,7 +101,7 @@ def test_turma_encerrada_libera_os_alunos_e_guarda_a_historia(fabrica):
 def test_turma_encerrada_nao_aceita_aluno_novo(fabrica):
     _professor().post("/api/professor/turmas/1/encerrar")
     c = TestClient(app)
-    r = c.post("/api/contas/cadastro", json={"nome": "Rui", "email": "rui@x.com", "senha": "12345678", "codigo_turma": "ABC234"})
+    r = c.post("/api/contas/cadastro", json={"aceite_dados": True, "responsavel_ciente": True, "nome": "Rui", "email": "rui@x.com", "senha": "12345678", "codigo_turma": "ABC234"})
     assert r.status_code == 409 and "encerrada" in r.json()["detail"]
     rui = _aluno("Rui Melo", "rui@x.com")
     assert rui.post("/api/contas/turma", json={"codigo_turma": "ABC234"}).status_code == 409

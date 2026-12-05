@@ -6,6 +6,7 @@ import { estadoTutorial, continuarTutorial, recomecarTutorial } from '../compone
 import { el, irPara } from '../util.js';
 import { api } from '../api.js';
 import { sessao } from '../estado.js';
+import { avisarNaTelaDeEntrar } from './conta.js';
 import { layoutApp } from '../componentes/layout.js';
 import { criarOvo, criarCriatura, CRIATURAS, ESTAGIOS } from '../componentes/ovo.js';
 import { criarHabitat } from '../componentes/habitat.js';
@@ -178,7 +179,8 @@ function abaResumo(perfil, recarregarCom) {
     perfil.proprio ? el('div', { className: 'livro-ajustes' },
       perfil.turmas ? blocoTurma(perfil, async () => recarregarCom(await api.perfil())) : null,
       el('div', { className: 'livro-bloco' }, el('h3', {}, 'Como você aparece'), formularioApelido(perfil, recarregarCom)),
-      blocoTutorial()) : null
+      blocoTutorial()) : null,
+    perfil.proprio && sessao.usuario?.papel === 'aluno' ? secaoApagarConta() : null
   ];
 }
 
@@ -238,6 +240,35 @@ function paginaAbas(perfil, recarregarCom) {
     el('div', { className: 'dex-letreiro' }, el('span', {}, 'CodeDex'), el('small', {}, perfil.nome_exibido)),
     el('div', { className: 'livro-abas', role: 'tablist' }, botoes),
     el('div', { className: 'dex-moldura' }, el('div', { className: 'dex-visor' }, conteudo)));
+}
+
+/* Apagar a conta (LGPD). Fica escondido atrás de um botão e pede a senha: não tem volta. */
+function secaoApagarConta() {
+  const senha = el('input', { type: 'password', id: 'senha-apagar', autocomplete: 'current-password', maxLength: 128 });
+  const aviso = el('p', { className: 'aviso erro', hidden: true, role: 'alert' });
+  const confirmar = el('button', { className: 'botao perigo', type: 'submit' }, 'Apagar minha conta para sempre');
+  const form = el('form', { hidden: true, onsubmit: async evento => {
+    evento.preventDefault();
+    aviso.hidden = true; confirmar.disabled = true;
+    try {
+      await api.apagarConta(senha.value);
+      sessao.definir(null);
+      avisarNaTelaDeEntrar('Sua conta foi apagada, junto com todos os seus dados. Obrigado por ter jogado o PythonQuest!');
+      irPara('entrar');
+    } catch (erro) {
+      aviso.textContent = erro.message; aviso.hidden = false; confirmar.disabled = false;
+    }
+  } },
+    el('p', {}, 'Isso apaga tudo: seu progresso na trilha, seus exercícios, sua criatura, suas compras, ',
+      'seus duelos e suas atividades da turma. Não dá para desfazer.'),
+    el('label', { htmlFor: 'senha-apagar' }, 'Digite sua senha para confirmar'),
+    senha, aviso, confirmar);
+  const abrir = el('button', { className: 'botao secundario', type: 'button', onclick: () => {
+    form.hidden = false; abrir.hidden = true; senha.focus();
+  } }, 'Quero apagar minha conta');
+  return el('div', { className: 'livro-bloco area-perigo' }, el('h3', {}, 'Apagar minha conta'),
+    el('p', { className: 'campo-ajuda' }, 'Você pode apagar sua conta e todos os seus dados quando quiser.'),
+    abrir, form);
 }
 
 function montar(perfil, pagina) {

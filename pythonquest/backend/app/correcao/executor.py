@@ -6,9 +6,10 @@ Devolve pela saída padrão um JSON com a saída de cada caso. Cada caso roda nu
 com tempo máximo; o código do aluno nunca escreve direto na saída deste programa.
 
 Proteções (valem no Docker e no corretor local; no local, são as únicas):
-- GUARDA: um "audit hook" do Python, instalado antes do código do aluno, recusa abrir arquivos fora da biblioteca
-  padrão, gravar arquivos, usar rede, criar processos e carregar código nativo (ctypes). Um audit hook não pode
-  ser removido depois de instalado.
+- GUARDA: um "audit hook" do Python, instalado antes do código do aluno, recusa abrir qualquer arquivo (os módulos
+  comuns já vêm carregados), usar rede, criar processos, carregar código nativo (ctypes) e montar código à mão.
+  Um audit hook não pode ser removido depois de instalado. Não é uma barreira perfeita (quem domina os detalhes
+  internos do Python pode achar brechas): para uso aberto ao público, use o corretor em Docker.
 - A saída vai para arquivos (não para um "cano"): um processo filho do aluno que ficasse vivo segurando o cano
   travava a leitura para sempre.
 - Cada caso roda num grupo de processos próprio, e o grupo inteiro é encerrado no fim (inclusive os netos).
@@ -21,48 +22,54 @@ import tempfile
 
 LIMITE_SAIDA = 64 * 1024
 
-# Instalada no começo do processo do aluno (antes de ler o código dele). Veja o comentário do topo.
-GUARDA = r'''
+# Instalada no começo do processo do aluno (antes de rodar o código dele). Veja o comentário do topo.
+# Cuidado: o código do aluno roda no MESMO Python da guarda e pode trocar qualquer coisa de módulos e de builtins
+# (ex.: os.path.realpath = ..., builtins.isinstance = ...). Por isso a guarda NÃO usa nenhuma função de módulo nem
+# builtin quando é chamada: só compara textos (métodos de str não podem ser trocados) e usa valores guardados na hora
+# de instalar. E, em vez de conferir caminhos (o que exigiria funções trocáveis), ela recusa TODA abertura de arquivo:
+# os módulos comuns são carregados antes, enquanto ainda pode.
+GUARDA = r"""
 def _instalar_guarda():
-    # Tudo fica dentro desta função: o código do aluno não alcança (nem troca) as listas abaixo.
-    import os, sys
+    import sys
     sys.dont_write_bytecode = True
-    pasta = os.path.realpath(os.path.dirname(os.path.abspath(sys.argv[1])))
-    liberados = tuple({os.path.realpath(p) for p in (sys.prefix, sys.base_prefix, sys.exec_prefix,
-                                                     sys.base_exec_prefix, pasta) if p})
-    bloqueados = ("socket.", "subprocess.", "ctypes.", "winreg.", "_winapi.", "msvcrt.", "os.system", "os.exec",
-                  "os.spawn", "os.posix_spawn", "os.fork", "os.forkpty", "os.kill", "os.killpg", "os.remove",
-                  "os.rename", "os.rmdir", "os.mkdir", "os.chmod", "os.chown", "os.symlink", "os.link", "os.truncate",
-                  "os.putenv", "os.unsetenv", "os.startfile", "os.chdir", "shutil.", "urllib.", "http.", "ftplib.",
-                  "smtplib.", "webbrowser.", "pty.", "resource.setrlimit", "signal.", "gc.", "sys._current_frames",
-                  "sys.settrace", "sys.setprofile")
-    escrita = (getattr(os, "O_WRONLY", 1) | getattr(os, "O_RDWR", 2) | getattr(os, "O_CREAT", 64)
-               | getattr(os, "O_APPEND", 8))
+    for nome in ("math", "random", "string", "collections", "itertools", "functools", "operator", "json", "re",
+                 "datetime", "time", "calendar", "statistics", "fractions", "decimal", "copy", "heapq", "bisect",
+                 "textwrap", "unicodedata", "array", "typing", "dataclasses", "enum", "abc", "numbers",
+                 "traceback", "linecache", "tokenize", "_colorize"):
+        try:
+            __import__(nome)
+        except ImportError:   # _colorize só existe do Python 3.13 em diante
+            pass
+    # A mensagem de erro mostra a linha do código: deixa o texto do programa já guardado (depois não dá para abrir).
+    import linecache
+    with open(sys.argv[1], encoding="utf-8") as arquivo:
+        linhas = arquivo.read().splitlines(True)
+    linecache.cache["programa.py"] = (sum(len(l) for l in linhas), None, linhas, "programa.py")
+    # Até o Python 3.12 o erro é escrito por código em C, que tenta ABRIR o arquivo para mostrar a linha (e a guarda
+    # recusa). O módulo traceback usa o texto guardado acima: assim o aluno vê a linha em qualquer versão.
+    import traceback
+    sys.excepthook = traceback.print_exception
 
-    def liberado(caminho):
-        if isinstance(caminho, int) or caminho is None:
-            return True
-        real = os.path.realpath(os.fsdecode(caminho))
-        return any(real == base or real.startswith(base + os.sep) for base in liberados)
-
-    def guarda(evento, argumentos):
-        if evento == "open":
-            caminho, modo, flags = (list(argumentos) + [None, None, None])[:3]
-            escreve = (isinstance(modo, str) and any(c in modo for c in "wax+")) or (isinstance(flags, int) and flags & escrita)
-            if escreve or not liberado(caminho):
-                raise PermissionError("O corretor não deixa o programa mexer em arquivos.")
-        elif evento in ("os.listdir", "os.scandir"):
-            if not liberado(argumentos[0] if argumentos else "."):
-                raise PermissionError("O corretor não deixa o programa mexer em arquivos.")
-        elif evento.startswith(bloqueados):
-            raise PermissionError("O corretor não deixa o programa usar " + evento.split(".")[0] + ".")
+    def guarda(evento, argumentos, _erro=PermissionError,
+               _arquivos=("open", "os.listdir", "os.scandir", "glob.glob", "shutil.", "os.remove", "os.rename",
+                          "os.rmdir", "os.mkdir", "os.chmod", "os.chown", "os.symlink", "os.link", "os.truncate",
+                          "os.chdir", "os.startfile"),
+               _outros=("socket.", "subprocess.", "ctypes.", "winreg.", "_winapi.", "msvcrt.", "os.system", "os.exec",
+                        "os.spawn", "os.posix_spawn", "os.fork", "os.forkpty", "os.kill", "os.killpg", "os.putenv",
+                        "os.unsetenv", "urllib.", "http.", "ftplib.", "smtplib.", "webbrowser.", "pty.",
+                        "resource.setrlimit", "signal.", "gc.", "sys._current_frames", "sys.settrace",
+                        "sys.setprofile", "code.__new__", "marshal.", "sys.remote_exec", "sqlite3.")):
+        if evento.startswith(_arquivos):
+            raise _erro("O corretor não deixa o programa abrir arquivos nem importar módulos fora dos básicos.")
+        if evento.startswith(_outros):
+            raise _erro("O corretor não deixa o programa usar isso: " + evento)
 
     sys.addaudithook(guarda)
 
 
 _instalar_guarda()
 del _instalar_guarda
-'''
+"""
 
 # Usado no modo "funcao": roda o código do aluno com o print desviado e imprime só o valor devolvido.
 CHAMADOR = r'''
