@@ -17,6 +17,7 @@ import { tocar } from '../componentes/som.js';
 import { icone } from '../componentes/icones.js';
 import { proximoDaRevisao } from './revisao.js';
 import { soltarConfete } from '../componentes/confete.js';
+import { animarEclosao } from '../componentes/eclosao.js';
 
 function descreverEntrada(exercicio, entrada) {
   if (exercicio.modo_teste === 'funcao') return `${exercicio.funcao}(${entrada.replace(/^\[|\]$/g, '')})`;
@@ -92,7 +93,38 @@ function listaCasos(casos, exercicio) {
           caso.erro ? el('span', { className: 'caso-erro' }, caso.erro) : null))));
 }
 
+/* O ovo chocou: animação do ovo tremendo e quebrando; o nome do CodeMon só aparece quando ele sai da casca. */
+function mostrarEclosao(criatura) {
+  const palco = el('div', { className: 'ovo-palco ovo-evoluindo' });
+  const nome = el('p', { className: 'ovo-nome' }, '???');
+  const frase = el('p', { className: 'eclosao-texto' }, 'Tem alguma coisa se mexendo aí dentro...');
+  const extra = el('p', { className: 'texto-2 eclosao-extra' }, 'Agora ele luta com você: o desafio final da sala é a batalha contra o treinador. Com bytes, ele evolui na lojinha.');
+  extra.style.visibility = 'hidden';   // guarda o espaço: a janela não pula quando o texto aparece
+  const continuar = el('button', { className: 'botao', type: 'button', onclick: () => modal.fechar() }, 'Continuar');
+  const modal = abrirModal({
+    titulo: 'Seu ovo está chocando!',
+    conteudo: el('div', { className: 'evolucao' }, palco, nome, frase, extra),
+    acoes: [continuar]
+  });
+  const cor = sessao.usuario?.avatar;
+  [0, 1000, 1950].forEach(ms => setTimeout(() => { if (palco.isConnected) tocar('casca'); }, ms));
+  animarEclosao(palco, {
+    cor, especie: criatura.especie, forma: criatura.forma,
+    aoClarao: () => tremerTela(),
+    aoNascer: () => {
+      tocar('ovo'); soltarConfete(90);
+      const titulo = palco.closest('[role="dialog"]')?.querySelector('h2');
+      if (titulo) titulo.textContent = 'Seu ovo chocou!';
+      nome.textContent = `Nasceu: ${criatura.nome}!`;
+      nome.classList.add('eclosao-revela');
+      frase.textContent = criatura.frase;
+      extra.style.visibility = '';
+    }
+  });
+}
+
 function mostrarEvolucaoDoOvo(ovo, criatura = null) {
+  if (criatura) { mostrarEclosao(criatura); return; }
   const estagio = Math.min(ovo.para, ESTAGIOS.length - 1);
   const palco = el('div', { className: 'ovo-palco ovo-evoluindo' }, criarOvo(ovo.de, { animar: false, cor: sessao.usuario?.avatar }));
   const modal = abrirModal({

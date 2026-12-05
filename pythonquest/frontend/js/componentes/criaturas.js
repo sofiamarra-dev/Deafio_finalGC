@@ -1,5 +1,5 @@
 /* As 5 criaturas do PythonQuest, cada uma com tipo, habilidade e um nome tirado do Python.
-   Qual nasce depende do jeito de estudar do aluno, comparado com a turma (servicos/criatura.py).
+   Qual nasce é sorteado pelo servidor quando o ovo choca (servicos/criatura.py).
    A arte é do pacote "MyPixelWorld #01" de Scarloxy (scarloxy.itch.io), que permite uso comercial:
    cada forma tem tiras de 4 quadros de 96 px
    para a animação de parado e a de ataque (img/criaturas/). */

@@ -80,6 +80,7 @@ const SONS = {
   tique: ctx => nota(ctx, { freq: 880, dur: 0.06, vol: 0.05 }),
   ja: ctx => nota(ctx, { freq: 1320, dur: 0.22, vol: 0.06 }),
   elixir: ctx => { [0, 0.16, 0.32].forEach(t => nota(ctx, { freq: 260, ate: 480, inicio: t, dur: 0.1, onda: 'triangle', vol: 0.07 })); arpejo(ctx, [784, 988, 1175, 1568], 0.06, 0.5, 0.04); },
+  casca: ctx => { ruido(ctx, { dur: 0.05, vol: 0.1, corte: 1800 }); nota(ctx, { freq: 300, ate: 210, dur: 0.06, vol: 0.04 }); },
   ovo: ctx => { ruido(ctx, { dur: 0.08, corte: 3000 }); arpejo(ctx, [659, 784, 988, 1319, 1568], 0.09, 0.2); }
 };
 

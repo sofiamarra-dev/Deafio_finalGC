@@ -128,23 +128,21 @@ function paginaFicha(perfil, recarregarCom) {
 /* ---------- página da direita: abas ---------- */
 
 function cartaoCriatura(c, proprio) {
-  if (c.situacao === 'cedo') {
+  if (c.situacao !== 'nasceu') {
     return el('div', { className: 'livro-criatura' },
       el('div', { className: 'livro-criatura-desenho misterio', 'aria-hidden': 'true' }, '?'),
-      el('div', {}, el('p', { className: 'livro-criatura-nome' }, 'Ainda é cedo'),
-        el('p', {}, `Depois de ${c.minimo} exercícios concluídos dá para ver que criatura está se formando (${proprio ? 'você fez' : 'já fez'} ${c.feitos}). ` +
-          'Ela depende do jeito de estudar, comparado com o da turma.')));
+      el('div', {}, el('p', { className: 'livro-criatura-nome' }, 'Ovo surpresa'),
+        el('p', {}, proprio ? 'O seu ovo choca quando você termina a primeira sala. O CodeMon que nasce é sorteado: pode ser qualquer um dos cinco!'
+          : 'O ovo ainda não chocou. Ele choca no fim da primeira sala.')));
   }
-  const nasceu = c.situacao === 'nasceu';
   return el('div', { className: 'livro-criatura', style: `--tipo:${CRIATURAS[c.especie]?.corTipo || '#888'}` },
-    el('div', { className: 'livro-criatura-desenho' }, criarCriatura(c.especie, { silhueta: !nasceu, forma: c.forma })),
+    el('div', { className: 'livro-criatura-desenho' }, criarCriatura(c.especie, { forma: c.forma })),
     el('div', {},
-      el('p', { className: 'livro-criatura-nome' }, nasceu ? c.nome : `Com cara de ${c.nome}`),
+      el('p', { className: 'livro-criatura-nome' }, c.nome),
       el('p', { className: 'livro-etiquetas' }, el('span', { className: 'livro-tipo' }, c.tipo), el('span', {}, `Habilidade: ${c.habilidade}`)),
       el('p', {}, c.frase),
-      nasceu ? el('p', { className: 'campo-ajuda' }, c.forma >= 3 ? 'Forma final! Não dá para evoluir mais.'
-        : el('span', {}, `Forma ${c.forma} de 3. `, proprio ? el('a', { href: '#loja' }, 'Evoluir na lojinha') : null))
-        : el('p', { className: 'campo-ajuda' }, 'Ainda pode mudar: a espécie só fica definida quando o ovo choca, no fim da primeira sala.')));
+      el('p', { className: 'campo-ajuda' }, c.forma >= 3 ? 'Forma final! Não dá para evoluir mais.'
+        : el('span', {}, `Forma ${c.forma} de 3. `, proprio ? el('a', { href: '#loja' }, 'Evoluir na lojinha') : null))));
 }
 
 /* Ajuste do tutorial com o Richard: continuar de onde parou (se parou no meio) ou recomeçar do zero. */
@@ -177,13 +175,13 @@ function abaResumo(perfil, recarregarCom) {
     // só no seu próprio perfil: a turma e o apelido que aparece no ranking, lado a lado
     perfil.proprio ? el('div', { className: 'livro-ajustes' },
       perfil.turmas ? blocoTurma(perfil, async () => recarregarCom(await api.perfil())) : null,
-      el('div', { className: 'livro-bloco' }, el('h3', {}, 'Como você aparece'), formularioApelido(perfil, recarregarCom)),
+      el('div', { className: 'livro-bloco livro-bloco-apelido' }, el('h3', {}, 'Como você aparece'), formularioApelido(perfil, recarregarCom)),
       blocoTutorial()) : null
   ];
 }
 
 /* CodeDex: a enciclopédia das criaturas, como uma Pokédex. Só a criatura que nasceu fica descoberta, com as formas
-   que já alcançou; as outras ficam como sombra e "???". De propósito não diz que jeito de estudar dá cada uma. */
+   que já alcançou; as outras ficam como sombra e "???". Cada ovo sorteia uma criatura, então quem descobre as outras é a turma. */
 function abaCodeDex(perfil) {
   const c = perfil.criatura;
   const minha = c.situacao === 'nasceu' ? c.especie : null;
@@ -203,7 +201,7 @@ function abaCodeDex(perfil) {
       el('div', { className: 'dex-info' },
         el('p', { className: 'dex-titulo' }, el('span', { className: 'dex-numero' }, `#${String(n + 1).padStart(3, '0')}`), achou ? c.nome : '???'),
         achou ? el('p', { className: 'livro-etiquetas' }, el('span', { className: 'livro-tipo' }, cr.tipo), el('span', {}, `Habilidade: ${cr.habilidade}`)) : null,
-        el('p', {}, achou ? cr.tema : 'Ainda não descoberta. Cada criatura nasce de um jeito diferente de estudar. Qual é qual? Descubra!'),
+        el('p', {}, achou ? cr.tema : 'Ainda não descoberta. Cada ovo sorteia um CodeMon. Será que alguém da turma tem este?'),
         achou ? el('div', { className: 'dex-formas' }, cr.nomes.map((nome, f) => el('div', { className: `dex-forma${f < c.forma ? '' : ' dex-forma-falta'}` },
           criarCriatura(id, { silhueta: f >= c.forma, forma: f + 1 }),
           el('small', {}, f < c.forma ? nome : `Forma ${f + 1}: ???`)))) : null));
