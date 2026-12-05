@@ -102,6 +102,11 @@ Falta:
 O n8n roda num contêiner no mesmo PC, com o painel **sem acesso público**. Ele lê de uma **rota nova do app,
 protegida por token**, que entrega **só dados agregados** (nome e números; sem código e sem e-mail de aluno).
 
+Feito em 05/12/2026 (lado do app): rotas `/api/integracao` (turmas, resumo da turma e prazos) com `INTEGRACAO_TOKEN`
+no `.env`, turma simulada para testar (`python -m app.turma_simulada`) e exportação em CSV para a análise das métricas
+(`python -m app.exportar_metricas`). Como usar: [INTEGRACAO-E-METRICAS.md](INTEGRACAO-E-METRICAS.md). Falta montar os
+fluxos no n8n.
+
 1. **Resumo semanal da turma** para o professor: alunos parados há 7 dias ou mais, erros mais comuns, quem concluiu cada sala.
 2. **Aviso de prazo** para o professor: atividade que fecha em 48 h e quantos alunos ainda não fizeram.
 3. **Monitor do servidor**: consulta `/api/saude` a cada 5 minutos e avisa o administrador se cair.
