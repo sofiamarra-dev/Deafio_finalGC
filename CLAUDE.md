@@ -80,5 +80,14 @@ Ordem: etapa 1 (pendências antes da internet) → etapa 2 (hospedagem) → etap
   (o Python do Windows tem certificados raiz antigos e recusa o certificado do Let's Encrypt).
 - Testes com `CORRETOR=docker` no Ubuntu levam ~17 min (um contêiner por correção); no Windows, ~4 min.
 
+- O Funnel fica configurado de forma permanente (`tailscale funnel --bg 8100`, sobrevive a reinício). Com o servidor
+  desligado, o link responde erro 502. Para tirar o link do ar: `tailscale funnel reset` no PowerShell.
+- Carregamento visível (05/12/2026): `frontend/js/componentes/carregamento.js` mostra uma barra no topo e faz o botão
+  clicado girar quando um pedido passa de 250 ms. Consultas que se repetem sozinhas usam `{ silencioso: true }` no `api.js`.
+- Dicas por IA: **ainda não funcionam** (conferido em 05/12/2026). Só existe o provedor "falso" em `app/ia/`, e o
+  `app/ia/dicas.py` não é chamado por `rotas/exercicios.py` (o aluno só vê as dicas fixas do YAML). Servidor com `IA_PROVEDOR=nenhuma`.
+- O exemplo de JSON de atividade para o professor fica em `app/servicos/biblioteca.py` (`EXEMPLO_JSON`), servido em
+  `GET /api/professor/atividades/exemplo`.
+
 Próximos passos (ver `PUBLICACAO.md`): e-mail de recuperação de senha (SMTP; o dono ainda vai decidir, sugerido
-Gmail com senha de app), BitLocker, depois etapa 3 (n8n).
+Gmail com senha de app), BitLocker, depois etapa 3 (n8n) e etapa 4 (IA local para dicas).
