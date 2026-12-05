@@ -464,7 +464,7 @@ function pintarBatalha(arena, ordem, fundo, nuvens) {
   if (t.interior === 'tijolos') [l * 0.12, l * 0.5, l * 0.88].forEach(x => ENFEITES.tocha(ctx, x, horizonte - 3, t, s, luzes));
   if (t.interior === 'caverna') [l * 0.08, l * 0.92, l * 0.55].forEach(x => ENFEITES.cristal(ctx, x, horizonte + 6, t, s));
   if (t.interior === 'canos') [l * 0.1, l * 0.9].forEach(x => ENFEITES.engrenagem(ctx, x, horizonte + 8, t, s));
-  if (t.nome === 'campo') { ENFEITES.arbusto(ctx, l * 0.06, a - 4, t, s); ENFEITES.flores(ctx, l * 0.94, a - 6, t, s); }
+  if (t.nome === 'campo') { ENFEITES.flores(ctx, l * 0.06, a - 6, t, s); ENFEITES.flores(ctx, l * 0.94, a - 6, t, s); }  // simétrico
   if (t.nome === 'deserto') { ENFEITES.cacto(ctx, l * 0.05, a - 3, t, s); ENFEITES.pedra(ctx, l * 0.95, a - 3, t, s); }
   if (t.nome === 'neve') { ENFEITES.pinheiro(ctx, l * 0.04, a - 2, t, s); ENFEITES.pedra(ctx, l * 0.96, a - 3, t, s); }
   iluminar(tela, { ...t, escuro: t.escuro ? t.escuro * 0.6 : 0 }, luzes);

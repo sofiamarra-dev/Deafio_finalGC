@@ -3,6 +3,7 @@
 import { el, irPara, plural } from '../util.js';
 import { api } from '../api.js';
 import { layoutApp } from '../componentes/layout.js';
+import { icone } from '../componentes/icones.js';
 import { graficoAtividade, barrasPorcentagem } from '../componentes/graficos.js';
 
 const DICA_ERRO = {
@@ -16,8 +17,11 @@ const DICA_ERRO = {
   ValueError: 'O valor digitado não estava no formato que o int() ou float() espera.'
 };
 
-function numero(valor, rotulo) {
-  return el('div', { className: 'numero-perfil' }, el('strong', {}, String(valor)), el('span', {}, rotulo));
+/* cartão de número com um ícone de pixel art à esquerda; a cor muda conforme o tipo (envios, certos, erros, dicas) */
+function numero(valor, rotulo, nomeIcone, tipo) {
+  return el('div', { className: `numero-perfil numero-com-icone numero-${tipo}` },
+    el('span', { className: 'numero-icone' }, icone(nomeIcone, { pixel: 3 })),
+    el('strong', {}, String(valor)), el('span', { className: 'numero-rotulo' }, rotulo));
 }
 
 export async function paginaEvolucao() {
@@ -36,7 +40,8 @@ export async function paginaEvolucao() {
     return layoutApp(el('div', { className: 'pagina-evolucao' }, partes), { ativo: 'evolucao', jogador: trilha.jogador });
   }
   partes.push(el('div', { className: 'numeros-perfil' },
-    numero(ev.total_envios, 'envios'), numero(ev.acertos, 'certos'), numero(ev.erros, 'com erro'), numero(ev.dicas, 'dicas abertas')));
+    numero(ev.total_envios, 'envios', 'prancheta', 'envios'), numero(ev.acertos, 'certos', 'certo', 'certos'),
+    numero(ev.erros, 'com erro', 'erro', 'erros'), numero(ev.dicas, 'dicas abertas', 'dica', 'dicas')));
 
   partes.push(el('section', { className: 'secao-perfil' }, el('h2', {}, 'Últimos 14 dias'), graficoAtividade(ev.atividade)));
 

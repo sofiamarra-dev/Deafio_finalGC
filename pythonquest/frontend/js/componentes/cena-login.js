@@ -45,7 +45,7 @@ function medidas(L, A, estreita) {
   };
 }
 
-function pintarFundo(ctx, L, A, m, limpa) {
+function pintarFundo(ctx, L, A, m, limpa, comOvo = true) {
   const pinta = (x, y, cor) => { ctx.fillStyle = cor; ctx.fillRect(x, y, 1, 1); };
   const ceu = limpa ? LIMPO : CEU;
   for (let y = 0; y < (limpa ? A : m.horizonte + 4); y++) for (let x = 0; x < L; x++) pinta(x, y, faixa(ceu, y / (limpa ? A : m.horizonte), x, y));
@@ -71,7 +71,7 @@ function pintarFundo(ctx, L, A, m, limpa) {
     if (sorte() < 0.3) pinta(x, topo - 1, GRAMA[3]);  // tufinhos
   }
 
-  for (let y = 0; y < 6; y++) for (let x = -12 + y; x <= 12 - y; x++) {   // ninho de gravetos, embaixo do ovo
+  if (comOvo) for (let y = 0; y < 6; y++) for (let x = -12 + y; x <= 12 - y; x++) {   // ninho de gravetos, embaixo do ovo
     pinta(m.colinaX + x, m.colinaTopo - 3 + y, y === 0 && Math.abs(x) > 9 ? NINHO[3] : NINHO[Math.abs(x * 3 + y * 5) % 4]);
   }
 }
@@ -102,10 +102,10 @@ function pintarEstrelas(ctx, estrelas, t) {
   }
 }
 
-export function criarCenaLogin({ limpa = false } = {}) {
+export function criarCenaLogin({ limpa = false, comOvo = !limpa } = {}) {
   const tela = el('canvas', { className: 'cena-login-tela' });
   const ctx = tela.getContext('2d');
-  const ovo = el('div', { className: 'cena-login-ovo', hidden: limpa }, criarOvo(0));
+  const ovo = el('div', { className: 'cena-login-ovo', hidden: !comOvo }, criarOvo(0));
   const cena = el('div', { className: limpa ? 'cena-login cena-limpa' : 'cena-login', 'aria-hidden': 'true' }, tela, ovo);
   const fundo = document.createElement('canvas');
   let estrelas = [];
@@ -118,7 +118,7 @@ export function criarCenaLogin({ limpa = false } = {}) {
     tela.width = fundo.width = L; tela.height = fundo.height = A;
     tela.style.width = `${L * escala}px`; tela.style.height = `${A * escala}px`;   // ampliação inteira: pixels iguais
     if (limpa) m.lua = [-999, -999];                 // sem lua: nenhuma estrela é afastada
-    pintarFundo(fundo.getContext('2d'), L, A, m, limpa);
+    pintarFundo(fundo.getContext('2d'), L, A, m, limpa, comOvo);
     estrelas = sortearEstrelas(L, limpa ? { ...m, horizonte: Math.round(A * 0.75) } : m);
     Object.assign(ovo.style, {
       left: `${(m.colinaX - 9.5) * escala}px`, top: `${(m.colinaTopo - 20) * escala}px`, width: `${19 * escala}px`

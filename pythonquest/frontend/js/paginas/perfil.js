@@ -1,12 +1,15 @@
-/* Perfil: o seu (com apelido e cor do ovo editáveis e seus números) ou o de um colega (só o que é público). */
+/* Perfil como um aparelho CodeDex em pixel art (abre como um livro, em duas metades).
+   Página da esquerda: a ficha do treinador (criatura, nome, título, nível, sequência, turma e apelido).
+   Página da direita: abas Resumo, CodeDex (a enciclopédia das criaturas, como uma Pokédex) e Conquistas.
+   No perfil de um colega aparece só o que é público. */
 import { el, irPara } from '../util.js';
 import { api } from '../api.js';
 import { sessao } from '../estado.js';
 import { layoutApp } from '../componentes/layout.js';
 import { criarOvo, criarCriatura, CRIATURAS, ESTAGIOS } from '../componentes/ovo.js';
+import { criarHabitat } from '../componentes/habitat.js';
 import { icone } from '../componentes/icones.js';
 import { cartaoConquista } from '../componentes/conquista-professor.js';
-import { vestirBatalha } from '../componentes/cenario.js';
 
 /* Conquistas que o professor deu: parte própria, fora do "x de 7" (não dão bytes nem títulos).
    No próprio perfil o aluno escolhe até 3 para os colegas verem; no perfil de um colega aparecem só as escolhidas. */
@@ -43,147 +46,189 @@ function gradeConquistas(lista) {
         c.ganhou ? null : el('p', { className: 'conquista-progresso' }, `${c.progresso} de ${c.meta}`)))));
 }
 
-function numeros(e) {
-  const item = (valor, rotulo) => el('div', { className: 'numero-perfil' }, el('strong', {}, String(valor)), el('span', {}, rotulo));
-  return el('div', { className: 'numeros-perfil' },
-    item(e.exercicios_concluidos, 'exercícios concluídos'),
-    item(e.acertos, 'envios certos'),
-    item(e.erros, 'envios com erro'),
-    item(e.taxa_acerto === null ? '–' : e.taxa_acerto + '%', 'de acerto'));
-}
+const diasTexto = n => n === 1 ? '1 dia' : `${n} dias`;
 
-function formularioEdicao(perfil, aoSalvar) {
-  const apelido = el('input', { type: 'text', id: 'apelido', maxLength: 30, value: perfil.apelido, placeholder: perfil.nome_exibido });
-  const aviso = el('p', { className: 'aviso', hidden: true, role: 'status' });
-  const salvar = el('button', { className: 'botao', type: 'submit' }, 'Salvar');
-  const form = el('form', { className: 'cartao form-perfil', onsubmit: async evento => {
+/* ---------- página da esquerda: a ficha ---------- */
+
+/* Uma faixa da ficha: "Nível ........ 4" (como as fitas de um cartão de jogador). */
+const faixa = (rotulo, valor, classe = '') => el('div', { className: `livro-faixa ${classe}` }, el('span', {}, rotulo), el('strong', {}, valor));
+
+function formularioApelido(perfil, aoSalvar) {
+  const apelido = el('input', { type: 'text', id: 'apelido', maxLength: 30, value: perfil.apelido || '', placeholder: perfil.nome_exibido });
+  const aviso = el('p', { className: 'aviso erro', hidden: true, role: 'status' });
+  const salvar = el('button', { className: 'botao pequeno', type: 'submit' }, 'Salvar');
+  return el('form', { className: 'livro-apelido', onsubmit: async evento => {
     evento.preventDefault();
     salvar.disabled = true;
-    try {
-      aoSalvar(await api.editarPerfil({ apelido: apelido.value }));
-    } catch (erro) {
-      aviso.hidden = false; aviso.className = 'aviso erro'; aviso.textContent = erro.message; salvar.disabled = false;
-    }
+    try { aoSalvar(await api.editarPerfil({ apelido: apelido.value })); }
+    catch (erro) { aviso.hidden = false; aviso.textContent = erro.message; salvar.disabled = false; }
   } },
-    el('h2', {}, 'Como você aparece'),
     el('label', { htmlFor: 'apelido' }, 'Apelido no ranking'),
-    apelido,
-    el('p', { className: 'campo-ajuda' }, 'Deixe vazio para usar seu primeiro nome e a inicial do sobrenome. Seu e-mail nunca aparece.'),
-    aviso, salvar);
-  return form;
+    el('div', { className: 'livro-apelido-linha' }, apelido, salvar),
+    el('p', { className: 'campo-ajuda' }, 'Vazio: seu primeiro nome e a inicial do sobrenome. Seu e-mail nunca aparece.'),
+    aviso);
 }
 
 /* Turma do aluno (uma só). Para trocar, o professor tira o aluno da turma; aí o campo do código volta a aparecer. */
-function secaoTurmas(perfil, recarregar) {
+function blocoTurma(perfil, recarregar) {
   if (perfil.turmas.length) {
-    return el('section', { className: 'secao-perfil' }, el('h2', {}, 'Sua turma'),
-      el('div', { className: 'cartao' },
-        el('ul', { className: 'turmas' }, perfil.turmas.map(t => el('li', {}, el('strong', {}, t.nome)))),
-        el('p', { className: 'campo-ajuda' }, 'Para trocar de turma, peça ao professor para te tirar desta.')));
+    return el('div', { className: 'livro-bloco' }, el('h3', {}, 'Turma'),
+      el('p', { className: 'livro-turma' }, perfil.turmas.map(t => t.nome).join(', ')),
+      el('p', { className: 'campo-ajuda' }, 'Para trocar de turma, peça ao professor para te tirar desta.'));
   }
   const aviso = el('p', { className: 'aviso erro', hidden: true, role: 'alert' });
-  const falhou = erro => { aviso.textContent = erro.message; aviso.hidden = false; };
-  const lista = el('p', { className: 'texto-2' }, 'Você não está em nenhuma turma.');
-  const campo = el('input', { id: 'perfil-codigo-turma', maxLength: 12, autocomplete: 'off', placeholder: 'Ex.: ABC234',
-    autocapitalize: 'characters' });
-  const form = el('form', { className: 'arena-turma', onsubmit: async evento => {
+  const campo = el('input', { id: 'perfil-codigo-turma', maxLength: 12, autocomplete: 'off', placeholder: 'Ex.: ABC234', autocapitalize: 'characters' });
+  const form = el('form', { className: 'livro-apelido', onsubmit: async evento => {
     evento.preventDefault();
     aviso.hidden = true;
-    try { sessao.definir(await api.entrarNaTurma(campo.value)); await recarregar(); } catch (erro) { falhou(erro); }
+    try { sessao.definir(await api.entrarNaTurma(campo.value)); await recarregar(); }
+    catch (erro) { aviso.textContent = erro.message; aviso.hidden = false; }
   } },
-    el('label', { htmlFor: 'perfil-codigo-turma' }, 'Entrar em uma turma'),
-    el('div', { className: 'arena-turma-linha' }, campo, el('button', { className: 'botao', type: 'submit' }, 'Entrar')),
-    el('p', { className: 'campo-ajuda' }, 'Peça o código ao professor. Os duelos da Arena são com os colegas da sua turma.'));
-  return el('section', { className: 'secao-perfil' }, el('h2', {}, 'Sua turma'),
-    el('div', { className: 'cartao' }, lista, form, aviso));
+    el('label', { htmlFor: 'perfil-codigo-turma' }, 'Você não está em nenhuma turma. Código da turma:'),
+    el('div', { className: 'livro-apelido-linha' }, campo, el('button', { className: 'botao pequeno', type: 'submit' }, 'Entrar')),
+    el('p', { className: 'campo-ajuda' }, 'Peça o código ao professor. Os duelos da Arena são com os colegas da sua turma.'), aviso);
+  return el('div', { className: 'livro-bloco' }, el('h3', {}, 'Turma'), form);
 }
 
-function secaoCriatura(c, proprio) {
-  const titulo = proprio ? 'Sua criatura' : 'Criatura';
-  if (c.situacao === 'cedo') {
-    return el('section', { className: 'secao-perfil' }, el('h2', {}, titulo),
-      el('div', { className: 'cartao criatura-cartao' },
-        el('div', { className: 'criatura-desenho misterio', 'aria-hidden': 'true' }, '?'),
-        el('div', {}, el('p', { className: 'criatura-nome' }, 'Ainda é cedo'),
-          el('p', { className: 'texto-2' }, `Depois de ${c.minimo} exercícios concluídos dá para ver que criatura está se formando ` +
-            `(você fez ${c.feitos}). Ela depende do seu jeito de estudar, comparado com o da sua turma.`))));
-  }
-  const nasceu = c.situacao === 'nasceu';
-  return el('section', { className: 'secao-perfil' }, el('h2', {}, titulo),
-    el('div', { className: 'cartao criatura-cartao' },
-      el('div', { className: `criatura-desenho${nasceu ? '' : ' em-formacao'}` }, criarCriatura(c.especie, { silhueta: !nasceu, forma: c.forma})),
-      el('div', { className: 'criatura-info' },
-        el('p', { className: 'criatura-nome' }, nasceu ? c.nome : `Com cara de ${c.nome}`),
-        el('div', { className: 'ficha' }, el('span', { className: 'tipo', style: `--tipo:${CRIATURAS[c.especie]?.corTipo || '#888'}` }, c.tipo),
-          el('span', { className: 'habilidade' }, `Habilidade: ${c.habilidade}`)),
-        el('p', { className: 'texto-2' }, c.frase),
-        nasceu ? el('p', { className: 'campo-ajuda' }, c.forma >= 3 ? 'Forma final! Não dá para evoluir mais.'
-          : el('span', {}, `Forma ${c.forma} de 3. `, proprio ? el('a', { href: '#loja' }, 'Evoluir na lojinha') : null)) : null,
-        nasceu ? null : el('p', { className: 'campo-ajuda' }, 'Ainda pode mudar: a espécie só fica definida quando o ovo choca, no fim da primeira sala.'),
-        proprio ? colecao(nasceu ? c.especie : null) : null)));
-}
-
-/* Coleção, como uma enciclopédia de criaturas: só a sua aparece; as outras ficam como sombra e "???".
-   De propósito não diz que jeito de estudar dá cada uma: o aluno descobre estudando. */
-function colecao(minha) {
-  return el('div', { className: 'colecao' },
-    el('p', { className: 'colecao-titulo' }, `Coleção: ${minha ? 1 : 0} de ${Object.keys(CRIATURAS).length} descobertas`),
-    el('ul', { className: 'colecao-lista' }, Object.keys(CRIATURAS).map(id => {
-      const achou = id === minha;
-      return el('li', { className: achou ? 'colecao-achada' : '', style: `--tipo:${CRIATURAS[id].corTipo}` },
-        el('span', { className: 'colecao-desenho', 'aria-hidden': 'true' }, criarCriatura(id, { silhueta: !achou })),
-        el('span', {}, achou ? CRIATURAS[id].nome : '???'));
-    })),
-    el('p', { className: 'campo-ajuda' }, 'Cada criatura nasce de um jeito diferente de estudar. Qual é qual? Descubra!'));
-}
-
-/* O retrato da ficha: a criatura num palco pintado (o mesmo das batalhas), nome, título, nível e XP. */
-function retrato(perfil) {
+function paginaFicha(perfil, recarregarCom) {
   const estagio = Math.min(perfil.ovo, ESTAGIOS.length - 1);
   const { titulo, moldura } = perfil.visual || {};   // comprados na loja
   const j = perfil.jogador;
   const pct = Math.round(100 * (j.xp - j.xp_inicio_nivel) / (j.xp_proximo_nivel - j.xp_inicio_nivel));
-  const palco = el('div', { className: 'ficha-palco', 'aria-hidden': 'true' },
-    el('div', { className: 'lutador-palco' },
-      el('div', { className: 'ficha-criatura' }, criarOvo(perfil.ovo, { cor: perfil.cor, especie: perfil.criatura.especie, forma: perfil.criatura.forma }))));
-  vestirBatalha(palco, 1);
-  return el('section', { className: `perfil-topo ficha-retrato${moldura ? ' moldura-' + moldura : ''}` },
-    palco,
-    el('div', { className: 'ficha-identidade' },
-      el('h1', { className: 'titulo-pagina' }, perfil.nome_exibido),
-      titulo ? el('p', { className: 'titulo-jogador' }, titulo) : null,
-      el('div', { className: 'ficha-nivel' },
-        el('span', { className: 'ficha-nv' }, el('small', {}, 'Nv'), String(j.nivel)),
-        el('div', { className: 'ficha-xp' },
-          el('span', { className: 'ficha-xp-texto' }, el('b', {}, `${j.xp} XP`), el('small', {}, `faltam ${j.xp_proximo_nivel - j.xp} para o nível ${j.nivel + 1}`)),
-          el('span', { className: 'ficha-barra', role: 'progressbar', 'aria-label': 'XP até o próximo nível',
-            'aria-valuemin': j.xp_inicio_nivel, 'aria-valuemax': j.xp_proximo_nivel, 'aria-valuenow': j.xp }, el('i', { style: `width:${pct}%` })))),
-      el('p', { className: 'perfil-sub' }, `${ESTAGIOS[estagio].nome}`),
-      el('p', { className: 'perfil-sub' }, `Sequência: ${diasTexto(j.sequencia.dias)} · melhor: ${diasTexto(j.sequencia.melhor)}`)));
+  // a criatura no habitat do tipo dela (caverna, vulcão, clareira, lago ou tempestade), descansando num ninho de palha
+  const nasceu = estagio >= ESTAGIOS.length - 1;
+  const banner = el('div', { className: 'livro-banner' },
+    criarHabitat(criarOvo(perfil.ovo, { cor: perfil.cor, especie: perfil.criatura.especie, forma: perfil.criatura.forma }),
+      { especie: perfil.criatura.especie, nasceu }));
+  // metade esquerda do aparelho: lente e luzes em cima, e a ficha dentro da tela
+  return el('section', { className: 'livro-pagina livro-esquerda', 'aria-label': 'Ficha do treinador' },
+    el('div', { className: 'dex-topo', 'aria-hidden': 'true' },
+      el('i', { className: 'dex-lente' }), el('i', { className: 'dex-led dex-led-r' }), el('i', { className: 'dex-led dex-led-a' }), el('i', { className: 'dex-led dex-led-v' })),
+    el('div', { className: 'dex-moldura' }, el('div', { className: `dex-visor${moldura ? ' moldura-' + moldura : ''}` },
+    banner,
+    el('h1', { className: 'livro-nome' }, perfil.nome_exibido),
+    titulo ? el('p', { className: 'livro-titulo-jogador' }, titulo) : null,
+    el('div', { className: 'livro-faixas' },
+      faixa('Nível', String(j.nivel), 'faixa-nivel'),
+      el('div', { className: 'livro-xp' },
+        el('span', { className: 'livro-barra', role: 'progressbar', 'aria-label': 'XP até o próximo nível',
+          'aria-valuemin': j.xp_inicio_nivel, 'aria-valuemax': j.xp_proximo_nivel, 'aria-valuenow': j.xp }, el('i', { style: `width:${pct}%` })),
+        el('small', {}, `${j.xp} XP · faltam ${j.xp_proximo_nivel - j.xp} para o nível ${j.nivel + 1}`)),
+      faixa('Ovo', ESTAGIOS[estagio].nome),
+      faixa('Sequência', diasTexto(j.sequencia.dias)),
+      faixa('Melhor sequência', diasTexto(j.sequencia.melhor))),
+    perfil.proprio && perfil.turmas ? blocoTurma(perfil, async () => recarregarCom(await api.perfil())) : null,
+    perfil.proprio ? el('div', { className: 'livro-bloco' }, el('h3', {}, 'Como você aparece'), formularioApelido(perfil, recarregarCom))
+      : el('a', { className: 'botao secundario pequeno livro-voltar', href: '#ranking' }, 'Voltar para o ranking'))),
+    el('div', { className: 'dex-grade-som', 'aria-hidden': 'true' }));
+}
+
+/* ---------- página da direita: abas ---------- */
+
+function cartaoCriatura(c, proprio) {
+  if (c.situacao === 'cedo') {
+    return el('div', { className: 'livro-criatura' },
+      el('div', { className: 'livro-criatura-desenho misterio', 'aria-hidden': 'true' }, '?'),
+      el('div', {}, el('p', { className: 'livro-criatura-nome' }, 'Ainda é cedo'),
+        el('p', {}, `Depois de ${c.minimo} exercícios concluídos dá para ver que criatura está se formando (${proprio ? 'você fez' : 'já fez'} ${c.feitos}). ` +
+          'Ela depende do jeito de estudar, comparado com o da turma.')));
+  }
+  const nasceu = c.situacao === 'nasceu';
+  return el('div', { className: 'livro-criatura', style: `--tipo:${CRIATURAS[c.especie]?.corTipo || '#888'}` },
+    el('div', { className: 'livro-criatura-desenho' }, criarCriatura(c.especie, { silhueta: !nasceu, forma: c.forma })),
+    el('div', {},
+      el('p', { className: 'livro-criatura-nome' }, nasceu ? c.nome : `Com cara de ${c.nome}`),
+      el('p', { className: 'livro-etiquetas' }, el('span', { className: 'livro-tipo' }, c.tipo), el('span', {}, `Habilidade: ${c.habilidade}`)),
+      el('p', {}, c.frase),
+      nasceu ? el('p', { className: 'campo-ajuda' }, c.forma >= 3 ? 'Forma final! Não dá para evoluir mais.'
+        : el('span', {}, `Forma ${c.forma} de 3. `, proprio ? el('a', { href: '#loja' }, 'Evoluir na lojinha') : null))
+        : el('p', { className: 'campo-ajuda' }, 'Ainda pode mudar: a espécie só fica definida quando o ovo choca, no fim da primeira sala.')));
+}
+
+function abaResumo(perfil) {
+  const ganhas = perfil.conquistas.filter(c => c.ganhou).length;
+  const e = perfil.estatisticas;
+  const medalha = (ic, rotulo, valor) => el('div', { className: 'livro-medalha' },
+    el('span', { className: 'livro-medalha-icone', 'aria-hidden': 'true' }, icone(ic, { tamanho: 30 })),
+    el('div', {}, el('small', {}, rotulo), el('strong', {}, valor)));
+  return [
+    el('div', { className: 'livro-medalhas' },
+      medalha('trofeu', 'Conquistas', `${ganhas} de ${perfil.conquistas.length}`),
+      e ? medalha('certo', 'Exercícios concluídos', String(e.exercicios_concluidos)) : medalha('estrela', 'Nível', String(perfil.jogador.nivel))),
+    el('h3', { className: 'livro-subtitulo' }, perfil.proprio ? 'Sua criatura' : 'Criatura'),
+    cartaoCriatura(perfil.criatura, perfil.proprio),
+    e ? el('h3', { className: 'livro-subtitulo' }, 'Atributos') : null,
+    e ? el('div', { className: 'livro-atributos' },
+      faixa('Envios certos', String(e.acertos)),
+      faixa('Envios com erro', String(e.erros)),
+      faixa('Taxa de acerto', e.taxa_acerto === null ? 'sem envios ainda' : e.taxa_acerto + '%')) : null
+  ];
+}
+
+/* CodeDex: a enciclopédia das criaturas, como uma Pokédex. Só a criatura que nasceu fica descoberta, com as formas
+   que já alcançou; as outras ficam como sombra e "???". De propósito não diz que jeito de estudar dá cada uma. */
+function abaCodeDex(perfil) {
+  const c = perfil.criatura;
+  const minha = c.situacao === 'nasceu' ? c.especie : null;
+  const ids = Object.keys(CRIATURAS);
+  const detalhe = el('div', { className: 'dex-detalhe', 'aria-live': 'polite' });
+  const botoes = ids.map((id, n) => el('button', { type: 'button', className: `dex-item${id === minha ? ' dex-achada' : ''}`,
+    style: `--tipo:${CRIATURAS[id].corTipo}`, 'aria-pressed': 'false', onclick: () => escolher(n) },
+    el('span', { className: 'dex-numero' }, `#${String(n + 1).padStart(3, '0')}`),
+    el('span', { className: 'dex-desenho', 'aria-hidden': 'true' }, criarCriatura(id, { silhueta: id !== minha })),
+    el('span', { className: 'dex-nome' }, id === minha ? CRIATURAS[id].nome : '???')));
+  function escolher(n) {
+    botoes.forEach((b, k) => b.setAttribute('aria-pressed', String(k === n)));
+    const id = ids[n], cr = CRIATURAS[id], achou = id === minha;
+    detalhe.style.setProperty('--tipo', cr.corTipo);
+    detalhe.replaceChildren(
+      el('div', { className: 'dex-tela' }, criarCriatura(id, { silhueta: !achou, forma: achou ? c.forma : 1 })),
+      el('div', { className: 'dex-info' },
+        el('p', { className: 'dex-titulo' }, el('span', { className: 'dex-numero' }, `#${String(n + 1).padStart(3, '0')}`), achou ? c.nome : '???'),
+        achou ? el('p', { className: 'livro-etiquetas' }, el('span', { className: 'livro-tipo' }, cr.tipo), el('span', {}, `Habilidade: ${cr.habilidade}`)) : null,
+        el('p', {}, achou ? cr.tema : 'Ainda não descoberta. Cada criatura nasce de um jeito diferente de estudar. Qual é qual? Descubra!'),
+        achou ? el('div', { className: 'dex-formas' }, cr.nomes.map((nome, f) => el('div', { className: `dex-forma${f < c.forma ? '' : ' dex-forma-falta'}` },
+          criarCriatura(id, { silhueta: f >= c.forma, forma: f + 1 }),
+          el('small', {}, f < c.forma ? nome : `Forma ${f + 1}: ???`)))) : null));
+  }
+  escolher(Math.max(0, ids.indexOf(minha)));
+  return [
+    el('p', { className: 'dex-contagem' }, `${minha ? 1 : 0} de ${ids.length} criaturas descobertas`),
+    el('div', { className: 'dex-lista' }, botoes),
+    detalhe
+  ];
+}
+
+function abaConquistas(perfil) {
+  const ganhas = perfil.conquistas.filter(c => c.ganhou).length;
+  return [el('p', { className: 'dex-contagem' }, `${ganhas} de ${perfil.conquistas.length} conquistas`),
+    gradeConquistas(perfil.conquistas), secaoConquistasDaTurma(perfil)];
+}
+
+let abaGuardada = 'resumo';
+function paginaAbas(perfil) {
+  const ABAS = [['resumo', 'Resumo', abaResumo], ['codedex', 'CodeDex', abaCodeDex], ['conquistas', 'Conquistas', abaConquistas]];
+  const conteudo = el('div', { className: 'livro-conteudo', role: 'tabpanel' });
+  const botoes = ABAS.map(([id, nome]) => el('button', { type: 'button', role: 'tab', className: 'livro-aba', onclick: () => trocar(id) }, nome));
+  function trocar(id) {
+    abaGuardada = id;
+    ABAS.forEach(([a], k) => botoes[k].setAttribute('aria-selected', String(a === id)));
+    conteudo.replaceChildren(...ABAS.find(([a]) => a === id)[2](perfil).filter(Boolean));
+  }
+  trocar(abaGuardada);
+  // metade direita: o visor com o nome do aparelho, as abas como botões azuis e a tela grande
+  return el('section', { className: 'livro-pagina livro-direita', 'aria-label': 'Detalhes' },
+    el('div', { className: 'dex-letreiro' }, el('span', {}, 'CodeDex'), el('small', {}, perfil.nome_exibido)),
+    el('div', { className: 'livro-abas', role: 'tablist' }, botoes),
+    el('div', { className: 'dex-moldura' }, el('div', { className: 'dex-visor' }, conteudo)));
 }
 
 function montar(perfil, pagina) {
   const recarregarCom = novo => pagina.replaceChildren(...montar(novo, pagina));
-  const detalhes = [secaoCriatura(perfil.criatura, perfil.proprio)];
-  if (perfil.proprio && perfil.estatisticas) {
-    detalhes.push(el('section', { className: 'secao-perfil' }, el('h2', {}, 'Atributos'), numeros(perfil.estatisticas)));
-  }
-  const ganhas = perfil.conquistas.filter(c => c.ganhou).length;
-  detalhes.push(el('section', { className: 'secao-perfil' },
-    el('h2', {}, `Conquistas (${ganhas} de ${perfil.conquistas.length})`), gradeConquistas(perfil.conquistas)));
-  const daTurma = secaoConquistasDaTurma(perfil);
-  if (daTurma) detalhes.push(daTurma);
-  if (perfil.proprio && perfil.turmas) {
-    detalhes.push(secaoTurmas(perfil, async () => recarregarCom(await api.perfil())));
-  }
-  if (perfil.proprio && perfil.cores) {
-    detalhes.push(formularioEdicao(perfil, recarregarCom));
-  } else {
-    detalhes.push(el('a', { className: 'botao secundario', href: '#ranking' }, 'Voltar para o ranking'));
-  }
-  return [el('div', { className: 'ficha-personagem' },
-    el('div', { className: 'ficha-coluna-retrato' }, retrato(perfil)),
-    el('div', { className: 'ficha-detalhes' }, detalhes))];
+  return [el('div', { className: 'livro' },
+    paginaFicha(perfil, recarregarCom),
+    el('div', { className: 'livro-lombada', 'aria-hidden': 'true' }),
+    paginaAbas(perfil))];
 }
 
 export async function paginaPerfil(id) {
@@ -196,8 +241,4 @@ export async function paginaPerfil(id) {
   const pagina = el('div', { className: 'pagina-perfil' });
   pagina.append(...montar(perfil, pagina));
   return layoutApp(pagina, { ativo: perfil.proprio ? 'perfil' : 'ranking', largo: true, jogador: perfil.proprio ? perfil.jogador : null });
-}
-
-function diasTexto(n) {
-  return n === 1 ? '1 dia' : `${n} dias`;
 }

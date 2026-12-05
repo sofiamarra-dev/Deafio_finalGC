@@ -7,7 +7,7 @@
   position:relative;padding:14px 14px 34px;border-radius:18px;border:3px solid hsl(var(--h) 20% 22%);
   background:
     repeating-conic-gradient(var(--chao) 0 25%, var(--chao-2) 0 50%) 0 0/32px 32px;
-  box-shadow:0 6px 0 #0b0d0f}
+  box-shadow:0 6px 0 var(--azul-950)}
 .sala .faixa-modulo{margin:-2px -2px 0}
 .sala-bloqueada,.sala-em_producao{filter:saturate(.35) brightness(.85)}
 .sala .divisor-nivel span{background:var(--chao);padding:2px 10px;border-radius:8px}
@@ -19,10 +19,10 @@
 .porta{position:relative;width:128px;height:120px;border:0;padding:0;cursor:pointer;background:none;display:grid;place-items:center;
   transition:transform .08s ease}
 .porta:active{transform:translateY(4px)}
-.porta-desenho{width:100%;height:100%;display:block;filter:drop-shadow(0 5px 0 #0b0d0f)}
+.porta-desenho{width:100%;height:100%;display:block;filter:drop-shadow(0 5px 0 var(--azul-950))}
 .porta-cadeado{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);display:grid;place-items:center;
-  width:34px;height:34px;border-radius:8px;background:#0b0d0f;color:#f2b443}
-.porta-aberta .porta-desenho{filter:drop-shadow(0 5px 0 #0b0d0f) drop-shadow(0 0 18px rgba(61,220,79,.45))}
+  width:34px;height:34px;border-radius:8px;background:var(--azul-950);color:var(--ouro-500)}
+.porta-aberta .porta-desenho{filter:drop-shadow(0 5px 0 var(--azul-950)) drop-shadow(0 0 18px rgba(61,220,79,.45))}
 .porta-chama{animation:chama 0.6s steps(2) infinite alternate;transform-box:fill-box;transform-origin:center bottom}
 @keyframes chama{to{transform:scaleY(1.25) translateY(-0.4px)}}
 .porta-folha-aberta{transform-box:fill-box;transform-origin:left center}
@@ -52,7 +52,7 @@
 .faixa-modulo h2{margin:2px 0;font-size:22px}
 .faixa-rotulo{margin:0;font-size:13px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;opacity:.9}
 .faixa-descricao{margin:0;font-size:14px;opacity:.9}
-.faixa-concluida{background:var(--dourado);color:#1b1408;box-shadow:0 5px 0 var(--dourado-lado)}
+.faixa-concluida{background:var(--dourado);color:var(--ouro-900);box-shadow:0 5px 0 var(--dourado-lado)}
 .faixa-bloqueada{background:var(--superficie-2);color:var(--texto-2);box-shadow:0 5px 0 var(--cinza-botao-lado)}
 .botao-guia{display:flex;align-items:center;gap:8px;flex:none;font:700 14px var(--fonte-texto);letter-spacing:.8px;text-transform:uppercase;
   color:inherit;background:rgba(0,0,0,.12);border:2px solid rgba(0,0,0,.22);border-radius:12px;padding:10px 14px;cursor:pointer;
@@ -104,7 +104,7 @@
 .texto-rico pre code{background:none;padding:0;font-size:inherit}
 /* **destaque** nos enunciados: o que o aluno precisa fazer, em negrito na cor da marca (sem faixa de marca-texto) */
 .texto-rico .destaque{font-weight:700;color:var(--verde-claro)}
-.codigo-bloco{background:#0e1013;border:2px solid var(--borda);border-radius:12px;padding:14px 16px;overflow-x:auto;font-size:15px;line-height:1.6;margin:12px 0}
+.codigo-bloco{background:var(--azul-925);border:2px solid var(--borda);border-radius:12px;padding:14px 16px;overflow-x:auto;font-size:15px;line-height:1.6;margin:12px 0}
 
 @media (max-width:760px){
   .sala{padding:10px 8px 28px}
@@ -150,7 +150,7 @@
 .porta-chacoalha .porta-cadeado{animation:cadeado-balanca .45s cubic-bezier(.3,1.6,.5,1)}
 @keyframes cadeado-balanca{25%{rotate:-18deg}50%{rotate:14deg}75%{rotate:-6deg}}
 .porta-pulsa .porta-desenho{animation:porta-pulsa .6s ease-out}
-@keyframes porta-pulsa{30%{filter:drop-shadow(0 5px 0 #0b0d0f) drop-shadow(0 0 34px rgba(61,220,79,.9))}}
+@keyframes porta-pulsa{30%{filter:drop-shadow(0 5px 0 var(--azul-950)) drop-shadow(0 0 34px rgba(61,220,79,.9))}}
 .porta-rangendo{animation:porta-range .7s steps(10)}
 @keyframes porta-range{10%{translate:-2px 0}20%{translate:2px 0}30%{translate:-3px 0}40%{translate:3px 0}50%{translate:-3px -1px}
   60%{translate:3px 0}70%{translate:-2px 0}80%{translate:2px 0}90%{translate:-1px 0}100%{translate:0 0}}
@@ -160,11 +160,11 @@
 @keyframes porta-abre{0%{scale:1.18 .82}30%{scale:.9 1.14}55%{scale:1.05 .96}100%{scale:1 1}}
 .porta-abrindo .porta-folha-aberta{animation:porta-balanca .6s ease}
 .porta-aberta .porta-desenho{animation:porta-respira 2.6s ease-in-out infinite}
-@keyframes porta-respira{50%{filter:drop-shadow(0 5px 0 #0b0d0f) drop-shadow(0 0 26px rgba(61,220,79,.7))}}
+@keyframes porta-respira{50%{filter:drop-shadow(0 5px 0 var(--azul-950)) drop-shadow(0 0 26px rgba(61,220,79,.7))}}
 .porta:hover .porta-chama{animation-duration:.25s}
 
 /* Cenário pintado de cada sala (js/componentes/cenario.js): a pintura fica atrás, as partículas por cima */
-.sala-cenario{background:#0b0d0f;border-color:#0b0d0f;overflow:hidden;box-shadow:0 6px 0 #0b0d0f}
+.sala-cenario{background:var(--azul-950);border-color:var(--azul-950);overflow:hidden;box-shadow:0 6px 0 var(--azul-950)}
 .sala.sala-cenario > *:not(.sala-pintura):not(.sala-ar){position:relative;z-index:2}
 /* A lista com um balão aberto passa por cima do rótulo de nível e das listas que vêm depois */
 .sala.sala-cenario > .caminho:has(.passo-aberto),.caminho:has(.passo-aberto){position:relative;z-index:20}
@@ -172,23 +172,23 @@
 .sala-pintura{z-index:0}
 .sala-ar{z-index:1;overflow:hidden}
 .sala-pintura canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
-.sala-cenario .divisor-nivel{color:#fff;text-shadow:0 2px 0 #0b0d0f}
+.sala-cenario .divisor-nivel{color:#fff;text-shadow:0 2px 0 var(--azul-950)}
 .sala-cenario .divisor-nivel span{background:rgba(11,13,15,.78);border:2px solid rgba(255,255,255,.14)}
 .sala-cenario .divisor-nivel::before,.sala-cenario .divisor-nivel::after{background:transparent}
 .particula{position:absolute;width:4px;height:4px;opacity:0;animation:flutua var(--duracao) ease-in-out var(--atraso) infinite}
 @keyframes flutua{0%{opacity:0;translate:0 0}20%{opacity:1}80%{opacity:.9}100%{opacity:0;translate:var(--dx) -60px}}
-.particula-vagalume{background:#fde047;box-shadow:0 0 8px 2px rgba(253,224,71,.7)}
+.particula-vagalume{background:var(--ouro-300);box-shadow:0 0 8px 2px rgba(253,224,71,.7)}
 .particula-poeira{background:#f3d9a8;width:3px;height:3px}
 .particula-neve{background:#fff;animation-name:cai-neve}
 @keyframes cai-neve{0%{opacity:0;translate:0 -30px}15%{opacity:1}100%{opacity:0;translate:var(--dx) 80px}}
 .particula-brasa{background:#f97316;box-shadow:0 0 6px 1px rgba(249,115,22,.7)}
-.particula-faisca{background:#fde047;width:3px;height:3px}
+.particula-faisca{background:var(--ouro-300);width:3px;height:3px}
 .particula-brilho{background:#e3d1ff;box-shadow:0 0 8px 2px rgba(185,140,242,.7)}
 .sala-bloqueada .sala-pintura,.sala-em_producao .sala-pintura{filter:grayscale(.6) brightness(.7)}
 
 /* ================= Mundo de aprendizado (redesign): o mapa é o protagonista ================= */
 .trilha{gap:0;padding-bottom:12px}
-.sala{border-radius:14px;padding:0 18px 56px;border:3px solid #0b0d0f;box-shadow:0 8px 0 #0b0d0f,0 18px 40px rgba(0,0,0,.35)}
+.sala{border-radius:14px;padding:0 18px 56px;border:3px solid var(--azul-950);box-shadow:0 8px 0 var(--azul-950),0 18px 40px rgba(0,0,0,.35)}
 .sala .caminho{gap:26px}
 
 /* Placa da sala: um letreiro sobre o cenário, e não uma faixa de aplicativo */
@@ -202,7 +202,7 @@
 .sala .faixa-concluida{border-left-color:var(--dourado)}
 .sala .faixa-concluida .faixa-rotulo{color:var(--dourado)}
 .sala .faixa-bloqueada{border-left-color:#59616a}
-.sala .faixa-bloqueada .faixa-rotulo{color:#a9b0b7}
+.sala .faixa-bloqueada .faixa-rotulo{color:var(--texto-2)}
 .sala .botao-guia{color:#fff;background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);box-shadow:0 3px 0 rgba(0,0,0,.4)}
 .sala .botao-guia:hover{background:rgba(255,255,255,.16)}
 
@@ -228,8 +228,8 @@
 .balao-titulo{font:500 19px var(--fonte-titulo)}
 
 /* Painel da missão (ao lado do mapa) */
-.painel-hud{position:relative;padding:16px 18px;background:rgba(20,23,27,.92);border:2px solid #2a3036;border-radius:10px;
-  box-shadow:0 5px 0 #0b0d0f}
+.painel-hud{position:relative;padding:16px 18px;background:rgba(20,23,27,.92);border:2px solid var(--azul-800);border-radius:10px;
+  box-shadow:0 5px 0 var(--azul-950)}
 .painel-hud h2{font:500 18px var(--fonte-titulo);margin:0 0 6px}
 .missao-rotulo{display:flex;align-items:center;gap:6px;margin:0 0 6px;font:700 12px var(--fonte-texto);letter-spacing:.9px;
   text-transform:uppercase;color:var(--verde-claro)}
@@ -260,7 +260,7 @@
    As salas pintadas vão de uma borda à outra da tela. O mapa do mundo (esquerda) e o painel da missão (direita)
    flutuam por cima do cenário e acompanham a rolagem. O caminho fica no meio, longe dos painéis. */
 .mundo{--mapa-l:270px;--missao-l:330px;
-  display:grid;grid-template-columns:var(--mapa-l) minmax(0,1fr) var(--missao-l);background:#0b0d0f}
+  display:grid;grid-template-columns:var(--mapa-l) minmax(0,1fr) var(--missao-l);background:var(--azul-950)}
 .mundo > .trilha{grid-row:1;grid-column:1 / -1}
 .mundo > .mapa-mundo,.mundo > .painel-missao{grid-row:1;position:sticky;top:calc(var(--altura-hud) + 16px);align-self:start;z-index:12;margin:16px;
   max-height:calc(100vh - var(--altura-hud) - 32px);overflow:auto;scrollbar-width:thin}
@@ -275,14 +275,14 @@
 /* A placa da sala: pendurada no horizonte por duas correntes, com moldura na cor do estado */
 .mundo .faixa-modulo{--acento:var(--verde);position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;
   width:min(600px,calc(100% - 2 * var(--missao-l)));margin:44px auto 0;padding:18px 26px 20px;border-radius:0;color:var(--texto);
-  background:rgba(11,13,15,.86);border:3px solid #0b0d0f;box-shadow:inset 0 0 0 3px var(--acento),inset 0 -9px 0 rgba(0,0,0,.35),0 7px 0 rgba(0,0,0,.5)}
+  background:rgba(11,13,15,.86);border:3px solid var(--azul-950);box-shadow:inset 0 0 0 3px var(--acento),inset 0 -9px 0 rgba(0,0,0,.35),0 7px 0 rgba(0,0,0,.5)}
 .mundo .faixa-modulo::before,.mundo .faixa-modulo::after{content:"";position:absolute;top:-44px;width:6px;height:44px;
-  background:repeating-linear-gradient(#5b6168 0 6px,#2b2f34 6px 12px)}
+  background:repeating-linear-gradient(var(--azul-600) 0 6px,#2b2f34 6px 12px)}
 .mundo .faixa-modulo::before{left:18%}
 .mundo .faixa-modulo::after{right:18%}
 .mundo .faixa-concluida{--acento:var(--dourado)}
-.mundo .faixa-bloqueada{--acento:#4b535b;color:var(--texto-2)}
-.mundo .faixa-modulo h2{font:500 34px/1.05 var(--fonte-titulo);letter-spacing:1px;margin:4px 0;color:#fff;text-shadow:0 3px 0 #0b0d0f}
+.mundo .faixa-bloqueada{--acento:var(--azul-600);color:var(--texto-2)}
+.mundo .faixa-modulo h2{font:500 34px/1.05 var(--fonte-titulo);letter-spacing:1px;margin:4px 0;color:#fff;text-shadow:0 3px 0 var(--azul-950)}
 .mundo .faixa-concluida h2{color:var(--dourado)}
 .mundo .faixa-rotulo{color:var(--acento);opacity:1}
 .mundo .faixa-bloqueada .faixa-rotulo{color:var(--texto-2)}
@@ -292,34 +292,34 @@
 .faixa-marcas i{width:12px;height:12px;background:#262c31;box-shadow:inset 0 -3px 0 #15191c}
 .faixa-marcas i.feita{background:var(--dourado);box-shadow:inset 0 -3px 0 var(--dourado-lado)}
 .faixa-marcas i.atual{background:var(--verde-claro);box-shadow:inset 0 -3px 0 var(--verde-escuro);animation:respirar 1.6s ease-in-out infinite}
-.mundo .botao-guia{color:var(--texto);background:#1d2328;border:3px solid #0b0d0f;border-radius:0;box-shadow:inset 0 -4px 0 #0b0d0f;padding:8px 14px}
-.mundo .botao-guia:hover{background:#262d33}
+.mundo .botao-guia{color:var(--texto);background:#1d2328;border:3px solid var(--azul-950);border-radius:0;box-shadow:inset 0 -4px 0 var(--azul-950);padding:8px 14px}
+.mundo .botao-guia:hover{background:var(--azul-750)}
 
 /* Pontos do caminho: pedras com contorno escuro e luz no chão (a sombra do passo já faz o chão) */
-.mundo .no{box-shadow:0 0 0 4px #0b0d0f,0 8px 0 4px #0b0d0f,inset 0 -9px 0 var(--lado),inset 0 4px 0 rgba(255,255,255,.28)}
-.mundo .no:active{box-shadow:0 0 0 4px #0b0d0f,0 3px 0 4px #0b0d0f,inset 0 -9px 0 var(--lado)}
+.mundo .no{box-shadow:0 0 0 4px var(--azul-950),0 8px 0 4px var(--azul-950),inset 0 -9px 0 var(--lado),inset 0 4px 0 rgba(255,255,255,.28)}
+.mundo .no:active{box-shadow:0 0 0 4px var(--azul-950),0 3px 0 4px var(--azul-950),inset 0 -9px 0 var(--lado)}
 .mundo .no-bloqueado{filter:saturate(.4) brightness(.8)}
 .mundo .no-bloqueado:hover{filter:saturate(.5) brightness(.9)}
 .mundo .no-atual::after{inset:-14px;border:4px dashed var(--verde-claro);opacity:.7;animation:girar 9s linear infinite}
 @keyframes girar{to{rotate:360deg}}
 
 /* Balão do ponto: placa escura com moldura, como as do jogo */
-.mundo .balao-no{width:280px;border-radius:0;background:rgba(11,13,15,.95);color:var(--texto);border:3px solid #0b0d0f;
+.mundo .balao-no{width:280px;border-radius:0;background:rgba(11,13,15,.95);color:var(--texto);border:3px solid var(--azul-950);
   box-shadow:inset 0 0 0 3px var(--verde),0 6px 0 rgba(0,0,0,.5)}
 .mundo .balao-no::before{background:var(--verde);top:-10px;width:14px;height:14px}
 .mundo .balao-no.balao-acima::before{bottom:-10px}
 .mundo .balao-no .botao{--cor:var(--verde);--lado:var(--verde-escuro);--tinta:#fff}
-.mundo .no-bloqueado + .balao-no{box-shadow:inset 0 0 0 3px #4b535b,0 6px 0 rgba(0,0,0,.5)}
-.mundo .no-bloqueado + .balao-no::before{background:#4b535b}
+.mundo .no-bloqueado + .balao-no{box-shadow:inset 0 0 0 3px var(--azul-600),0 6px 0 rgba(0,0,0,.5)}
+.mundo .no-bloqueado + .balao-no::before{background:var(--azul-600)}
 .mundo .no-batalha + .balao-no{box-shadow:inset 0 0 0 3px #e2553a,0 6px 0 rgba(0,0,0,.5)}
 .mundo .no-batalha + .balao-no::before{background:#e2553a}
 
 /* A passagem entre duas salas: um muro de pedra com a porta no meio */
 .mundo .passagem{padding:26px 0 30px;background:
   linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,0) 30%,rgba(0,0,0,0) 70%,rgba(0,0,0,.45)),
-  repeating-linear-gradient(0deg,#0b0d0f 0 3px,transparent 3px 24px),
-  repeating-linear-gradient(90deg,#0b0d0f 0 3px,transparent 3px 48px),
-  #23282d;border-block:4px solid #0b0d0f}
+  repeating-linear-gradient(0deg,var(--azul-950) 0 3px,transparent 3px 24px),
+  repeating-linear-gradient(90deg,var(--azul-950) 0 3px,transparent 3px 48px),
+  #23282d;border-block:4px solid var(--azul-950)}
 .mundo .passagem::before{display:none}
 .mundo .porta{width:150px;height:140px}
 
@@ -331,9 +331,9 @@
   color:var(--texto);text-decoration:none;transition:background .12s,translate .12s}
 .mapa-sala:hover{background:rgba(255,255,255,.05);translate:3px 0}
 .mapa-numero{display:grid;place-items:center;width:34px;height:34px;margin-left:4px;font:500 17px var(--fonte-titulo);
-  background:#2a3036;box-shadow:0 0 0 3px #0b0d0f,inset 0 -4px 0 #1b1f23;color:var(--texto-2)}
-.mapa-concluido .mapa-numero{background:var(--dourado);color:#1b1408;box-shadow:0 0 0 3px #0b0d0f,inset 0 -4px 0 var(--dourado-lado)}
-.mapa-liberado .mapa-numero{background:var(--verde);color:#fff;box-shadow:0 0 0 3px #0b0d0f,inset 0 -4px 0 var(--verde-escuro)}
+  background:var(--azul-800);box-shadow:0 0 0 3px var(--azul-950),inset 0 -4px 0 #1b1f23;color:var(--texto-2)}
+.mapa-concluido .mapa-numero{background:var(--dourado);color:var(--ouro-900);box-shadow:0 0 0 3px var(--azul-950),inset 0 -4px 0 var(--dourado-lado)}
+.mapa-liberado .mapa-numero{background:var(--verde);color:#fff;box-shadow:0 0 0 3px var(--azul-950),inset 0 -4px 0 var(--verde-escuro)}
 .mapa-nome{display:flex;flex-direction:column;min-width:0;line-height:1.25}
 .mapa-nome b{font-size:14px}
 .mapa-nome small{font-size:12px;color:var(--texto-2)}
@@ -357,7 +357,7 @@
 
 /* Versão limpa: um cartão só de missão e o mapa com o progresso no topo */
 .missao-topo{display:grid;grid-template-columns:76px 1fr;gap:12px;align-items:center;margin-bottom:12px}
-.missao-criatura{display:grid;place-items:center;height:76px;background:#0e1114;box-shadow:inset 0 0 0 2px #2f363c;transition:translate .12s}
+.missao-criatura{display:grid;place-items:center;height:76px;background:var(--azul-925);box-shadow:inset 0 0 0 2px var(--azul-700);transition:translate .12s}
 .missao-criatura:hover{translate:0 -2px}
 .missao-criatura svg{width:64px;height:auto}
 .missao .missao-titulo{margin:0}
@@ -365,7 +365,7 @@
 .missao-revisar:hover{color:var(--texto)}
 .mapa-mundo .hud-painel-titulo{display:flex;justify-content:space-between;align-items:baseline}
 .mapa-pct{font-size:13px;color:var(--texto-2);letter-spacing:0}
-.mapa-barra{height:8px;margin:0 0 14px;border-radius:0;border:0;background:#20262b;box-shadow:inset 0 2px 0 #0b0d0f}
+.mapa-barra{height:8px;margin:0 0 14px;border-radius:0;border:0;background:var(--azul-800);box-shadow:inset 0 2px 0 var(--azul-950)}
 .mapa-barra > i{border-radius:0;background:var(--dourado)}
 .mapa-nome{font-size:14px;font-weight:600}
 .mundo{--missao-l:300px}
@@ -373,22 +373,22 @@
 
 /* ================= Direção de arte: painéis de RPG sobre o mundo =================
    Moldura escura com filete claro e quatro rebites dourados nos cantos (sem vidro e sem gradiente moderno). */
-.mundo .mapa-mundo,.mundo .missao{background:#15191d;border:3px solid #0b0d0f;border-radius:0;
-  box-shadow:inset 0 0 0 2px #3a424a,inset 0 0 0 5px #101316,0 6px 0 rgba(0,0,0,.55)}
+.mundo .mapa-mundo,.mundo .missao{background:var(--azul-900);border:3px solid var(--azul-950);border-radius:0;
+  box-shadow:inset 0 0 0 2px var(--azul-700),inset 0 0 0 5px var(--azul-925),0 6px 0 rgba(0,0,0,.55)}
 .mundo .mapa-mundo::before,.mundo .missao::before{content:"";position:absolute;inset:3px;pointer-events:none;
   background:linear-gradient(var(--dourado),var(--dourado)) top left/5px 5px no-repeat,
     linear-gradient(var(--dourado),var(--dourado)) top right/5px 5px no-repeat,
     linear-gradient(var(--dourado),var(--dourado)) bottom left/5px 5px no-repeat,
     linear-gradient(var(--dourado),var(--dourado)) bottom right/5px 5px no-repeat}
 .mundo .missao{padding:18px}
-.mundo .missao-batalha{box-shadow:inset 0 0 0 2px #8a3a2a,inset 0 0 0 5px #101316,0 6px 0 rgba(0,0,0,.55)}
+.mundo .missao-batalha{box-shadow:inset 0 0 0 2px #8a3a2a,inset 0 0 0 5px var(--azul-925),0 6px 0 rgba(0,0,0,.55)}
 
 /* Painel de fases */
 .mapa-cabeca{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .mapa-cabeca .hud-painel-titulo{flex:1;margin:0}
 .mapa-recolher{display:grid;place-items:center;width:28px;height:28px;flex:none;padding:0;font:500 18px/1 var(--fonte-titulo);color:var(--texto-2);
-  background:#1d2328;border:2px solid #0b0d0f;box-shadow:inset 0 -3px 0 #0b0d0f;cursor:pointer}
-.mapa-recolher:hover{color:var(--texto);background:#262d33}
+  background:#1d2328;border:2px solid var(--azul-950);box-shadow:inset 0 -3px 0 var(--azul-950);cursor:pointer}
+.mapa-recolher:hover{color:var(--texto);background:var(--azul-750)}
 .mapa-recolher:active{box-shadow:none;translate:0 2px}
 .mapa-nome{display:flex;flex-direction:column;gap:1px}
 .mapa-nome small{font-size:11px;font-weight:500;color:var(--texto-2);display:block}
@@ -397,7 +397,7 @@
 .mapa-sala{border:2px solid transparent}
 .mapa-sala:focus-visible{outline:none;border-color:var(--verde-claro)}
 .mapa-aqui{background:rgba(61,220,79,.1)}
-.mapa-aqui .mapa-numero{box-shadow:0 0 0 3px #0b0d0f,0 0 0 5px var(--verde-claro),inset 0 -4px 0 var(--verde-escuro)}
+.mapa-aqui .mapa-numero{box-shadow:0 0 0 3px var(--azul-950),0 0 0 5px var(--verde-claro),inset 0 -4px 0 var(--verde-escuro)}
 .mapa-bloqueado,.mapa-em_producao{cursor:pointer}
 /* recolhido: só a coluna dos números */
 .mundo > .mapa-mundo.mapa-recolhido{justify-self:start;width:auto;padding:12px 10px}
@@ -409,15 +409,15 @@
 /* Painel de missão */
 .missao-etiquetas{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0}
 .missao-etiquetas span{padding:2px 6px;font:700 10px/1.4 var(--fonte-texto);letter-spacing:.6px;text-transform:uppercase;
-  color:var(--texto-2);background:#0e1114;box-shadow:inset 0 0 0 1px #2f363c}
+  color:var(--texto-2);background:var(--azul-925);box-shadow:inset 0 0 0 1px var(--azul-700)}
 .missao-etiquetas .etiqueta-facil{color:var(--verde-claro);box-shadow:inset 0 0 0 1px var(--verde-escuro)}
 .missao-etiquetas .etiqueta-intermediario{color:var(--dourado);box-shadow:inset 0 0 0 1px var(--dourado-lado)}
 .missao-etiquetas .etiqueta-avancado{color:#ff8a6a;box-shadow:inset 0 0 0 1px #8a3a2a}
 .missao-progresso{margin:0 0 14px}
 .missao-progresso p{display:flex;justify-content:space-between;gap:8px;margin:0 0 5px;font-size:12px;color:var(--texto-2)}
-.missao-progresso .barra{height:8px;border:0;border-radius:0;background:#0b0d0f;box-shadow:inset 0 0 0 1px #2f363c}
+.missao-progresso .barra{height:8px;border:0;border-radius:0;background:var(--azul-950);box-shadow:inset 0 0 0 1px var(--azul-700)}
 .missao-progresso .barra > i{border-radius:0;background:repeating-linear-gradient(90deg,var(--verde) 0 6px,var(--verde-escuro) 6px 8px)}
-.missao-criatura{background:#0e1114;box-shadow:inset 0 0 0 2px #2f363c,inset 0 -14px 0 #1a2a1c}
+.missao-criatura{background:var(--azul-925);box-shadow:inset 0 0 0 2px var(--azul-700),inset 0 -14px 0 #1a2a1c}
 .missao-criatura svg{animation:criatura-idle 2.4s steps(4) infinite;transform-origin:50% 100%}
 .missao-criatura:hover svg{animation:criatura-pulo .45s cubic-bezier(.3,1.6,.5,1)}
 @keyframes criatura-idle{0%,100%{translate:0 0}50%{translate:0 -2px}}
@@ -515,3 +515,6 @@
 @keyframes cena-vapor{from{translate:0 0}to{translate:0 -12px}}
 /* sala trancada: a cena fica parada e apagada, como o resto da pintura */
 .sala-bloqueado .cena,.sala-em_producao .cena{filter:grayscale(.6) brightness(.7);animation-play-state:paused}
+/* exercício extra (avançado opcional): só o contorno até ser feito, com um respiro antes do primeiro */
+.faixa-marcas i.extra:not(.feita):not(.atual){background:transparent;box-shadow:inset 0 0 0 2px var(--dourado-lado)}
+.faixa-marcas i:not(.extra) + i.extra{margin-left:8px}

@@ -188,17 +188,25 @@ function abrirGuia(modulo) {
 
 function secaoModulo(modulo, proximo) {
   const classes = { concluido: 'faixa-concluida', liberado: 'faixa-ativa', bloqueado: 'faixa-bloqueada', em_producao: 'faixa-bloqueada' };
+  // os avançados que não são o desafio final são extras: o módulo fica concluído sem eles (regra do servidor)
+  const ehExtra = e => e.dificuldade === 'avancado' && !e.desafio_final;
+  const extrasFaltando = modulo.exercicios.filter(e => ehExtra(e) && e.estado !== 'concluido').length;
   const subtitulo = {
-    concluido: 'Módulo concluído',
+    concluido: extrasFaltando
+      ? `Módulo concluído · ${extrasFaltando} ${extrasFaltando === 1 ? 'extra' : 'extras'} para treinar`
+      : 'Módulo concluído',
     liberado: `${modulo.concluidos} de ${modulo.total} exercícios`,
     bloqueado: 'Conclua o módulo anterior para liberar',
     em_producao: 'Conteúdo em produção'
   }[modulo.estado];
 
-  // uma marca por exercício da sala, acesa quando ele foi concluído (estado vindo do servidor)
+  // uma marca por exercício da sala, acesa quando ele foi concluído (estado vindo do servidor);
+  // os extras aparecem só com o contorno enquanto não forem feitos, porque não contam para concluir o módulo
   const marcas = modulo.exercicios.length && modulo.estado !== 'bloqueado' && modulo.estado !== 'em_producao'
     ? el('p', { className: 'faixa-marcas', 'aria-hidden': 'true' },
-      modulo.exercicios.map(e => el('i', { className: e.estado === 'concluido' ? 'feita' : e.id === proximo ? 'atual' : '' })))
+      modulo.exercicios.map(e => el('i', { className: [
+        e.estado === 'concluido' ? 'feita' : e.id === proximo ? 'atual' : '',
+        ehExtra(e) ? 'extra' : ''].filter(Boolean).join(' ') })))
     : null;
   const faixa = el('header', { className: `faixa-modulo ${classes[modulo.estado]}` },
     el('div', { className: 'faixa-texto' },
@@ -273,9 +281,9 @@ function painelMissao(dados) {
         el('i', { style: `width:${Math.round(100 * feitos / Math.max(1, sala.exercicios.length))}%` })))
     : null;
   return el('section', { className: `painel-hud missao${batalha ? ' missao-batalha' : ''}` },
+    el('p', { className: 'missao-rotulo' }, icone(batalha ? 'espadas' : 'estrela', { tamanho: 16 }), rotulo),
     el('div', { className: 'missao-topo' }, criatura,
       el('div', {},
-        el('p', { className: 'missao-rotulo' }, icone(batalha ? 'espadas' : 'estrela', { tamanho: 16 }), rotulo),
         el('p', { className: 'missao-titulo' }, titulo),
         detalhes)),
     progresso,

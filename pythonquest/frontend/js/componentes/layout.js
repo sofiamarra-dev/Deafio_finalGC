@@ -53,9 +53,9 @@ function hudJogador(jogador) {
           'aria-valuemin': inicio, 'aria-valuemax': proximo, 'aria-valuenow': xp }, el('i', { style: `width:${pct}%` })))),
     el('span', { className: `hud-chip hud-fogo${sequencia?.estudou_hoje ? ' hud-fogo-aceso' : ''}`,
       title: dias === 1 ? '1 dia seguido de estudo' : `${dias} dias seguidos de estudo` },
-      icone('fogo', { tamanho: 20 }), el('span', {}, String(dias)), el('span', { className: 'visualmente-oculto' }, ' dias seguidos')),
+      icone('fogo', { pixel: 2 }), el('span', {}, String(dias)), el('span', { className: 'visualmente-oculto' }, ' dias seguidos')),
     jogador.bytes === undefined ? null : el('a', { className: 'hud-chip hud-bytes', href: '#loja', title: 'Seus bytes. Gaste na loja.' },
-      icone('moeda', { tamanho: 32 }), el('span', {}, String(jogador.bytes)), el('span', { className: 'visualmente-oculto' }, ' bytes'))
+      icone('moeda', { pixel: 2 }), el('span', {}, String(jogador.bytes)), el('span', { className: 'visualmente-oculto' }, ' bytes'))
   ];
 }
 
@@ -85,8 +85,8 @@ function montarHud(jogador) {
 /* ---------- Casca do app ---------- */
 
 const PAGINAS_DO_ALUNO = [
-  ['arena', 'duelo', 'Arena'], ['extras', 'prancheta', 'Atividades'], ['ranking', 'trofeu', 'Ranking'],
-  ['evolucao', 'evolucao', 'Evolução'], ['loja', 'lojinha', 'Loja'], ['perfil', 'pessoa', 'Perfil']
+  ['arena', 'duelo', 'Arena'], ['extras', 'prancheta', 'Atividades'], ['ranking', 'ranking', 'Ranking'],
+  ['evolucao', 'evolucao', 'Evolução'], ['loja', 'lojinha', 'Loja'], ['perfil', 'perfil', 'Perfil']
 ];
 
 /* jogador: o resumo que a página já tem (nível, XP, sequência, bytes). Sem ele, o HUD busca sozinho.
@@ -97,7 +97,7 @@ export function layoutApp(conteudo, { ativo = 'trilha', lateral = null, jogador 
   const sair = el('button', { className: 'hud-botao', type: 'button', 'aria-label': 'Sair', title: 'Sair', onclick: async () => {
     await sessao.sair();
     irPara('entrar');
-  } }, icone('sair', { tamanho: 22 }));
+  } }, icone('sair', { pixel: 2 }));
 
   const som = el('button', { className: 'hud-botao', type: 'button', 'aria-pressed': String(somLigado()) });
   const desenharSom = () => {
@@ -105,21 +105,22 @@ export function layoutApp(conteudo, { ativo = 'trilha', lateral = null, jogador 
     som.setAttribute('aria-pressed', String(ligado));
     som.setAttribute('aria-label', ligado ? 'Som ligado' : 'Som desligado');
     som.title = ligado ? 'Som ligado (clique para desligar)' : 'Som desligado (clique para ligar)';
-    som.replaceChildren(icone(ligado ? 'som' : 'mudo', { tamanho: 22 }));
+    som.replaceChildren(icone(ligado ? 'som' : 'mudo', { pixel: 2 }));
   };
   som.addEventListener('click', () => { alternarSom(); desenharSom(); });
   desenharSom();
 
   const item = (rota, ic, nome) => el('a', { className: 'menu-item', href: '#' + rota, 'aria-current': ativo === rota ? 'page' : null, title: nome },
-    icone(ic, { tamanho: 26 }), el('span', {}, nome));
+    el('span', { className: 'menu-icone' }, icone(ic, { pixel: 3 })), el('span', {}, nome));
   const menu = el('nav', { className: 'menu-topo', 'aria-label': 'Menu principal' },
     item('trilha', 'trilha', 'Aprender'),
     aluno ? PAGINAS_DO_ALUNO.map(([rota, ic, nome]) => item(rota, ic, nome)) : null);
 
   const hud = el('header', { className: 'hud-topo' },
     marca(), menu,
-    aluno ? montarHud(jogador) : el('span', { className: 'hud-quem' }, sessao.usuario?.nome || ''),
-    el('div', { className: 'hud-acoes' }, som, sair));
+    el('div', { className: 'hud-direita' },   // logo à esquerda, menu no meio da tela, contadores à direita
+      aluno ? montarHud(jogador) : el('span', { className: 'hud-quem' }, sessao.usuario?.nome || ''),
+      el('div', { className: 'hud-acoes' }, som, sair)));
 
   return el('div', { className: `app${largo ? ' app-largo' : ''}${largo === 'mundo' ? ' app-mundo' : ''}` }, hud,
     el('div', { className: `app-corpo${lateral ? ' app-com-lateral' : ''}` },

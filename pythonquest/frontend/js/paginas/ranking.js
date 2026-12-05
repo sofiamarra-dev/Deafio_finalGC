@@ -4,7 +4,8 @@ import { api } from '../api.js';
 import { layoutApp } from '../componentes/layout.js';
 import { criarOvo } from '../componentes/ovo.js';
 import { cartaoOvoTurma } from './trilha.js';
-import { vestirBatalha } from '../componentes/cenario.js';
+import { criarCenaLogin } from '../componentes/cena-login.js';
+import { icone } from '../componentes/icones.js';
 
 const ESCOPOS = [['geral', 'Geral'], ['semana', 'Esta semana'], ['turma', 'Minha turma']];
 let escopoAtual = 'geral';
@@ -22,14 +23,11 @@ function linhaRanking(l, escopo) {
       escopo === 'turma' && l.xp_turma ? el('small', { className: 'ranking-partes' }, `trilha ${l.xp_trilha} + turma ${l.xp_turma}`) : null));
 }
 
-/* O pódio fica num palco pintado (o mesmo cenário das batalhas), com degraus de pedra.
+/* O pódio fica direto na grama do mundo pintado, com degraus de pedra.
    Sempre três degraus (2º, 1º, 3º): lugar sem ninguém aparece como vaga livre, e o 1º fica no meio. */
 function podio(linhas) {
-  const ordem = [[linhas[1], 2], [linhas[0], 1], [linhas[2], 3]];
-  const palco = el('section', { className: 'ranking-palco', 'aria-hidden': 'true' });
-  vestirBatalha(palco, 1);
-  palco.append(podioLugares(ordem));
-  return palco;
+  return el('section', { className: 'ranking-palco', 'aria-hidden': 'true' },
+    podioLugares([[linhas[1], 2], [linhas[0], 1], [linhas[2], 3]]));
 }
 
 function podioLugares(ordem) {
@@ -58,8 +56,9 @@ async function conteudoRanking(escopo) {
     ? el('ol', { className: 'lista-ranking lista-eu' }, linhaRanking(dados.eu, escopo)) : null;
   const temPodio = dados.linhas.length >= 1;
   return el('div', { className: `ranking-conteudo${temPodio ? ' com-podio' : ''}` },
-    el('div', { className: 'ranking-coluna-palco' }, temPodio ? podio(dados.linhas) : null, ...(dados.ovos_turma || []).map(cartaoOvoTurma)),
-    el('div', { className: 'ranking-coluna-lista' }, lista, fora,
+    el('div', { className: 'ranking-coluna-palco' }, temPodio ? podio(dados.linhas) : null),
+    el('div', { className: 'ranking-coluna-lista' }, ...(dados.ovos_turma || []).map(cartaoOvoTurma),
+      el('section', { className: 'ranking-painel' }, el('h2', { className: 'ranking-painel-titulo' }, icone('trofeu', { tamanho: 20 }), 'Classificação'), lista, fora),
       escopo === 'semana' ? el('p', { className: 'nota-ranking' }, 'O ranking da semana recomeça toda segunda-feira à meia-noite.') : null,
       escopo === 'turma' ? el('p', { className: 'nota-ranking' }, 'Na turma, conta o XP da trilha mais o XP das atividades que o professor publicou.') : null));
 }
@@ -84,8 +83,14 @@ export async function paginaRanking() {
     abas.append(b);
   });
   mostrar(escopoAtual);
-  return layoutApp(el('div', { className: 'pagina-ranking' },
-    el('h1', { className: 'titulo-pagina' }, 'Ranking'),
-    el('p', { className: 'texto-2' }, 'O XP conta só na primeira vez que você acerta.'),
-    abas, area), { ativo: 'ranking', jogador: trilha.jogador });
+  // o mesmo céu noturno das telas de entrada na tela toda, placa pendurada por correntes e painel de RPG
+  const mundo = el('div', { className: 'ranking-mundo' },
+    criarCenaLogin({ comOvo: false }),
+    el('div', { className: 'ranking-cena' },
+      el('header', { className: 'ranking-placa' },
+        el('h1', {}, 'Ranking'),
+        el('p', {}, 'O XP conta só na primeira vez que você acerta.'),
+        abas),
+      area));
+  return layoutApp(mundo, { ativo: 'ranking', jogador: trilha.jogador, largo: 'mundo' });
 }

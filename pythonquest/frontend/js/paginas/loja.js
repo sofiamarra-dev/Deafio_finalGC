@@ -5,13 +5,15 @@ import { el, irPara } from '../util.js';
 import { api } from '../api.js';
 import { sessao } from '../estado.js';
 import { atualizarHud, layoutApp } from '../componentes/layout.js';
-import { criarOvo, criarCriatura } from '../componentes/ovo.js';
+import { criarCriatura } from '../componentes/ovo.js';
 import { icone } from '../componentes/icones.js';
 import { tocar } from '../componentes/som.js';
 import { abrirModal } from '../componentes/modal.js';
 import { soltarConfete } from '../componentes/confete.js';
 import { criarElixir } from '../componentes/elixir.js';
 import { vestirBatalha } from '../componentes/cenario.js';
+import { criarFundoLoja } from '../componentes/fundo-loja.js';
+import { criarVendedora } from '../componentes/vendedora.js';
 
 /* [aba, nome da aba, ícone, [[categoria (ou lista de categorias), título da seção, explicação], ...]] */
 const ABAS = [
@@ -30,10 +32,6 @@ const ABAS = [
 const VISUAIS = new Set(['cenario', 'comemoracao', 'titulo', 'moldura']);
 const FORMA_DO_ITEM = { 'evolucao-2': 2, 'evolucao-3': 3 };
 let abaAtual = 'criatura';
-
-function aparencia(dados, extra = {}) {
-  return { animar: false, cor: sessao.usuario?.avatar, especie: dados.criatura?.especie, forma: dados.forma, ...extra };
-}
 
 /* ---------- O desenho de cada item ---------- */
 
@@ -144,17 +142,24 @@ function mostrarEvolucao(depois, forma) {
 
 function topo(dados) {
   const g = dados.ganhos;
-  // a barraca: a criatura numa plataforma, numa feira no campo pintado (o mesmo cenário das batalhas), com o toldo em cima
+  // a barraca: a Bia (a vendedora) atrás do balcão com um balão de fala, na frente da parede de prateleiras da loja, com o toldo em cima.
+  // A fala muda com o saldo do aluno (que vem do servidor).
+  const fala = dados.saldo
+    ? 'Oi! Eu sou a Bia. Escolha uma aba aqui embaixo e troque seus bytes por elixires, escudos e enfeites.'
+    : 'Oi! Eu sou a Bia. Você ainda não tem bytes: resolva exercícios novos na trilha e volte aqui para comprar.';
   const barraca = el('section', { className: 'loja-topo loja-barraca' },
-    el('div', { className: 'loja-palco lutador-palco' }, criarOvo(dados.ovo, { ...aparencia(dados), animar: true })),
+    el('div', { className: 'loja-vendedora' },
+      criarVendedora(),
+      el('p', { className: 'loja-fala' }, el('strong', {}, 'Bia'), fala)),
     el('div', { className: 'loja-saldo' },
       el('p', { className: 'saldo-numero', title: `Você ganhou ${g.do_xp} com XP, ${g.das_conquistas} com conquistas e ${g.das_batalhas} com batalhas.` },
         icone('moeda', { tamanho: 32 }), el('span', {}, String(dados.saldo)), el('small', {}, 'bytes')),
-      el('p', { className: 'texto-2' }, 'Cada exercício novo que você acerta dá bytes.')),
-    el('ul', { className: 'loja-resumo' },
-      el('li', {}, icone('fogo', { tamanho: 20 }), dados.sequencia === 1 ? '1 dia seguido' : `${dados.sequencia} dias seguidos`),
-      el('li', {}, icone('escudo', { tamanho: 20 }), dados.escudos === 1 ? '1 escudo guardado' : `${dados.escudos} escudos guardados`)));
-  vestirBatalha(barraca, 1);
+      el('p', { className: 'texto-2' }, 'Cada exercício novo que você acerta dá bytes.'),
+      // sequência e escudos ficam na mesma placa, embaixo do saldo
+      el('ul', { className: 'loja-resumo' },
+        el('li', {}, icone('fogo', { tamanho: 20 }), dados.sequencia === 1 ? '1 dia seguido' : `${dados.sequencia} dias seguidos`),
+        el('li', {}, icone('escudo', { tamanho: 20 }), dados.escudos === 1 ? '1 escudo guardado' : `${dados.escudos} escudos guardados`))));
+  barraca.prepend(criarFundoLoja());
   return barraca;
 }
 

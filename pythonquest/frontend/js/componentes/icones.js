@@ -48,9 +48,24 @@ const ICONES = {
     '..........', '.........c', '........cc', '.......cc.', 'c.....cc..',
     'cc...cc...', '.cc.cc....', '..ccc.....', '...c......', '..........'
   ],
+  erro: [
+    '..........', '.rr....rr.', '.rrr..rrr.', '..rrrrrr..', '...rrrr...', '...rrrr...', '..rrrrrr..', '.rrr..rrr.', '.rr....rr.', '..........'
+  ],
+  dica: [
+    '...dddd...', '..dyyddd..', '.dyyddddd.', '.dydddddd.', '.dddddddd.', '..dddddd..', '...dDDd...', '...gggg...', '...gggg...', '....gg....'
+  ],
   cadeado: [
     '...gggg...', '..g....g..', '..g....g..', '..g....g..', '.gggggggg.',
     '.gggggggg.', '.gggeeggg.', '.gggeeggg.', '.gggggggg.', '.gggggggg.'
+  ],
+  // os ícones do menu têm todos a mesma grade (12 x 12), para ficarem do mesmo tamanho lado a lado
+  ranking: [
+    '.dddddddddd.', 'dddyddddDddd', 'd.dyddddDd.d', 'd.ddddddDd.d', '.dddddddDdd.', '..ddddddDd..',
+    '...ddddDd...', '.....dd.....', '.....dd.....', '....dDDd....', '..DDDDDDDD..', '..DDDDDDDD..'
+  ],
+  perfil: [
+    '....cccc....', '...cccccc...', '...cccccc...', '...cccccc...', '...cccccc...', '....cccc....',
+    '............', '..vvvvvvvv..', '.vvvvvvvvvv.', 'vvvvvvvvvvvv', 'vvvvvvvvvvvv', 'vvvvvvvvvvvv'
   ],
   trofeu: [
     'dddddddddd', 'd.dddddd.d', 'd.dddddd.d', '.dddddddd.', '..dddddd..',
@@ -100,8 +115,10 @@ const ICONES = {
   ]
 };
 
-export function icone(nome, { tamanho = 28, rotulo } = {}) {
+/* pixel: em vez do tamanho total, o tamanho de cada pixel do desenho (todos os ícones com pixels iguais). */
+export function icone(nome, { tamanho = 28, rotulo, pixel } = {}) {
   const grade = ICONES[nome];
+  if (pixel) tamanho = grade[0].length * pixel;
   const svg = document.createElementNS(SVG, 'svg');
   svg.setAttribute('viewBox', `0 0 ${grade[0].length} ${grade.length}`);
   svg.setAttribute('width', tamanho);
