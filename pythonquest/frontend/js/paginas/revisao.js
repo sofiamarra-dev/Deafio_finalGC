@@ -5,7 +5,6 @@ import { el, irPara, plural } from '../util.js';
 import { api } from '../api.js';
 import { layoutApp } from '../componentes/layout.js';
 import { icone } from '../componentes/icones.js';
-import { cartaoJogador } from './trilha.js';
 
 const CHAVE = 'pq-revisao';
 
@@ -63,5 +62,5 @@ export async function paginaRevisao() {
           : 'Quando você errar um exercício, ele aparece aqui para treinar de novo.'),
         el('a', { className: 'botao', href: '#trilha' }, 'Voltar para a trilha'))];
 
-  return layoutApp(el('div', { className: 'pagina-revisao' }, topo, conteudo), { ativo: 'evolucao', lateral: [cartaoJogador(trilha.jogador)] });
+  return layoutApp(el('div', { className: 'pagina-revisao' }, topo, conteudo), { ativo: 'evolucao', jogador: trilha.jogador });
 }

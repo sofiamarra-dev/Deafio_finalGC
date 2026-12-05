@@ -19,6 +19,7 @@
   --fonte-codigo:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
 
   --raio:6px;
+  --altura-hud:68px;   /* a barra do topo (base.css, .hud-topo) */
   --largura-max:1120px;
   color-scheme:dark;
 }

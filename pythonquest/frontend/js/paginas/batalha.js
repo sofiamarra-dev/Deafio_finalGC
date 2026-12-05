@@ -5,7 +5,6 @@ import { api } from '../api.js';
 import { paginaAtual } from '../ciclo.js';
 import { layoutApp } from '../componentes/layout.js';
 import { criarCriatura } from '../componentes/criaturas.js';
-import { CORES_OVO } from '../componentes/ovo.js';
 import { golpear } from '../componentes/golpe.js';
 import { icone } from '../componentes/icones.js';
 import { soltarConfete } from '../componentes/confete.js';
@@ -34,9 +33,9 @@ export function barraDeVida(rotulo) {
   };
 }
 
-export function lutador(lado, { nome, sub, especie, forma, tipo = null, pintura = null, golpe = null, comemoracao = null }) {
+export function lutador(lado, { nome, sub, especie, forma, tipo = null, golpe = null, comemoracao = null }) {
   const vida = barraDeVida(`Vida de ${nome}`);
-  const corpo = el('div', { className: 'lutador-corpo' }, criarCriatura(especie, { forma, rotulo: nome, virado: lado === 'eu', pintura }));
+  const corpo = el('div', { className: 'lutador-corpo' }, criarCriatura(especie, { forma, rotulo: nome, virado: lado === 'eu' }));
   const caixa = el('div', { className: `lutador lutador-${lado}` },
     el('div', { className: 'lutador-placa' }, el('p', { className: 'lutador-nome' }, nome), el('p', { className: 'lutador-sub' }, sub), vida.caixa),
     el('div', { className: 'lutador-palco' }, corpo, el('div', { className: 'lutador-sombra' })));
@@ -70,7 +69,7 @@ async function paginaDaBatalha(moduloId) {
       [el('a', { className: 'botao', href: '#trilha' }, 'Voltar para a trilha')]);
   }
 
-  const eu = lutador('eu', { nome: s.criatura.nome, sub: `Você · ${s.criatura.tipo}`, tipo: s.criatura.tipo, especie: s.criatura.especie, forma: s.criatura.forma, pintura: CORES_OVO[s.criatura.pintura], golpe: s.criatura.golpe, comemoracao: s.criatura.comemoracao });
+  const eu = lutador('eu', { nome: s.criatura.nome, sub: `Você · ${s.criatura.tipo}`, tipo: s.criatura.tipo, especie: s.criatura.especie, forma: s.criatura.forma, golpe: s.criatura.golpe, comemoracao: s.criatura.comemoracao });
   const ele = lutador('ele', { nome: t.criatura, sub: `${t.nome} · ${t.tipo}`, tipo: t.tipo, especie: t.especie, forma: t.forma });
   const fala = el('p', { className: 'batalha-fala', 'aria-live': 'polite' });
   const contagem = el('div', { className: 'contagem', 'aria-live': 'assertive', hidden: true });
@@ -279,7 +278,7 @@ async function paginaDaBatalha(moduloId) {
       v.primeira ? el('p', {}, v.modulo_concluido ? 'Desafio final concluído! A porta para a próxima sala abriu.' : 'Desafio final concluído!')
         : el('p', {}, 'Boa revanche! Treinar aqui não dá XP de novo, mas deixa você mais rápido.'),
       v.xp ? el('ul', { className: 'xp-partes' }, v.partes.map(p => el('li', { className: p.xp < 0 ? 'xp-menos' : '' }, `${p.xp > 0 ? '+' : ''}${p.xp} XP ${p.motivo.toLowerCase()}`))) : null,
-      ev.bytes_ganhos ? el('p', { className: 'bytes-ganhos' }, icone('moeda', { tamanho: 20 }), `+${ev.bytes_ganhos} bytes pela primeira vitória`) : null,
+      ev.bytes_ganhos ? el('p', { className: 'bytes-ganhos' }, icone('moeda', { tamanho: 32 }), `+${ev.bytes_ganhos} bytes pela primeira vitória`) : null,
       el('div', { className: 'licao-acoes' },
         el('a', { className: 'botao', href: '#trilha' }, v.modulo_concluido ? 'Ver a porta abrindo' : 'Voltar para a trilha'))));
     animar(painel.firstChild, 'pergunta-entra', 450);

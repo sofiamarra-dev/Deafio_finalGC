@@ -1,18 +1,17 @@
 /* Lojinha: o aluno gasta bytes. Os itens ficam em quatro abas:
-   Criatura (elixires), Sequência (escudo e conserto), Batalhas (cenário, golpe, comemoração) e Perfil (título, moldura).
+   Criatura (elixires), Sequência (escudo e conserto), Batalhas (cenário, comemoração) e Perfil (título, moldura).
    Preço, saldo e requisitos são conferidos no servidor; aqui só mostramos o que ele respondeu. */
 import { el, irPara } from '../util.js';
 import { api } from '../api.js';
 import { sessao } from '../estado.js';
-import { layoutApp } from '../componentes/layout.js';
-import { criarOvo, criarCriatura, CORES_OVO } from '../componentes/ovo.js';
+import { atualizarHud, layoutApp } from '../componentes/layout.js';
+import { criarOvo, criarCriatura } from '../componentes/ovo.js';
 import { icone } from '../componentes/icones.js';
 import { tocar } from '../componentes/som.js';
 import { abrirModal } from '../componentes/modal.js';
 import { soltarConfete } from '../componentes/confete.js';
 import { criarElixir } from '../componentes/elixir.js';
 import { vestirBatalha } from '../componentes/cenario.js';
-import { cartaoJogador } from './trilha.js';
 
 /* [aba, nome da aba, ícone, [[categoria (ou lista de categorias), título da seção, explicação], ...]] */
 const ABAS = [
@@ -23,18 +22,17 @@ const ABAS = [
       'Esqueceu ontem e não tinha escudo? O conserto, comprado hoje, devolve a sequência como estava.']]],
   ['batalhas', 'Batalhas', 'espadas', [
     ['cenario', 'Cenário dos duelos', 'O lugar onde acontecem os seus duelos na Arena. Sem nenhum escolhido, é o campo gramado.'],
-    ['golpe', 'Efeito do golpe', 'Como fica a bola de energia quando sua criatura ataca, nos duelos e contra os treinadores.'],
     ['comemoracao', 'Comemoração de vitória', 'A frase que sua criatura solta quando vence uma batalha. O rival também vê!']]],
   ['perfil', 'Perfil', 'trofeu', [
     ['titulo', 'Títulos', 'Aparece embaixo do seu nome no perfil e no ranking. Alguns só saem para quem tem a conquista.'],
     ['moldura', 'Molduras', 'Uma borda em volta do seu nome no ranking e do topo do seu perfil.']]]
 ];
-const VISUAIS = new Set(['cenario', 'golpe', 'comemoracao', 'titulo', 'moldura']);
+const VISUAIS = new Set(['cenario', 'comemoracao', 'titulo', 'moldura']);
 const FORMA_DO_ITEM = { 'evolucao-2': 2, 'evolucao-3': 3 };
 let abaAtual = 'criatura';
 
 function aparencia(dados, extra = {}) {
-  return { animar: false, cor: sessao.usuario?.avatar, pintura: sessao.usuario?.pintura, especie: dados.criatura?.especie, forma: dados.forma, ...extra };
+  return { animar: false, cor: sessao.usuario?.avatar, especie: dados.criatura?.especie, forma: dados.forma, ...extra };
 }
 
 /* ---------- O desenho de cada item ---------- */
@@ -45,18 +43,10 @@ function previaCenario(ordem) {
   return caixa;
 }
 
-/* Uma bolinha que atravessa a caixa sem parar, no estilo do golpe (o mesmo CSS da batalha). */
-function previaGolpe(estilo) {
-  const rastros = [3, 2, 1].map(i => el('i', { className: `previa-rastro golpe-estilo-${estilo}`, style: `--atraso:${i * 0.07}s` },
-    estilo === 'binario' ? (i % 2 ? '1' : '0') : ''));
-  return el('div', { className: 'loja-previa loja-previa-golpe', 'aria-hidden': 'true' },
-    ...rastros, el('i', { className: `previa-bola golpe-estilo-${estilo}` }));
-}
-
 function previaComemoracao(frase, dados) {
   return el('div', { className: 'loja-previa loja-previa-comemora', 'aria-hidden': 'true' },
     el('span', { className: 'balao-comemora' }, frase),
-    dados.criatura ? criarCriatura(dados.criatura.especie, { forma: dados.forma, pintura: CORES_OVO[sessao.usuario?.pintura] }) : null);
+    dados.criatura ? criarCriatura(dados.criatura.especie, { forma: dados.forma}) : null);
 }
 
 function previaNome(dados, { titulo = null, moldura = null }) {
@@ -72,7 +62,6 @@ function vitrineDoItem(item, dados) {
     case 'recuperar': return el('div', { className: 'loja-icone loja-icone-conserto' }, icone('fogo', { tamanho: 56 }));
     case 'evolucao': return el('div', { className: 'loja-previa loja-previa-elixir' }, criarElixir(FORMA_DO_ITEM[item.id], { rotulo: item.nome }));
     case 'cenario': return previaCenario(item.valor);
-    case 'golpe': return previaGolpe(item.valor);
     case 'comemoracao': return previaComemoracao(item.valor, dados);
     case 'titulo': return previaNome(dados, { titulo: item.valor });
     case 'moldura': return previaNome(dados, { moldura: item.valor });
@@ -110,7 +99,7 @@ function botaoDoItem(item, dados, agir) {
     : VISUAIS.has(item.categoria) ? `Você comprou e já está usando: ${item.nome}!` : `Você comprou: ${item.nome}!`;
   return el('button', { type: 'button', className: 'botao pequeno', disabled: !item.pode_comprar,
     onclick: () => agir(() => api.comprar(item.id), sucesso, depois) },
-    icone('moeda', { tamanho: 18 }), `${item.preco}`);
+    icone('moeda', { tamanho: 16 }), `${item.preco}`);
 }
 
 function cartaoItem(item, dados, agir) {
@@ -130,8 +119,7 @@ function cartaoItem(item, dados, agir) {
 function mostrarEvolucao(depois, forma) {
   const { especie, formas } = depois.criatura;
   const de = formas[forma - 2], para = formas[forma - 1];
-  const pintura = CORES_OVO[sessao.usuario?.pintura];
-  const criatura = el('div', { className: 'evolucao-criatura' }, criarCriatura(especie, { forma: forma - 1, rotulo: de, pintura }));
+  const criatura = el('div', { className: 'evolucao-criatura' }, criarCriatura(especie, { forma: forma - 1, rotulo: de }));
   const frasco = el('div', { className: 'evolucao-frasco' }, criarElixir(forma));
   const palco = el('div', { className: 'evolucao-palco' }, criatura, frasco);
   const titulo = el('p', { className: 'ovo-nome' }, `${de} bebeu o elixir...`);
@@ -145,7 +133,7 @@ function mostrarEvolucao(depois, forma) {
   setTimeout(() => criatura.classList.add('evoluindo'), 1100);
   setTimeout(() => {
     criatura.classList.remove('evoluindo');
-    criatura.replaceChildren(criarCriatura(especie, { forma, rotulo: para, pintura }));
+    criatura.replaceChildren(criarCriatura(especie, { forma, rotulo: para }));
     palco.classList.add('evoluiu');
     titulo.textContent = `${de} evoluiu para ${para}!`;
     frase.textContent = forma === 3 ? 'Essa é a forma final. Ela chegou ao máximo!' : 'Com o Elixir supremo, ela chega à forma final.';
@@ -156,16 +144,18 @@ function mostrarEvolucao(depois, forma) {
 
 function topo(dados) {
   const g = dados.ganhos;
-  return el('section', { className: 'loja-topo' },
-    el('div', { className: 'loja-palco' }, criarOvo(dados.ovo, { ...aparencia(dados), animar: true })),
+  // a barraca: a criatura numa plataforma, numa feira no campo pintado (o mesmo cenário das batalhas), com o toldo em cima
+  const barraca = el('section', { className: 'loja-topo loja-barraca' },
+    el('div', { className: 'loja-palco lutador-palco' }, criarOvo(dados.ovo, { ...aparencia(dados), animar: true })),
     el('div', { className: 'loja-saldo' },
-      el('p', { className: 'saldo-numero' }, icone('moeda', { tamanho: 32 }), el('span', {}, String(dados.saldo)), el('small', {}, 'bytes')),
-      el('p', { className: 'texto-2' },
-        `Você ganhou ${g.do_xp} com XP, ${g.das_conquistas} com conquistas e ${g.das_batalhas} com batalhas.`),
-      el('p', { className: 'texto-2' }, 'Cada exercício novo que você acerta dá bytes (metade do XP). Refazer não dá.')),
+      el('p', { className: 'saldo-numero', title: `Você ganhou ${g.do_xp} com XP, ${g.das_conquistas} com conquistas e ${g.das_batalhas} com batalhas.` },
+        icone('moeda', { tamanho: 32 }), el('span', {}, String(dados.saldo)), el('small', {}, 'bytes')),
+      el('p', { className: 'texto-2' }, 'Cada exercício novo que você acerta dá bytes.')),
     el('ul', { className: 'loja-resumo' },
       el('li', {}, icone('fogo', { tamanho: 20 }), dados.sequencia === 1 ? '1 dia seguido' : `${dados.sequencia} dias seguidos`),
       el('li', {}, icone('escudo', { tamanho: 20 }), dados.escudos === 1 ? '1 escudo guardado' : `${dados.escudos} escudos guardados`)));
+  vestirBatalha(barraca, 1);
+  return barraca;
 }
 
 function painelDaAba(aba, dados, agir) {
@@ -193,7 +183,6 @@ export async function paginaLoja() {
   catch (erro) { if (erro.status === 401) { irPara('entrar'); return el('div'); } throw erro; }
 
   const area = el('div', { className: 'area-loja' });
-  const lateral = el('div', {}, cartaoJogador({ ...trilha.jogador, bytes: dados.saldo }));
   const desenhar = (mensagem = null, erro = false) => {
     dados.ovo = trilha.ovo.estagio;
     const aviso = mensagem ? el('p', { className: `aviso${erro ? ' erro' : ''}`, role: 'status' }, mensagem) : null;
@@ -206,7 +195,7 @@ export async function paginaLoja() {
       if (depois) depois(dados);
       if (trilha.criatura) trilha.criatura.forma = dados.forma;
       Object.assign(trilha.jogador.sequencia, { escudos: dados.escudos, dias: dados.sequencia });
-      lateral.replaceChildren(cartaoJogador({ ...trilha.jogador, bytes: dados.saldo }));
+      atualizarHud({ ...trilha.jogador, bytes: dados.saldo });
       desenhar(sucesso);
       tocar('moeda');
     } catch (e) {
@@ -217,6 +206,5 @@ export async function paginaLoja() {
   desenhar();
   return layoutApp(el('div', { className: 'pagina-loja' },
     el('h1', { className: 'titulo-pagina' }, 'Lojinha'),
-    el('p', { className: 'texto-2' }, 'Gaste seus bytes com a sua criatura, a sua sequência e o seu visual. A loja não vende XP, dica nem resposta.'),
-    area), { ativo: 'loja', lateral: [lateral] });
+    area), { ativo: 'loja', jogador: { ...trilha.jogador, bytes: dados.saldo } });
 }

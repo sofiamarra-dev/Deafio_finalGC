@@ -145,11 +145,10 @@ def tempo_do_treinador_ms(linha: str, ordem_da_sala: int) -> int:
 def ficha_da_criatura(sessao: Session, aluno: Usuario) -> dict:
     forma = forma_da_criatura(sessao, aluno.id)
     especie = ESPECIES[aluno.criatura]
-    estilo = visual(aluno)  # o golpe e a comemoração comprados na loja
+    estilo = visual(aluno)  # a comemoração comprada na loja
     return {"especie": aluno.criatura, "forma": forma, "nome": especie["formas"][forma - 1], "tipo": especie["tipo"],
             "habilidade": especie["habilidade"], "efeito": HABILIDADES[aluno.criatura],
-            "pintura": aluno.avatar if aluno.escolheu_cor else None,
-            "golpe": estilo["golpe"], "comemoracao": estilo["comemoracao"],
+            "comemoracao": estilo["comemoracao"],
             "vida": VIDA_CRIATURA, "dano": DANO_CRIATURA}
 
 

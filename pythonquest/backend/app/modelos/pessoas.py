@@ -18,9 +18,9 @@ class Usuario(Base):
     papel: Mapped[str] = mapped_column(String(20), default="aluno")  # aluno | professor
     apelido: Mapped[str | None] = mapped_column(String(30))  # nome que aparece no ranking
     avatar: Mapped[str] = mapped_column(String(30), default="verde")  # cor das manchas do ovo
-    escolheu_cor: Mapped[bool] = mapped_column(default=False, server_default=false())  # pinta a criatura com a cor do ovo
+    escolheu_cor: Mapped[bool] = mapped_column(default=False, server_default=false())  # sem uso: a troca de cor da criatura saiu do jogo (a coluna fica para não mexer no banco)
     criatura: Mapped[str | None] = mapped_column(String(20))  # espécie, gravada quando o ovo eclode
-    equipados: Mapped[dict | None] = mapped_column(JSON)  # itens de visual em uso: {"golpe": "golpe-fogo", ...}
+    equipados: Mapped[dict | None] = mapped_column(JSON)  # itens de visual em uso: {"cenario": "cenario-neve", ...}
     fuso: Mapped[str] = mapped_column(String(40), default="America/Sao_Paulo")
     criado_em: Mapped[datetime] = mapped_column(default=agora)
     ultimo_acesso_em: Mapped[datetime | None]

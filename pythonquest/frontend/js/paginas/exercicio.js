@@ -14,6 +14,7 @@ import { criarOvo, ESTAGIOS } from '../componentes/ovo.js';
 import { abrirModal } from '../componentes/modal.js';
 import { animar, tremerTela } from '../componentes/sentir.js';
 import { tocar } from '../componentes/som.js';
+import { icone } from '../componentes/icones.js';
 import { proximoDaRevisao } from './revisao.js';
 import { soltarConfete } from '../componentes/confete.js';
 
@@ -23,41 +24,60 @@ function descreverEntrada(exercicio, entrada) {
   return entrada === '' ? '(sem entrada)' : entrada;
 }
 
-/* Exemplos como frases: "Se digitar 15 → deve aparecer 16". */
+/* Exemplos em cartões: "Exemplo 1 · Você digita 4 · Aparece na tela par". */
 function tabelaExemplos(exercicio) {
   if (!exercicio.exemplos.length) return null;
-  const rotuloEntrada = { funcao: 'Se chamar', variavel: 'Se a variável for' }[exercicio.modo_teste] || 'Se digitar';
-  const rotuloSaida = exercicio.modo_teste === 'funcao' ? 'deve devolver' : 'deve aparecer na tela';
+  const rotuloEntrada = { funcao: 'Você chama', variavel: 'A variável vale' }[exercicio.modo_teste] || 'Você digita';
+  const rotuloSaida = exercicio.modo_teste === 'funcao' ? 'Ela devolve' : 'Aparece na tela';
   const entrada = ex => ['funcao', 'variavel'].includes(exercicio.modo_teste) || ex.entrada !== '' ? descreverEntrada(exercicio, ex.entrada) : null;
+  const linha = (classe, rotulo, valor) => el('div', { className: `exemplo-linha ${classe}` },
+    el('span', { className: 'exemplo-rotulo' }, rotulo),
+    valor === null ? el('span', { className: 'exemplo-vazio' }, 'nada, só rodar') : el('pre', {}, valor));
+  const escondidos = exercicio.casos_escondidos;
   return el('section', { className: 'exemplos', 'aria-label': 'Exemplos' },
-    el('h2', {}, 'Exemplos: o que o programa deve fazer'),
-    el('ul', { className: 'exemplos-lista' }, exercicio.exemplos.map(ex => el('li', { className: 'exemplo' },
-      entrada(ex) === null
-        ? el('div', { className: 'exemplo-lado' }, el('span', { className: 'exemplo-rotulo' }, 'Ao rodar (sem digitar nada)'))
-        : el('div', { className: 'exemplo-lado' }, el('span', { className: 'exemplo-rotulo' }, rotuloEntrada), el('pre', {}, entrada(ex))),
-      el('span', { className: 'exemplo-seta', 'aria-hidden': 'true' }, '→'),
-      el('div', { className: 'exemplo-lado' }, el('span', { className: 'exemplo-rotulo' }, rotuloSaida), el('pre', { className: 'exemplo-saida' }, ex.saida))))),
-    exercicio.casos_escondidos
-      ? el('p', { className: 'exemplos-nota' }, `Na correção, seu código também passa por ${plural(exercicio.casos_escondidos, 'teste escondido', 'testes escondidos')} parecido${exercicio.casos_escondidos > 1 ? 's' : ''}.`)
+    el('h2', {}, 'Exemplos'),
+    el('p', { className: 'exemplos-explica' }, 'Seu programa precisa fazer exatamente isso:'),
+    el('ul', { className: 'exemplos-lista' }, exercicio.exemplos.map((ex, n) => el('li', { className: 'exemplo' },
+      el('span', { className: 'exemplo-numero' }, `Exemplo ${n + 1}`),
+      linha('exemplo-entra', rotuloEntrada, entrada(ex)),
+      linha('exemplo-sai', rotuloSaida, ex.saida)))),
+    escondidos
+      ? el('p', { className: 'exemplos-nota' }, icone('cadeado', { tamanho: 16 }),
+          `Na correção, entram também ${plural(escondidos, 'teste escondido parecido', 'testes escondidos parecidos')}.`)
       : null);
 }
 
-/* "Como responder": três passos curtos, de acordo com o tipo do exercício. */
+/* "Como responder": três passos curtos numa faixa, de acordo com o tipo do exercício. */
 const PASSOS = {
-  achar_erro: ['Leia o código e veja o que ele faz.', 'Compare com o que os exemplos pedem.', 'Corrija o código e clique em Verificar.'],
-  programa: ['Leia o que o programa precisa fazer.', 'Escreva o código no editor.', 'Teste com os exemplos e clique em Verificar.'],
-  completar: ['Leia o código com as lacunas.', 'Preencha cada lacuna.', 'Clique em Verificar.'],
-  montar: ['Veja os blocos de código.', 'Coloque os blocos na ordem certa.', 'Clique em Verificar.'],
-  multipla_escolha: ['Leia a pergunta com calma.', 'Escolha uma alternativa.', 'Clique em Verificar.'],
-  conceito: ['Leia a pergunta com calma.', 'Escolha uma alternativa.', 'Clique em Verificar.']
+  achar_erro: ['Leia o código', 'Compare com os exemplos', 'Corrija e clique em Verificar'],
+  programa: ['Leia a missão', 'Escreva o código', 'Teste e clique em Verificar'],
+  completar: ['Leia o código', 'Preencha as lacunas', 'Clique em Verificar'],
+  montar: ['Veja os blocos', 'Coloque na ordem certa', 'Clique em Verificar'],
+  multipla_escolha: ['Leia a pergunta', 'Escolha uma alternativa', 'Clique em Verificar'],
+  conceito: ['Leia a pergunta', 'Escolha uma alternativa', 'Clique em Verificar']
 };
 
 function comoResponder(tipo) {
   const passos = PASSOS[tipo];
   if (!passos) return null;
   return el('section', { className: 'como-responder', 'aria-label': 'Como responder' },
-    el('h2', {}, 'Como responder'),
     el('ol', {}, passos.map((p, i) => el('li', {}, el('span', { className: 'passo-n' }, String(i + 1)), el('span', {}, p)))));
+}
+
+/* Onde o aluno está: "Sala 2 · Condicionais", a posição do exercício e quanto da sala já foi feito. */
+function ondeEstou(sala) {
+  if (!sala) return null;
+  const pct = Math.round(100 * sala.feitos / sala.total);
+  return el('section', { className: 'exercicio-onde', 'aria-label': 'Onde você está na trilha' },
+    el('div', { className: 'onde-cabeca' },
+      el('span', { className: 'onde-sala' }, `Sala ${sala.numero}`),
+      el('strong', {}, sala.titulo),
+      el('span', { className: 'onde-posicao' }, `Exercício ${sala.posicao} de ${sala.total}`)),
+    el('p', { className: 'onde-descricao' }, 'Nesta sala você aprende: ', sala.descricao),
+    el('div', { className: 'onde-progresso' },
+      el('div', { className: 'barra', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': sala.total, 'aria-valuenow': sala.feitos },
+        el('i', { style: `width:${pct}%` })),
+      el('small', {}, sala.feitos ? `Você já fez ${sala.feitos} de ${sala.total} desta sala` : 'Você ainda não fez nenhum exercício desta sala')));
 }
 
 function listaCasos(casos, exercicio) {
@@ -83,7 +103,7 @@ function mostrarEvolucaoDoOvo(ovo, criatura = null) {
       criatura ? el('p', { className: 'texto-2' }, 'Agora ela luta com você: o desafio final da sala é a batalha contra o treinador. Com bytes, ela evolui na lojinha.') : null),
     acoes: [el('button', { className: 'botao', type: 'button', onclick: () => modal.fechar() }, 'Continuar')]
   });
-  setTimeout(() => { palco.replaceChildren(criarOvo(ovo.para, { cor: sessao.usuario?.avatar, pintura: sessao.usuario?.pintura, especie: criatura?.especie, forma: criatura?.forma })); palco.classList.add('ovo-mudou'); tocar('ovo'); soltarConfete(70); }, 900);
+  setTimeout(() => { palco.replaceChildren(criarOvo(ovo.para, { cor: sessao.usuario?.avatar, especie: criatura?.especie, forma: criatura?.forma })); palco.classList.add('ovo-mudou'); tocar('ovo'); soltarConfete(70); }, 900);
 }
 
 export async function paginaExercicio(id) {
@@ -238,11 +258,14 @@ export async function paginaExercicio(id) {
         exercicio.desafio_final ? el('span', { className: 'etiqueta etiqueta-final' }, 'Desafio final') : null,
         exercicio.concluido ? el('span', { className: 'etiqueta etiqueta-feito' }, 'Já concluído') : null)),
     el('main', { className: 'exercicio-corpo' },
+      ondeEstou(exercicio.sala),
       el('h1', {}, exercicio.titulo),
       licao,
       el('div', { className: 'parte-pergunta', hidden: Boolean(licao) },
         exercicio.tipo === 'conceito' ? el('p', { className: 'licao-contagem' }, 'Pergunta') : null,
-        el('section', { className: 'missao' }, el('div', { className: 'enunciado' }, textoRico(exercicio.enunciado))),
+        el('section', { className: 'missao missao-exercicio' },
+          el('p', { className: 'missao-exercicio-rotulo' }, icone('prancheta', { tamanho: 18 }), 'Sua missão'),
+          el('div', { className: 'enunciado' }, textoRico(exercicio.enunciado))),
         comoResponder(exercicio.tipo),
         tabelaExemplos(exercicio),
         exercicio.tipo === 'conceito' ? null : conceitosDoExercicio(exercicio.assuntos),

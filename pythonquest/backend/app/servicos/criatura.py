@@ -2,7 +2,7 @@
 
 Cinco notas, cada uma de 0 a 100, tiradas do que está gravado (envios, dicas, progresso). Todas dão para medir
 num dia só de uso:
-- certeira (Assertinho): acerta de primeira
+- certeira (Splashy): acerta de primeira
 - persistente (Whilinho): acerta depois de errar várias vezes (não desiste)
 - exploradora (Pytinho): quantidade de exercícios feitos
 - independente (Lambdinha): acerta sem abrir dica
@@ -21,7 +21,7 @@ from app.modelos import Compra, Envio, Exercicio, Matricula, ProgressoExercicio,
 from app.servicos.progressao import ESTAGIO_NASCEU, estagio_do_ovo
 
 ESPECIES = {
-    "certeira": {"formas": ["Assertinho", "Assertor", "Assertrix"], "nome": "Assertinho", "traco": "Acerta de primeira", "tipo": "Água", "habilidade": "Assert Certeiro",
+    "certeira": {"formas": ["Splashy", "Splashor", "Splashrix"], "nome": "Splashy", "traco": "Acerta de primeira", "tipo": "Água", "habilidade": "Assert Certeiro",
                  "frase": "Confere tudo antes de agir, como um assert, e quase nunca erra o alvo."},
     "persistente": {"formas": ["Whilinho", "Whilodon", "Whilossauro"], "nome": "Whilinho", "traco": "Não desiste", "tipo": "Fogo", "habilidade": "While True",
                     "frase": "Repete até conseguir, como um while. Cada erro deixa a armadura mais forte."},
