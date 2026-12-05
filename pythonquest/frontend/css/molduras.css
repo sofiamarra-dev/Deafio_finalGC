@@ -844,7 +844,7 @@ body:has(> .cena-noite):has(.app:not(.app-mundo)){background:transparent}
 .lojista[data-pernas="parado"] .lj-pernas-parado,.lojista[data-pernas="passo1"] .lj-pernas-passo1,.lojista[data-pernas="passo2"] .lj-pernas-passo2{visibility:visible}
 
 /* ================= o guia (Richard) ================= */
-.guia{position:fixed;inset:0;z-index:200}
+.guia-camada{position:fixed;inset:0;z-index:200}
 .guia-escuro{position:fixed;inset:0;background:rgba(6,8,11,.72)}
 .guia-foco{position:fixed;border:12px solid transparent;border-image:var(--mold-placa-verde);box-shadow:0 0 0 9999px rgba(6,8,11,.72);
   pointer-events:none;transition:left .7s ease-in-out,top .7s ease-in-out,width .7s ease-in-out,height .7s ease-in-out}
@@ -921,3 +921,11 @@ body:has(> .cena-noite):has(.app:not(.app-mundo)){background:transparent}
 .loja-fala-texto{display:block}
 @media (prefers-reduced-motion:reduce){.guia-corpo,.guia-seta,.guia-dialogo,.guia-pensamento i,.guia-brilhos,.guia-exclamacao{animation:none !important}
   .guia-personagem.guia-solto,.guia-dialogo,.guia-foco,.guia-seta{transition:none}}
+/* ajustes do perfil: o campo encolhe e o botão nunca sai da caixa; a caixa do apelido ocupa as duas linhas
+   (assim Turma e Tutorial ficam um embaixo do outro, sem buraco entre eles) */
+.livro-apelido{grid-template-columns:minmax(0,1fr)}
+.livro-apelido-linha input{width:0;flex:1 1 auto;min-width:0}
+.livro-apelido-linha .botao{flex:none}
+.livro-ajustes .livro-bloco-apelido{grid-column:2;grid-row:1 / span 2}
+.livro-ajustes .livro-bloco-acoes .botao{white-space:nowrap}
+.livro-ajustes.livro-ajustes{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}

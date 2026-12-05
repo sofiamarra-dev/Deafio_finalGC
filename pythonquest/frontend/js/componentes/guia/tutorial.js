@@ -31,8 +31,8 @@ export const ETAPAS = [
     texto: 'Travou? Abra o guia da sala. Tem explicação e exemplo de tudo, sem pressa.' },
   { rota: 'trilha', alvo: '.missao-criatura', pose: 'surpresa', titulo: 'Ovos',
     texto: () => (temCriatura()
-      ? 'Olha a sua criatura! Ela nasceu do seu ovo, e o jeito dela depende do seu jeito de estudar.'
-      : 'Olha só, o seu ovo! Ele choca quando você termina a primeira sala. O que nasce depende do seu jeito de estudar.') },
+      ? 'Olha a sua criatura! Ela nasceu do seu ovo. Cuida bem dela, que ela luta do seu lado!'
+      : 'Olha só, o seu ovo! Ele choca quando você termina a primeira sala. O que nasce? Surpresa! Pode ser qualquer CodeMon.') },
   { rota: 'trilha', alvo: '.no-batalha, .no-final:not(.no-concluido), .no-final', pose: 'surpresa', titulo: 'O treinador',
     texto: 'No fim de cada sala tem um treinador esperando! Vença a batalha de digitação para abrir a próxima arena.' },
   { rota: 'trilha', alvo: '.hud-nivel', pose: 'aponta', titulo: 'Nível e XP',
@@ -96,7 +96,7 @@ function abrir(inicio, { retomando = false } = {}) {
   richard.elemento.classList.add('guia-solto');
   const destaque = criarDestaque();
   const dialogo = criarDialogo({ nome: 'Richard', aoContinuar: () => aoContinuar?.(), aoPular: pular });
-  const camada = el('div', { className: 'guia' }, ...destaque.elementos, richard.elemento, dialogo.elemento);
+  const camada = el('div', { className: 'guia-camada' }, ...destaque.elementos, richard.elemento, dialogo.elemento);
   // clicar no Richard durante o tutorial também avança
   richard.elemento.addEventListener('click', () => aoContinuar?.());
 
