@@ -2,7 +2,8 @@
    Céu de entardecer, lua, poucas estrelas piscando, morros ao longe e o ovo num ninho no alto de uma colina.
    O desenho é feito no tamanho da janela (1 pixel de pixel art = ESCALA pixels da tela) e refeito quando ela muda.
    Nada vem de imagem externa; o ovo é o mesmo SVG do resto do site.
-   Versão limpa (página inicial): só o céu e as estrelas, num degradê que termina no grafite da página. */
+   Versão limpa (página inicial): só o céu e as estrelas, num degradê que termina no grafite da página.
+   Versão noite (fundo das páginas do jogo): o céu da página inicial (azul que termina no grafite), com a lua crescente e as estrelas. */
 import { el } from '../util.js';
 import { criarOvo } from './ovo.js';
 
@@ -13,6 +14,7 @@ const PERTO = ['#355a3a', '#2c4d33'];
 const GRAMA = ['#1f4a27', '#285c2f', '#337038', '#3f8442'];
 const BEIRA = '#5aa64f';
 const LUA = ['#fff4d6', '#f1dfae', '#c9b88f'];
+const NOITE = LIMPO;                                                               // céu do fundo das páginas: o mesmo da página inicial
 const NINHO = ['#4a2f17', '#6b4423', '#8a5a2e', '#a8733d'];
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
@@ -31,22 +33,36 @@ function faixa(cores, t, x, y) {
 }
 
 /* Onde fica cada coisa, para um desenho de L x A pixels. */
-function medidas(L, A, estreita) {
+/* 'alvo' (opcional): onde o topo do morro deve ficar, em pixels do desenho, com um trecho plano ('plato') no meio,
+   para uma coisa da página ficar em cima dele (o pódio do Ranking). */
+function medidas(L, A, estreita, alvo = null) {
   const horizonte = Math.round(A * 0.62);
-  const colinaX = estreita ? Math.round(L / 2) : Math.round(L * 0.2);
-  const colinaTopo = Math.round(A * (estreita ? 0.8 : 0.72));
+  const colinaX = alvo ? alvo.x : estreita ? Math.round(L / 2) : Math.round(L * 0.2);
+  const colinaTopo = alvo ? alvo.y : Math.round(A * (estreita ? 0.8 : 0.72));
+  const plato = alvo ? alvo.plato : 0;
   const meiaLargura = Math.max(40, L * 0.22);
-  const chao = Math.round(A * 0.9);
+  const chao = Math.max(colinaTopo + 6, Math.round(A * 0.9));
   return {
     horizonte, colinaX, colinaTopo, lua: [Math.round(L * 0.8), Math.max(14, Math.round(A * 0.15))],
-    colina: x => Math.min(chao, colinaTopo + Math.round(((x - colinaX) / meiaLargura) ** 2 * 30)),
+    colina: x => Math.min(chao, colinaTopo + Math.round((Math.max(0, Math.abs(x - colinaX) - plato) / meiaLargura) ** 2 * 30)),
     morroLonge: x => horizonte - Math.round(6 + 5 * Math.sin(x / 9) + 3 * Math.sin(x / 4.3 + 1)),
     morroPerto: x => horizonte + 4 - Math.round(4 + 4 * Math.sin(x / 13 + 2) + 2 * Math.sin(x / 5.1))
   };
 }
 
-function pintarFundo(ctx, L, A, m, limpa, comOvo = true) {
+function pintarFundo(ctx, L, A, m, limpa, comOvo = true, noite = false) {
   const pinta = (x, y, cor) => { ctx.fillStyle = cor; ctx.fillRect(x, y, 1, 1); };
+  if (noite) {
+    const img = ctx.createImageData(L, A), cache = {};
+    const rgbDe = cor => cache[cor] || (cache[cor] = [1, 3, 5].map(i => parseInt(cor.slice(i, i + 2), 16)));
+    pintarNoite((x, y, cor) => {
+      if (x < 0 || y < 0 || x >= L || y >= A) return;
+      const c = rgbDe(cor), i = (y * L + x) * 4;
+      img.data[i] = c[0]; img.data[i + 1] = c[1]; img.data[i + 2] = c[2]; img.data[i + 3] = 255;
+    }, L, A, m);
+    ctx.putImageData(img, 0, 0);
+    return;
+  }
   const ceu = limpa ? LIMPO : CEU;
   for (let y = 0; y < (limpa ? A : m.horizonte + 4); y++) for (let x = 0; x < L; x++) pinta(x, y, faixa(ceu, y / (limpa ? A : m.horizonte), x, y));
 
@@ -76,6 +92,17 @@ function pintarFundo(ctx, L, A, m, limpa, comOvo = true) {
   }
 }
 
+/* Fundo das páginas: o céu da página inicial em faixas com pontilhado e a lua crescente. */
+function pintarNoite(pinta, L, A, m) {
+  for (let y = 0; y < A; y++) for (let x = 0; x < L; x++) pinta(x, y, faixa(NOITE, y / A, x, y));
+  const [lx, ly] = m.lua;                              // a mesma lua crescente da tela de início
+  for (let y = ly - 10; y < ly + 10; y++) for (let x = lx - 10; x < lx + 10; x++) {
+    const dentro = (x - lx) ** 2 + (y - ly) ** 2 <= 64;
+    const comido = (x - lx - 4) ** 2 + (y - ly + 3) ** 2 <= 49;
+    if (dentro && !comido) pinta(x, y, (x - lx + 4) + (y - ly - 4) < -3 ? LUA[0] : (x + y) % 7 === 0 ? LUA[2] : LUA[1]);
+  }
+}
+
 /* Estrelas: poucas, espalhadas, longe da lua. Cada uma pisca no seu ritmo. */
 function sortearEstrelas(L, m) {
   const sorte = aleatorio(42), lista = [];
@@ -102,24 +129,31 @@ function pintarEstrelas(ctx, estrelas, t) {
   }
 }
 
-export function criarCenaLogin({ limpa = false, comOvo = !limpa } = {}) {
+/* morroEm (opcional): função que devolve o elemento da página que deve ficar em cima do morro; o morro é
+   desenhado embaixo dele (centro e base do elemento) e acompanha quando ele muda de lugar. */
+export function criarCenaLogin({ limpa = false, noite = false, comOvo = !limpa && !noite, morroEm = null } = {}) {
   const tela = el('canvas', { className: 'cena-login-tela' });
   const ctx = tela.getContext('2d');
   const ovo = el('div', { className: 'cena-login-ovo', hidden: !comOvo }, criarOvo(0));
-  const cena = el('div', { className: limpa ? 'cena-login cena-limpa' : 'cena-login', 'aria-hidden': 'true' }, tela, ovo);
+  const cena = el('div', { className: `cena-login${limpa ? ' cena-limpa' : ''}${noite ? ' cena-noite' : ''}`, 'aria-hidden': 'true' }, tela, ovo);
   const fundo = document.createElement('canvas');
-  let estrelas = [];
+  let estrelas = [], ultimoAlvo = '';
 
   function montar() {
     const largura = window.innerWidth, altura = window.innerHeight;
     const escala = largura < 600 ? 3 : 4;
     const L = Math.ceil(largura / escala), A = Math.ceil(altura / escala);
-    const m = medidas(L, A, largura < 900);
+    const caixa = morroEm?.()?.getBoundingClientRect();
+    const alvo = caixa && caixa.width ? { x: Math.round((caixa.left + caixa.width / 2) / escala), y: Math.round((caixa.bottom - 8) / escala),
+      plato: Math.round(caixa.width / 2 / escala) } : null;
+    ultimoAlvo = caixa ? `${Math.round(caixa.left)},${Math.round(caixa.bottom)},${Math.round(caixa.width)}` : '';
+    const m = medidas(L, A, largura < 900, alvo);
     tela.width = fundo.width = L; tela.height = fundo.height = A;
     tela.style.width = `${L * escala}px`; tela.style.height = `${A * escala}px`;   // ampliação inteira: pixels iguais
     if (limpa) m.lua = [-999, -999];                 // sem lua: nenhuma estrela é afastada
-    pintarFundo(fundo.getContext('2d'), L, A, m, limpa, comOvo);
-    estrelas = sortearEstrelas(L, limpa ? { ...m, horizonte: Math.round(A * 0.75) } : m);
+    if (noite) m.lua = [Math.round(L * 0.9), Math.max(18, Math.round(A * 0.16))];   // a lua no canto, longe do conteúdo
+    pintarFundo(fundo.getContext('2d'), L, A, m, limpa, comOvo, noite);
+    estrelas = sortearEstrelas(L, limpa || noite ? { ...m, horizonte: Math.round(A * 0.75) } : m);
     Object.assign(ovo.style, {
       left: `${(m.colinaX - 9.5) * escala}px`, top: `${(m.colinaTopo - 20) * escala}px`, width: `${19 * escala}px`
     });
@@ -135,7 +169,14 @@ export function criarCenaLogin({ limpa = false, comOvo = !limpa } = {}) {
   const parado = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   let jaApareceu = false;                              // a cena é criada antes de entrar na página
   const relogio = setInterval(() => {
-    if (cena.isConnected) { jaApareceu = true; if (!parado) desenhar(performance.now()); }
+    if (cena.isConnected) {
+      jaApareceu = true;
+      if (morroEm) {   // o elemento mudou de lugar (trocou a aba, a página carregou): o morro vai junto
+        const c = morroEm()?.getBoundingClientRect();
+        if ((c ? `${Math.round(c.left)},${Math.round(c.bottom)},${Math.round(c.width)}` : '') !== ultimoAlvo) montar();
+      }
+      if (!parado) desenhar(performance.now());
+    }
     else if (jaApareceu) { clearInterval(relogio); window.removeEventListener('resize', aoMudarTamanho); }
   }, 250);
   return cena;

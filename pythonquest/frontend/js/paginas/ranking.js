@@ -23,24 +23,25 @@ function linhaRanking(l, escopo) {
       escopo === 'turma' && l.xp_turma ? el('small', { className: 'ranking-partes' }, `trilha ${l.xp_trilha} + turma ${l.xp_turma}`) : null));
 }
 
-/* O pódio fica direto na grama do mundo pintado, com degraus de pedra.
-   Sempre três degraus (2º, 1º, 3º): lugar sem ninguém aparece como vaga livre, e o 1º fica no meio. */
+/* O pódio fica em cima do morro do mundo pintado, com pedestais de pedra do 1º ao 10º lugar.
+   Uma escadinha só, subindo do 10º até o 1º (o mais alto, na ponta direita); do 4º ao 10º os pedestais são menores. Lugar sem ninguém aparece como vaga livre. */
+const ORDEM_PODIO = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
 function podio(linhas) {
   return el('section', { className: 'ranking-palco', 'aria-hidden': 'true' },
-    podioLugares([[linhas[1], 2], [linhas[0], 1], [linhas[2], 3]]));
+    podioLugares(ORDEM_PODIO.map(p => [linhas[p - 1], p])));
 }
 
 function podioLugares(ordem) {
   return el('div', { className: 'podio' }, ordem.map(([l, posicao]) => !l
-    ? el('div', { className: `podio-lugar podio-vago lugar-${posicao}` },
+    ? el('div', { className: `podio-lugar podio-vago lugar-${posicao}${posicao > 3 ? ' podio-pequeno' : ''}` },
         el('span', { className: 'podio-nome' }, 'Vaga livre'),
-        el('div', { className: 'podio-degrau' }, String(posicao)))
-    : el('a', { className: `podio-lugar lugar-${l.posicao}`, href: '#perfil/' + l.id },
+        el('div', { className: 'podio-degrau' }, el('span', { className: 'podio-medalha' }, String(posicao))))
+    : el('a', { className: `podio-lugar lugar-${l.posicao}${l.posicao > 3 ? ' podio-pequeno' : ''}`, href: '#perfil/' + l.id },
       el('div', { className: 'podio-ovo' }, criarOvo(l.ovo, { cor: l.cor, especie: l.especie, forma: l.forma })),
       el('span', { className: 'podio-nome' }, l.nome),
-      l.titulo ? el('span', { className: 'titulo-jogador' }, l.titulo) : null,
+      l.titulo && l.posicao <= 3 ? el('span', { className: 'titulo-jogador' }, l.titulo) : null,
       el('span', { className: 'podio-xp' }, `${l.xp} XP`),
-      el('div', { className: 'podio-degrau' }, String(l.posicao)))));
+      el('div', { className: 'podio-degrau' }, el('span', { className: 'podio-medalha' }, String(l.posicao))))));
 }
 
 async function conteudoRanking(escopo) {
@@ -85,7 +86,7 @@ export async function paginaRanking() {
   mostrar(escopoAtual);
   // o mesmo céu noturno das telas de entrada na tela toda, placa pendurada por correntes e painel de RPG
   const mundo = el('div', { className: 'ranking-mundo' },
-    criarCenaLogin({ comOvo: false }),
+    criarCenaLogin({ comOvo: false, morroEm: () => document.querySelector('.ranking-palco') }),
     el('div', { className: 'ranking-cena' },
       el('header', { className: 'ranking-placa' },
         el('h1', {}, 'Ranking'),

@@ -2,6 +2,7 @@
 
    A casca do app é a de um jogo: uma barra de HUD no topo (marca, navegação e o progresso do jogador)
    e o conteúdo ocupando a largura da tela. No celular, a navegação desce para uma barra embaixo. */
+import { criarCenaLogin } from './cena-login.js';
 import { el, irPara } from '../util.js';
 import { sessao } from '../estado.js';
 import { api } from '../api.js';
@@ -92,6 +93,13 @@ const PAGINAS_DO_ALUNO = [
 /* jogador: o resumo que a página já tem (nível, XP, sequência, bytes). Sem ele, o HUD busca sozinho.
    largo: a página usa a largura toda (a arena, por exemplo). largo: 'mundo' tira também as margens: o cenário vai de
    uma borda à outra da tela (a trilha). */
+/* Fundo de noite (céu, lua e estrelas, como na tela de início) atrás das páginas do jogo.
+   É criado uma vez só, direto no body: as páginas são refeitas toda hora e o céu não pode piscar junto.
+   O CSS esconde o céu na trilha (que tem o seu cenário) e nas páginas públicas. */
+function garantirCeuNoturno() {
+  if (!document.querySelector('body > .cena-noite')) document.body.prepend(criarCenaLogin({ noite: true }));
+}
+
 export function layoutApp(conteudo, { ativo = 'trilha', lateral = null, jogador = null, largo = false } = {}) {
   const aluno = sessao.usuario?.papel === 'aluno';
   const sair = el('button', { className: 'hud-botao', type: 'button', 'aria-label': 'Sair', title: 'Sair', onclick: async () => {
@@ -122,6 +130,7 @@ export function layoutApp(conteudo, { ativo = 'trilha', lateral = null, jogador 
       aluno ? montarHud(jogador) : el('span', { className: 'hud-quem' }, sessao.usuario?.nome || ''),
       el('div', { className: 'hud-acoes' }, som, sair)));
 
+  garantirCeuNoturno();
   return el('div', { className: `app${largo ? ' app-largo' : ''}${largo === 'mundo' ? ' app-mundo' : ''}` }, hud,
     el('div', { className: `app-corpo${lateral ? ' app-com-lateral' : ''}` },
       el('main', { className: 'coluna-centro' }, conteudo),

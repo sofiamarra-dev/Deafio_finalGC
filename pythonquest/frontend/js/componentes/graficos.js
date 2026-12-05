@@ -13,9 +13,10 @@ export function graficoAtividade(dias) {
     const rotulo = `${data.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}: ${d.acertos} certo(s), ${erros} com erro`;
     return el('div', { className: 'coluna-dia', title: rotulo, role: 'img', 'aria-label': rotulo },
       el('div', { className: 'pilha', style: `height:${(100 * d.envios / maximo).toFixed(1)}%` },
+        d.envios ? el('b', { className: 'pilha-total', 'aria-hidden': 'true' }, String(d.envios)) : null,
         erros ? el('i', { className: 'parte-erro', style: `flex:${erros}` }) : null,
         d.acertos ? el('i', { className: 'parte-acerto', style: `flex:${d.acertos}` }) : null),
-      el('span', { className: 'rotulo-dia' }, DIAS[data.getDay()]));
+      el('span', { className: 'rotulo-dia' }, DIAS[data.getDay()], el('small', {}, String(data.getDate()))));
   });
   return el('div', { className: 'grafico' },
     el('div', { className: 'legenda' },
@@ -27,7 +28,7 @@ export function graficoAtividade(dias) {
 /* Lista de barras horizontais (0 a 100%). */
 export function barrasPorcentagem(itens, { rotulo, valor, detalhe }) {
   return el('ul', { className: 'barras-h' }, itens.map(item => el('li', { title: detalhe(item) },
-    el('span', { className: 'barras-h-nome' }, rotulo(item)),
+    el('span', { className: 'barras-h-nome' }, rotulo(item), el('small', {}, detalhe(item))),
     el('div', { className: 'barras-h-trilho' }, el('i', { style: `width:${valor(item)}%` })),
     el('span', { className: 'barras-h-valor' }, `${valor(item)}%`))));
 }

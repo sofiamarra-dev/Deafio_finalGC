@@ -13,7 +13,7 @@ import { soltarConfete } from '../componentes/confete.js';
 import { criarElixir } from '../componentes/elixir.js';
 import { vestirBatalha } from '../componentes/cenario.js';
 import { criarFundoLoja } from '../componentes/fundo-loja.js';
-import { criarVendedora } from '../componentes/vendedora.js';
+import { criarPersonagem } from '../componentes/guia/personagem.js';
 
 /* [aba, nome da aba, ícone, [[categoria (ou lista de categorias), título da seção, explicação], ...]] */
 const ABAS = [
@@ -140,18 +140,45 @@ function mostrarEvolucao(depois, forma) {
   }, 3300);
 }
 
+/* O Richard atrás do balcão. Clicar nele (fora do tutorial) faz ele reagir: uma fala nova e uma animação. */
+const FALAS_DO_RICHARD = [
+  ['aceno', 'Fala, aventureiro! Tá precisando de alguma coisa?'],
+  ['pensa', 'Hmm... um elixir de evolução cairia bem na sua criatura, hein?'],
+  ['comemora', 'Cada exercício novo que você acerta vira bytes. É assim que se enche o bolso!'],
+  ['surpresa', 'Opa! Não aperta tanto, que eu derrubo as poções da prateleira!'],
+  ['fala', 'Escudo de sequência é seguro: se faltar um dia de estudo, ele protege os seus dias seguidos.'],
+  ['aceno', 'Travou num exercício? O guia da sala explica tudo. Eu também leio às vezes.'],
+  ['comemora', 'Preço justo, palavra de Richard!']
+];
+function vendedor(falaInicial) {
+  const richard = criarPersonagem({ pixel: 4 });
+  const texto = el('span', { className: 'loja-fala-texto' }, falaInicial);
+  let vez = 0, falando = null;
+  const reagir = () => {
+    const [pose, frase] = FALAS_DO_RICHARD[vez++ % FALAS_DO_RICHARD.length];
+    richard.pose(pose, 'dir');
+    texto.textContent = frase;
+    richard.falar(true);
+    clearTimeout(falando);
+    falando = setTimeout(() => { richard.falar(false); if (pose === 'pensa' || pose === 'surpresa') richard.pose('parado'); }, 1600);
+  };
+  const botao = el('button', { type: 'button', className: 'loja-richard', title: 'Falar com o Richard', 'aria-label': 'Falar com o Richard', onclick: reagir },
+    richard.elemento);
+  return el('div', { className: 'loja-vendedora' }, botao,
+    el('p', { className: 'loja-fala', 'aria-live': 'polite' }, el('strong', {}, 'Richard'), texto));
+}
+
 function topo(dados) {
   const g = dados.ganhos;
-  // a barraca: a Bia (a vendedora) atrás do balcão com um balão de fala, na frente da parede de prateleiras da loja, com o toldo em cima.
+  // a barraca: o Richard (o lojista) atrás do balcão com um balão de fala, na frente da parede de prateleiras da loja, com o toldo em cima.
   // A fala muda com o saldo do aluno (que vem do servidor).
   const fala = dados.saldo
-    ? 'Oi! Eu sou a Bia. Escolha uma aba aqui embaixo e troque seus bytes por elixires, escudos e enfeites.'
-    : 'Oi! Eu sou a Bia. Você ainda não tem bytes: resolva exercícios novos na trilha e volte aqui para comprar.';
+    ? 'E aí! Eu sou o Richard, o lojista. Escolha uma aba aqui embaixo e troque seus bytes por elixires, escudos e enfeites.'
+    : 'E aí! Eu sou o Richard, o lojista. Você ainda não tem bytes: resolva exercícios novos na trilha e volte aqui para comprar.';
   const barraca = el('section', { className: 'loja-topo loja-barraca' },
-    el('div', { className: 'loja-vendedora' },
-      criarVendedora(),
-      el('p', { className: 'loja-fala' }, el('strong', {}, 'Bia'), fala)),
+    vendedor(fala),
     el('div', { className: 'loja-saldo' },
+      el('p', { className: 'loja-placa-titulo' }, 'Seu saldo'),
       el('p', { className: 'saldo-numero', title: `Você ganhou ${g.do_xp} com XP, ${g.das_conquistas} com conquistas e ${g.das_batalhas} com batalhas.` },
         icone('moeda', { tamanho: 32 }), el('span', {}, String(dados.saldo)), el('small', {}, 'bytes')),
       el('p', { className: 'texto-2' }, 'Cada exercício novo que você acerta dá bytes.'),
@@ -160,6 +187,7 @@ function topo(dados) {
         el('li', {}, icone('fogo', { tamanho: 20 }), dados.sequencia === 1 ? '1 dia seguido' : `${dados.sequencia} dias seguidos`),
         el('li', {}, icone('escudo', { tamanho: 20 }), dados.escudos === 1 ? '1 escudo guardado' : `${dados.escudos} escudos guardados`))));
   barraca.prepend(criarFundoLoja());
+  barraca.append(el('div', { className: 'loja-balcao', 'aria-hidden': 'true' }));   // o balcão de madeira embaixo
   return barraca;
 }
 

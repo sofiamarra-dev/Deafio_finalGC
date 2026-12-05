@@ -300,9 +300,8 @@ async function paginaDaBatalha(moduloId) {
         } }, 'Tentar de novo'))));
   }
 
-  // voltando para uma batalha em andamento (ou recarregando a página): retoma depois que a tela entrar na página
-  if (s.batalha && s.batalha.estado === 'andamento') ciclo.depois(0, turno);
-  else telaInicial();
+  // saiu no meio e voltou (ou recarregou a página): a batalha recomeça do zero ao apertar "Começar batalha"
+  telaInicial();
   return tela;
 }
 

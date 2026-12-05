@@ -2,6 +2,7 @@
    Página da esquerda: a ficha do treinador (criatura, nome, título, nível, sequência, turma e apelido).
    Página da direita: abas Resumo, CodeDex (a enciclopédia das criaturas, como uma Pokédex) e Conquistas.
    No perfil de um colega aparece só o que é público. */
+import { estadoTutorial, continuarTutorial, recomecarTutorial } from '../componentes/guia/tutorial.js';
 import { el, irPara } from '../util.js';
 import { api } from '../api.js';
 import { sessao } from '../estado.js';
@@ -114,12 +115,13 @@ function paginaFicha(perfil, recarregarCom) {
         el('span', { className: 'livro-barra', role: 'progressbar', 'aria-label': 'XP até o próximo nível',
           'aria-valuemin': j.xp_inicio_nivel, 'aria-valuemax': j.xp_proximo_nivel, 'aria-valuenow': j.xp }, el('i', { style: `width:${pct}%` })),
         el('small', {}, `${j.xp} XP · faltam ${j.xp_proximo_nivel - j.xp} para o nível ${j.nivel + 1}`)),
-      faixa('Ovo', ESTAGIOS[estagio].nome),
-      faixa('Sequência', diasTexto(j.sequencia.dias)),
-      faixa('Melhor sequência', diasTexto(j.sequencia.melhor))),
-    perfil.proprio && perfil.turmas ? blocoTurma(perfil, async () => recarregarCom(await api.perfil())) : null,
-    perfil.proprio ? el('div', { className: 'livro-bloco' }, el('h3', {}, 'Como você aparece'), formularioApelido(perfil, recarregarCom))
-      : el('a', { className: 'botao secundario pequeno livro-voltar', href: '#ranking' }, 'Voltar para o ranking'))),
+      // ovo e sequências lado a lado, numa linha só, para a ficha caber na tela
+      el('div', { className: 'livro-atributos livro-atributos-ficha' },
+        faixa('Ovo', ESTAGIOS[estagio].nome),
+        faixa('Sequência', diasTexto(j.sequencia.dias)),
+        faixa('Melhor sequência', diasTexto(j.sequencia.melhor)))),
+    // turma e apelido ficam na aba Resumo, do lado direito
+    perfil.proprio ? null : el('a', { className: 'botao secundario pequeno livro-voltar', href: '#ranking' }, 'Voltar para o ranking'))),
     el('div', { className: 'dex-grade-som', 'aria-hidden': 'true' }));
 }
 
@@ -145,7 +147,17 @@ function cartaoCriatura(c, proprio) {
         : el('p', { className: 'campo-ajuda' }, 'Ainda pode mudar: a espécie só fica definida quando o ovo choca, no fim da primeira sala.')));
 }
 
-function abaResumo(perfil) {
+/* Ajuste do tutorial com o Richard: continuar de onde parou (se parou no meio) ou recomeçar do zero. */
+function blocoTutorial() {
+  const { estado } = estadoTutorial();
+  return el('div', { className: 'livro-bloco' }, el('h3', {}, 'Tutorial'),
+    el('p', { className: 'campo-ajuda' }, estado === 'andamento' ? 'Você parou o tutorial no meio.' : 'O Richard mostra de novo como o jogo funciona.'),
+    el('div', { className: 'livro-bloco-acoes' },
+      estado === 'andamento' ? el('button', { type: 'button', className: 'botao pequeno', onclick: continuarTutorial }, 'Continuar o tutorial') : null,
+      el('button', { type: 'button', className: `botao pequeno${estado === 'andamento' ? ' secundario' : ''}`, onclick: recomecarTutorial }, 'Recomeçar o tutorial')));
+}
+
+function abaResumo(perfil, recarregarCom) {
   const ganhas = perfil.conquistas.filter(c => c.ganhou).length;
   const e = perfil.estatisticas;
   const medalha = (ic, rotulo, valor) => el('div', { className: 'livro-medalha' },
@@ -161,7 +173,12 @@ function abaResumo(perfil) {
     e ? el('div', { className: 'livro-atributos' },
       faixa('Envios certos', String(e.acertos)),
       faixa('Envios com erro', String(e.erros)),
-      faixa('Taxa de acerto', e.taxa_acerto === null ? 'sem envios ainda' : e.taxa_acerto + '%')) : null
+      faixa('Taxa de acerto', e.taxa_acerto === null ? 'sem envios ainda' : e.taxa_acerto + '%')) : null,
+    // só no seu próprio perfil: a turma e o apelido que aparece no ranking, lado a lado
+    perfil.proprio ? el('div', { className: 'livro-ajustes' },
+      perfil.turmas ? blocoTurma(perfil, async () => recarregarCom(await api.perfil())) : null,
+      el('div', { className: 'livro-bloco' }, el('h3', {}, 'Como você aparece'), formularioApelido(perfil, recarregarCom)),
+      blocoTutorial()) : null
   ];
 }
 
@@ -206,14 +223,14 @@ function abaConquistas(perfil) {
 }
 
 let abaGuardada = 'resumo';
-function paginaAbas(perfil) {
+function paginaAbas(perfil, recarregarCom) {
   const ABAS = [['resumo', 'Resumo', abaResumo], ['codedex', 'CodeDex', abaCodeDex], ['conquistas', 'Conquistas', abaConquistas]];
   const conteudo = el('div', { className: 'livro-conteudo', role: 'tabpanel' });
-  const botoes = ABAS.map(([id, nome]) => el('button', { type: 'button', role: 'tab', className: 'livro-aba', onclick: () => trocar(id) }, nome));
+  const botoes = ABAS.map(([id, nome]) => el('button', { type: 'button', role: 'tab', className: 'livro-aba', 'data-aba': id, onclick: () => trocar(id) }, nome));
   function trocar(id) {
     abaGuardada = id;
     ABAS.forEach(([a], k) => botoes[k].setAttribute('aria-selected', String(a === id)));
-    conteudo.replaceChildren(...ABAS.find(([a]) => a === id)[2](perfil).filter(Boolean));
+    conteudo.replaceChildren(...ABAS.find(([a]) => a === id)[2](perfil, recarregarCom).filter(Boolean));
   }
   trocar(abaGuardada);
   // metade direita: o visor com o nome do aparelho, as abas como botões azuis e a tela grande
@@ -228,7 +245,7 @@ function montar(perfil, pagina) {
   return [el('div', { className: 'livro' },
     paginaFicha(perfil, recarregarCom),
     el('div', { className: 'livro-lombada', 'aria-hidden': 'true' }),
-    paginaAbas(perfil))];
+    paginaAbas(perfil, recarregarCom))];
 }
 
 export async function paginaPerfil(id) {
