@@ -230,20 +230,30 @@
 .hud-acoes{gap:6px}
 /* tudo alinhado e do mesmo tamanho: itens do menu com a mesma largura e o ícone numa caixa igual (pixels de 3px em todos);
    à direita, nível, contadores e botões com a mesma altura */
-.menu-item{width:84px;min-width:84px;height:58px;justify-content:center;padding:0 2px}
+.menu-item{width:90px;min-width:90px;height:62px;justify-content:center;padding:0 2px}
 .menu-icone{display:grid;place-items:center;width:36px;height:36px}
 .menu-item .menu-icone svg{width:auto;height:auto}
 .menu-item > span:last-child{line-height:1;white-space:nowrap}
 .hud-jogador,.hud-acoes{align-items:center}
 /* menu no centro da tela: três colunas, as dos lados com a mesma largura */
 .hud-topo{display:grid;grid-template-columns:1fr auto 1fr;gap:18px}
+@media (min-width:761px){.hud-topo{height:72px}}   /* no celular fica a altura menor do base.css */
 .hud-topo .marca{justify-self:start}
 .hud-topo .menu-topo{margin:0;justify-self:center}
 .hud-direita{justify-self:end;display:flex;align-items:center;gap:12px}
-.hud-nivel,.hud-chip,.hud-botao{height:44px;box-sizing:border-box}
+.hud-nivel,.hud-chip,.hud-botao{height:46px;box-sizing:border-box}
 .hud-chip{min-width:64px;justify-content:center;gap:8px;padding:0 12px}
-.hud-botao{width:44px;display:grid;place-items:center}
-.hud-nivel{display:flex;align-items:center}
+.hud-botao{width:46px;display:grid;place-items:center}
+/* o escudo do nível com a mesma folga que a moeda tem dentro do bloco dela */
+.hud-nivel{display:flex;align-items:center;padding:0 12px 0 10px}
+.hud-selo{width:30px;height:32px;font-size:17px;padding-bottom:5px}
+/* Menu lateral do painel do professor: o mesmo azulejo do menu do topo, mas deitado (ícone à esquerda e nome ao lado),
+   ocupando a largura da coluna. Assim nomes compridos como "Visão da turma" cabem inteiros. */
+.prof-abas{gap:4px}
+.prof-abas .menu-item{width:100%;min-width:0;height:52px;flex-direction:row;justify-content:flex-start;gap:12px;padding:0 16px;font-size:12px}
+.prof-abas .menu-item svg{width:24px;height:24px;flex:none}
+.prof-abas .menu-item:hover svg{transform:none}
+@media (max-width:860px){.prof-abas .menu-item{width:auto;height:46px;padding:0 12px}}
 
 /* ===== Tudo em pixel art =====
    Nenhum canto arredondado no site: cartas, botões, etiquetas, barras e caixas ficam com canto reto, como os sprites.
