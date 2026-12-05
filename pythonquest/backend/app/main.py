@@ -14,7 +14,8 @@ from app.config import obter_configuracao
 from app.diagnostico import conferir_banco
 import app.servicos.xp_turma  # noqa: F401  (liga o XP da turma nos ganchos das tentativas)
 import app.servicos.conquistas_professor  # noqa: F401  (liga as conquistas automáticas)
-from app.rotas import arena, atividades, conquistas, batalha, contas, exercicios, loja, perfil, professor, publicacoes, saude, trilha
+from app.rotas import (arena, atividades, conquistas, batalha, contas, exercicios, integracao, loja, perfil, professor,
+                       publicacoes, saude, trilha)
 
 log = logging.getLogger("uvicorn.error")
 
@@ -89,7 +90,7 @@ def criar_app() -> FastAPI:
     # Em produção a documentação automática da API fica desligada: ela lista todas as rotas para qualquer visitante.
     app = FastAPI(title="PythonQuest", docs_url=None if producao else "/api/docs",
                   openapi_url=None if producao else "/api/openapi.json", lifespan=ciclo_de_vida)
-    for modulo in (saude, contas, trilha, exercicios, conquistas, perfil, loja, batalha, arena, professor, atividades, publicacoes):
+    for modulo in (saude, contas, trilha, exercicios, conquistas, perfil, loja, batalha, arena, professor, atividades, publicacoes, integracao):
         app.include_router(modulo.rotas)
 
     @app.middleware("http")

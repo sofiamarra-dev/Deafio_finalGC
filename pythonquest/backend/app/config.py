@@ -55,6 +55,9 @@ class Configuracao(BaseSettings):
     ia_dicas: bool = True
     ia_gerar_atividades: bool = False  # gerar questões a partir de um PDF (aba Atividades → Importar)
 
+    # Automações de fora do site (n8n): token das rotas /api/integracao. Vazio = rotas desligadas.
+    integracao_token: str = ""
+
     @field_validator("url_banco")
     @classmethod
     def sqlite_relativo_ao_backend(cls, url: str) -> str:
