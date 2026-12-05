@@ -136,10 +136,10 @@ def _sortear_linhas(sessao: Session, modulo_id: str) -> list[str]:
 
 
 def tempo_do_treinador_ms(linha: str, ordem_da_sala: int) -> int:
-    """Quanto o treinador leva para digitar a linha: 1,5 s para começar e mais um tanto por letra,
-    de 480 ms por letra na Sala 1 até 280 ms na Sala 6 (nunca menos que 250 ms)."""
-    por_letra = max(250, 480 - 40 * (ordem_da_sala - 1))
-    return 1500 + len(linha) * por_letra
+    """Quanto o treinador leva para digitar a linha: 3 s para começar e mais um tanto por letra,
+    de 650 ms por letra na Sala 1 até 450 ms na Sala 6 (nunca menos que 350 ms)."""
+    por_letra = max(350, 650 - 40 * (ordem_da_sala - 1))
+    return 3000 + len(linha) * por_letra
 
 
 def ficha_da_criatura(sessao: Session, aluno: Usuario) -> dict:
@@ -155,9 +155,11 @@ def ficha_da_criatura(sessao: Session, aluno: Usuario) -> dict:
 def iniciar(sessao: Session, aluno: Usuario, modulo: Modulo) -> Batalha:
     if not pronto_para_batalha(sessao, aluno, modulo.id):
         raise BatalhaRecusada("Conclua os exercícios Fácil e Intermediário da sala para enfrentar o treinador.")
+    # sair no meio e voltar recomeça do zero: a batalha antiga é cancelada (e continua contando como tentativa)
     andamento = batalha_em_andamento(sessao, aluno.id, modulo.id)
     if andamento:
-        return andamento
+        andamento.estado = "cancelada"
+        sessao.flush()
     meu, treinador = ficha_da_criatura(sessao, aluno), treinador_da_sala(modulo)
     batalha = Batalha(aluno_id=aluno.id, modulo_id=modulo.id, perguntas=_sortear_linhas(sessao, modulo.id),
                       vida_aluno=meu["vida"], vida_maxima_aluno=meu["vida"],

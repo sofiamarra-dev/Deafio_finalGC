@@ -4,12 +4,54 @@ ordem: 1
 titulo: Fundamentos de Python
 descricao: Variáveis, tipos, print, input e operadores.
 guia: |
-  print() mostra um valor na tela: print("Olá") escreve Olá.
-  input() lê uma linha digitada e devolve sempre um TEXTO (str).
-  Para fazer conta com o que foi digitado, converta: int(input()) para inteiros, float(input()) para decimais.
-  Variáveis guardam valores: idade = 15.
-  Operadores: + soma, - subtrai, * multiplica, / divide (resultado decimal), // divisão inteira, % resto, `**` potência.
-  Com textos, + junta: "Py" + "thon" vira "Python".
+  ## 1. Mostrar na tela: `print()`
+  O `print()` faz o programa "falar". O que estiver dentro dos parênteses aparece na tela.
+  Texto vai **entre aspas**. Número vai **sem aspas**.
+  ```
+  print("Olá!")
+  print(10)
+  ```
+  Na tela aparece: Olá! e depois 10.
+
+  ## 2. Guardar valores: variáveis
+  Uma variável é uma **caixinha com nome**. O sinal `=` quer dizer "guarde", e não "igual".
+  ```
+  idade = 15
+  print(idade)
+  ```
+  Na tela aparece: 15.
+
+  ## 3. Ler o que a pessoa digita: `input()`
+  O `input()` espera a pessoa digitar e devolve o que foi digitado **sempre como texto**.
+  ```
+  nome = input()
+  print("Oi, " + nome)
+  ```
+  Se a pessoa digitar Ana, aparece: Oi, Ana.
+
+  ## 4. Fazer conta com o que foi digitado
+  Texto não faz conta. Primeiro **converta**: `int()` para número inteiro, `float()` para número com vírgula.
+  ```
+  n = int(input())
+  print(n * 2)
+  ```
+  Se a pessoa digitar 7, aparece: 14.
+
+  ## 5. Os sinais de conta
+  `+` soma · `-` subtrai · `*` multiplica · `/` divide (dá resultado com vírgula)
+  `//` divisão inteira (sem a parte quebrada) · `%` resto da divisão · `**` potência
+  ```
+  print(7 // 2)   # 3
+  print(7 % 2)    # 1
+  print(2 ** 3)   # 8
+  ```
+
+  ## 6. Juntar textos
+  Com textos, o + **cola** um no outro.
+  ```
+  print("Py" + "thon")
+  ```
+  Na tela aparece: Python.
 
 exercicios:
   - id: fundamentos-c1

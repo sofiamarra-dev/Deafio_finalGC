@@ -41,6 +41,47 @@ function sprite(quadros, cores, x, y, { classe = '', ms = 600, atraso = 0 } = {}
   return e;
 }
 
+/* ---------- personagens que falam: um balãozinho aparece de vez em quando, e na hora quando você clica ---------- */
+const FALAS = {
+  pescador: ['Hoje o peixe tá mordendo!', 'Psiu! Assim você espanta os peixes.', 'Pescar é igual um while: espera até dar certo.',
+    'Ontem pesquei um bug. Soltei de volta.', 'Já fez o desafio de hoje?', 'O maior peixe daqui se chama Python. Juro!',
+    'Calma, errar faz parte. Eu perco isca toda hora.', 'Se travar, abre o guia da sala. Ajuda muito!'],
+  pinguim: ['Quá! Quer dizer: oi!', 'Esse gelo é mais firme que um if bem feito.', 'Peixe fresquinho, direto do buraco!',
+    'Frio? Que frio?', 'Estuda um pouquinho todo dia. Igual eu nado!']
+};
+function falante(e, tipo) {
+  const falas = FALAS[tipo];
+  const balao = document.createElement('span');
+  balao.className = 'cena cena-balao';
+  balao.style.left = `calc(${e.style.left} + ${e.style.width} / 2)`;
+  balao.style.top = e.style.top;
+  balao.hidden = true;
+  e.classList.add('cena-falante');
+  e.setAttribute('role', 'button'); e.setAttribute('tabindex', '0');
+  e.setAttribute('aria-label', tipo === 'pescador' ? 'Conversar com o pescador' : 'Conversar com o pinguim');
+  let vez = Math.floor(Math.random() * falas.length), some = null, proxima = null;
+  const falar = () => {
+    balao.textContent = falas[vez++ % falas.length];
+    balao.hidden = false;
+    balao.classList.remove('cena-balao-entra'); void balao.offsetWidth; balao.classList.add('cena-balao-entra');
+    e.classList.add('cena-falando');
+    clearTimeout(some);
+    some = setTimeout(() => { balao.hidden = true; e.classList.remove('cena-falando'); }, 3800);
+  };
+  // sozinho: de tempos em tempos, só nas salas abertas e enquanto a sala estiver na tela
+  const agendar = () => {
+    proxima = setTimeout(() => {
+      if (!e.isConnected) return;
+      if (!e.closest('.sala-bloqueado, .sala-em_producao')) falar();
+      agendar();
+    }, 14000 + Math.random() * 12000);
+  };
+  setTimeout(agendar, 2000);
+  e.addEventListener('click', ev => { ev.stopPropagation(); falar(); });
+  e.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); falar(); } });
+  return [e, balao];
+}
+
 /* ---------- desenhos ---------- */
 const PESCADOR = [
   '....kkkk....', '...kHHHHk...', '..kHHHHHHk..', 'kkhhhhhhhhkk', '...kssssk...', '...ksskSk...', '...kSsssk...',
@@ -191,7 +232,7 @@ const CENAS = {
     for (let k = 0; k < 22; k += 4) px(ctx, x + 14 + k, y + 17, '#6b4a22', 1, 3);
     px(ctx, x + 16, y + 22, '#3e2a16', 2, 4); px(ctx, x + 32, y + 22, '#3e2a16', 2, 4);
     return [
-      sprite(quadrosPescador(), CORES_PESCADOR, x + 12, y + 3, { classe: 'cena-pescador', ms: 900 }),
+      ...falante(sprite(quadrosPescador(), CORES_PESCADOR, x + 12, y + 3, { classe: 'cena-pescador', ms: 900 }), 'pescador'),
       sprite(BOIA, CORES_AGUA, x + 35, y + 20, { classe: 'cena-boia' }),
       sprite(PEIXE, CORES_PEIXE, x + 52, y + 17, { classe: 'cena-peixe' }),
       sprite(RESPINGO, CORES_AGUA, x + 50, y + 17, { classe: 'cena-respingo', ms: 200 }),
@@ -223,7 +264,7 @@ const CENAS = {
     // buraco no gelo
     elipse(ctx, x + 40, y + 22, 9, 3.5, '#9bb5c8'); elipse(ctx, x + 40, y + 22, 7.5, 2.5, '#1f4f7a'); px(ctx, x + 36, y + 21, '#5aa0d0', 4, 1);
     return [
-      sprite(PINGUIM, CORES_PINGUIM, x + 24, y + 12, { classe: 'cena-pinguim', ms: 500 }),
+      ...falante(sprite(PINGUIM, CORES_PINGUIM, x + 24, y + 12, { classe: 'cena-pinguim', ms: 500 }), 'pinguim'),
       sprite(PEIXE, CORES_PEIXE, x + 38, y + 20, { classe: 'cena-peixe cena-peixe-gelo' })
     ];
   } },

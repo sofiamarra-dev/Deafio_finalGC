@@ -3,12 +3,58 @@ ordem: 2
 titulo: Condicionais
 descricao: if, elif, else, comparações e operadores lógicos.
 guia: |
-  if testa uma condição: se for verdadeira, o bloco indentado (4 espaços) roda.
-  elif ("senão, se") testa outra condição só quando as anteriores foram falsas.
-  else roda quando nenhuma condição foi verdadeira.
-  Comparações: == igual, != diferente, < menor, > maior, <= menor ou igual, >= maior ou igual.
-  Lógicos: and (as duas verdadeiras), or (pelo menos uma), not (inverte).
-  Um número é par quando o resto da divisão por 2 é zero: n % 2 == 0.
+  ## 1. Tomar decisões: `if`
+  O `if` testa uma pergunta. Se a resposta for **sim** (verdadeira), o bloco de baixo roda.
+  O bloco fica **mais para dentro** (4 espaços). É assim que o Python sabe o que pertence ao `if`.
+  ```
+  idade = 18
+  if idade >= 18:
+      print("Pode entrar")
+  ```
+
+  ## 2. Senão: `else`
+  O `else` roda quando a pergunta do `if` deu **não**.
+  ```
+  if idade >= 18:
+      print("Pode entrar")
+  else:
+      print("Ainda não pode")
+  ```
+
+  ## 3. Mais de uma pergunta: `elif`
+  O `elif` quer dizer "senão, se". Ele só é testado quando as perguntas de cima deram não.
+  ```
+  nota = 7
+  if nota >= 9:
+      print("Ótimo")
+  elif nota >= 6:
+      print("Passou")
+  else:
+      print("Estude mais")
+  ```
+  Aqui aparece: Passou.
+
+  ## 4. Como comparar
+  `==` igual · `!=` diferente · `<` menor · `>` maior · `<=` menor ou igual · `>=` maior ou igual
+  Cuidado: um `=` só **guarda** um valor. Para **comparar**, use dois: `==`.
+
+  ## 5. Juntar perguntas: `and`, `or`, `not`
+  `and`: as duas precisam ser verdadeiras.
+  `or`: basta uma ser verdadeira.
+  `not`: inverte (sim vira não).
+  ```
+  if idade >= 12 and idade <= 17:
+      print("Adolescente")
+  ```
+
+  ## 6. Par ou ímpar
+  Um número é par quando o **resto** da divisão por 2 é zero.
+  ```
+  if n % 2 == 0:
+      print("Par")
+  else:
+      print("Ímpar")
+  ```
 
 exercicios:
   - id: condicionais-c1

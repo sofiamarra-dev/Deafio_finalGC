@@ -1,0 +1,179 @@
+/* ===== Perfil como um aparelho CodeDex em pixel art (perfil.js), que abre em duas metades como um livro =====
+   Capa de couro com cantoneiras douradas, duas páginas escuras (como os painéis do jogo), lombada costurada e uma fita marcadora.
+   Tudo com cantos retos e sombras chapadas, como o resto do jogo. */
+.livro{
+  --papel:var(--azul-900); --papel-2:var(--azul-950); --papel-borda:var(--azul-700); --tinta:var(--texto); --tinta-2:var(--texto-2); --cartao:var(--azul-850); --cartao-2:var(--azul-800);
+  --casca:color-mix(in srgb,var(--verde-600) 55%,var(--azul-800)); --casca-clara:color-mix(in srgb,var(--verde-500) 50%,var(--azul-750)); --casca-escura:color-mix(in srgb,var(--verde-800) 60%,var(--azul-950)); --contorno-dex:var(--azul-950); --ouro:var(--ouro-500); --ouro-escuro:var(--ouro-700);
+  --couro-escuro:var(--azul-950);
+  position:relative;display:grid;grid-template-columns:minmax(330px,.85fr) 34px minmax(0,1.35fr);align-items:stretch;
+  max-width:1200px;margin:10px auto 40px;color:var(--tinta)}
+
+/* as duas metades: carcaça vermelha com contorno escuro, luz em cima, sombra embaixo e o canto de cima recortado em degrau */
+.livro-pagina{position:relative;min-width:0;padding:18px 20px 22px;background:var(--casca);border:4px solid var(--contorno-dex);
+  box-shadow:inset 4px 4px 0 var(--casca-clara),inset -6px -8px 0 var(--casca-escura),0 10px 0 var(--contorno-dex),0 18px 26px rgba(0,0,0,.45)}
+.livro-esquerda{padding-top:18px}
+.livro-direita{margin-top:22px;display:flex;flex-direction:column}
+.livro-direita > .dex-moldura{flex:1;display:flex}
+.livro-direita .dex-visor{flex:1}
+.livro-esquerda{display:flex;flex-direction:column}
+.livro-esquerda > .dex-moldura{flex:1;display:flex}
+.livro-esquerda .dex-visor{flex:1}
+/* a dobradiça entre as metades */
+.livro-lombada{align-self:stretch;margin:30px 0 0;background:linear-gradient(90deg,var(--casca-escura),var(--casca) 30%,var(--casca-clara) 45%,var(--casca) 60%,var(--casca-escura));
+  border:4px solid var(--contorno-dex);border-left:0;border-right:0;box-shadow:0 10px 0 var(--contorno-dex)}
+.livro-lombada::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(180deg,transparent 0 90px,var(--contorno-dex) 90px 94px)}
+.livro-lombada{position:relative}
+
+/* topo da metade esquerda: a lente azul e três luzes */
+.dex-topo{display:flex;align-items:flex-start;gap:10px;height:70px;margin:-4px 0 10px}
+.dex-lente{width:64px;height:64px;border-radius:50% !important;background:radial-gradient(circle at 34% 30%,var(--azul-100) 0 12%,var(--azul-400) 13% 48%,var(--azul-750) 49% 70%,var(--azul-925) 71%);
+  box-shadow:0 0 0 5px var(--azul-200),0 0 0 9px var(--contorno-dex),0 5px 0 9px var(--contorno-dex)}
+.dex-led{width:14px;height:14px;margin-top:4px;border-radius:50% !important;box-shadow:0 0 0 3px var(--contorno-dex),inset -3px -3px 0 rgba(0,0,0,.25)}
+.dex-lente + .dex-led{margin-left:14px}
+.dex-led-r{background:var(--erro)}.dex-led-a{background:var(--ouro-300)}.dex-led-v{background:var(--verde-400);animation:dex-pisca 2.4s steps(1) infinite}
+@keyframes dex-pisca{50%{background:var(--verde-700)}}
+
+/* a tela: moldura cinza clara com cantos em degrau e o visor escuro dentro */
+.dex-moldura{padding:12px 12px 22px;background:var(--azul-200);border:4px solid var(--contorno-dex);position:relative;
+  box-shadow:inset 3px 3px 0 var(--azul-100),inset -4px -4px 0 var(--azul-400)}
+.dex-moldura::before,.dex-moldura::after{content:"";position:absolute;bottom:6px;width:8px;height:8px;border-radius:50% !important;background:var(--erro);box-shadow:0 0 0 2px var(--contorno-dex)}
+.dex-moldura::before{left:12px}
+.dex-moldura::after{right:12px;width:24px;height:4px;border-radius:0 !important;background:repeating-linear-gradient(180deg,var(--azul-600) 0 1px,transparent 1px 3px);box-shadow:none;bottom:8px}
+.dex-visor{position:relative;padding:16px 16px 18px;background:repeating-linear-gradient(0deg,rgba(255,255,255,.02) 0 2px,transparent 2px 4px),var(--papel);
+  border:3px solid var(--azul-950);box-shadow:inset 0 0 0 2px var(--azul-700),inset 0 0 24px rgba(0,0,0,.6)}
+.dex-grade-som{height:14px;width:90px;margin:14px 0 0 auto;background:repeating-linear-gradient(90deg,var(--contorno-dex) 0 4px,transparent 4px 10px)}
+
+/* letreiro da metade direita (o visor estreito de cima) */
+.dex-letreiro{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 14px;padding:10px 16px;background:var(--verde-900);
+  border:4px solid var(--contorno-dex);box-shadow:inset 0 0 0 2px var(--verde-800)}
+.dex-letreiro span{font:500 24px var(--fonte-titulo);color:var(--verde-300);text-shadow:0 0 8px rgba(126,240,139,.45)}
+.dex-letreiro small{font:600 13px var(--fonte-codigo);color:var(--verde-400);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* textos dentro do livro em tinta escura */
+.livro p{margin:0}
+.livro .campo-ajuda,.livro .texto-2{color:var(--tinta-2)}
+.livro a:not(.botao){color:var(--verde-claro);font-weight:700}
+.livro input{background:var(--azul-925);color:var(--tinta);border:2px solid var(--papel-borda);box-shadow:inset 0 2px 0 rgba(0,0,0,.4)}
+.livro input:focus{outline:3px solid var(--ouro);outline-offset:0}
+.livro h3{margin:0 0 8px;font:700 13px var(--fonte-texto);letter-spacing:1px;text-transform:uppercase;color:var(--tinta-2)}
+
+/* ---------- página da esquerda ---------- */
+.livro-banner{position:relative;height:250px;margin:-16px -16px 0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:16px;overflow:hidden;isolation:isolate;
+  box-shadow:inset 0 -4px 0 var(--couro-escuro)}
+.livro-retrato{position:relative;z-index:2;width:140px;height:140px;margin:-80px auto 10px;display:grid;place-items:end center;
+  background:radial-gradient(circle at 50% 72%,var(--azul-750),var(--azul-900) 72%);border:4px solid var(--couro-escuro);
+  box-shadow:inset 0 0 0 3px var(--ouro),inset 0 0 0 6px var(--ouro-escuro),0 5px 0 var(--couro-escuro)}
+.livro-retrato svg{width:118px;height:auto;margin-bottom:8px}
+.livro-retrato svg.criatura{width:132px}
+.livro-retrato.moldura-pixel,.livro-retrato.moldura-neon,.livro-retrato.moldura-dourada{border-width:4px}
+.livro-nome{margin:4px 0 2px;text-align:center;font:500 30px var(--fonte-titulo);color:#fff;text-shadow:0 3px 0 var(--azul-950)}
+.livro-titulo-jogador{width:max-content;max-width:100%;margin:4px auto 0 !important;padding:2px 10px;font:700 13px var(--fonte-codigo);
+  color:var(--dourado);background:var(--azul-925);box-shadow:inset 0 0 0 2px var(--ouro-escuro)}
+.livro-faixas{display:grid;gap:8px;margin:18px 0 6px}
+.livro-faixa{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 12px;
+  background:var(--cartao);color:var(--tinta);font-size:15px;box-shadow:inset 0 0 0 2px var(--cartao-2),inset 0 -4px 0 var(--azul-925)}
+.livro-faixa span{font-weight:600}
+.livro-faixa strong{font:700 17px var(--fonte-codigo);text-align:right}
+.livro-faixa.faixa-nivel{background:var(--verde-fundo-solido);color:var(--verde-claro);box-shadow:inset 0 0 0 2px var(--verde-escuro),inset 0 -4px 0 var(--verde)}
+.livro-faixa.faixa-nivel strong{font-size:20px}
+.livro-xp{display:grid;gap:4px;margin:-2px 0 4px}
+.livro-barra{display:block;height:10px;background:var(--azul-950);box-shadow:inset 0 0 0 1px var(--azul-700)}
+.livro-barra > i{display:block;height:100%;background:repeating-linear-gradient(90deg,var(--ouro-500) 0 6px,var(--ouro-600) 6px 8px);box-shadow:inset 0 -2px 0 rgba(0,0,0,.15)}
+.livro-xp small{font-size:12px;color:var(--tinta-2);text-align:right}
+.livro-bloco{margin-top:16px;padding:12px 14px;background:var(--cartao);border:2px solid var(--papel-borda)}
+.livro-turma{font:700 16px var(--fonte-texto)}
+.livro-apelido{display:grid;gap:6px}
+.livro-apelido label{font-size:13px;color:var(--tinta-2)}
+.livro-apelido-linha{display:flex;gap:8px}
+.livro-apelido-linha input{flex:1;min-width:0;padding:8px 10px}
+.livro-voltar{display:block;width:max-content;margin:18px auto 0}
+
+/* ---------- página da direita ---------- */
+.livro-abas{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin:0 0 14px;border:4px solid var(--contorno-dex);background:var(--contorno-dex)}
+.livro-aba{padding:10px 8px;font:700 14px var(--fonte-texto);letter-spacing:.6px;text-transform:uppercase;cursor:pointer;color:var(--ouro-900);
+  background:var(--ouro-500);border:0;border-right:3px solid var(--contorno-dex);box-shadow:inset 3px 3px 0 var(--ouro-300),inset -3px -4px 0 var(--ouro-600)}
+.livro-aba:last-child{border-right:0}
+.livro-aba:hover{background:var(--ouro-300)}
+.livro-aba[aria-selected="true"]{background:var(--ouro-700);color:var(--ouro-100);box-shadow:inset 3px 3px 0 var(--ouro-900),inset -3px -3px 0 var(--ouro-600)}
+.livro-aba:focus-visible{outline:3px solid var(--ouro-300);outline-offset:-3px}
+.livro-conteudo{display:grid;gap:12px;animation:livro-folha .25s steps(3)}
+@keyframes livro-folha{from{opacity:0;translate:8px 0}}
+.livro-subtitulo{margin-top:6px !important;padding-bottom:4px;border-bottom:2px dashed var(--papel-borda)}
+
+.livro-medalhas{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.livro-medalha{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--cartao);border:3px solid var(--azul-950);
+  box-shadow:inset 0 0 0 2px var(--cartao-2),0 4px 0 rgba(0,0,0,.4)}
+.livro-medalha-icone{display:grid;place-items:center;width:48px;height:48px;background:var(--azul-925);box-shadow:inset 0 0 0 3px var(--ouro-escuro)}
+.livro-medalha small{display:block;font-size:13px;color:var(--tinta-2)}
+.livro-medalha strong{font:700 26px var(--fonte-texto);color:#fff}
+
+.livro-criatura{display:grid;grid-template-columns:130px 1fr;gap:16px;align-items:center;padding:12px;background:var(--cartao);border:3px solid var(--azul-950);box-shadow:inset 0 0 0 2px var(--cartao-2)}
+.livro-criatura-desenho{display:grid;place-items:end center;height:130px;overflow:hidden;
+  background:radial-gradient(circle at 50% 75%,color-mix(in srgb,var(--tipo,#888) 35%,var(--azul-900)),var(--azul-925) 75%);box-shadow:inset 0 0 0 3px var(--azul-950)}
+.livro-criatura-desenho svg{width:120px;height:auto}
+.livro-criatura-desenho.misterio{place-items:center;font:700 54px var(--fonte-titulo);color:var(--tinta-2)}
+.livro-criatura-nome{font:500 22px var(--fonte-titulo);color:#fff;margin-bottom:6px !important}
+.livro-criatura > div:last-child{display:grid;gap:6px;font-size:15px}
+.livro-etiquetas{display:flex;flex-wrap:wrap;gap:6px;font-size:13px}
+.livro-etiquetas span{padding:2px 8px;background:var(--cartao-2);box-shadow:inset 0 0 0 2px var(--papel-borda)}
+.livro-etiquetas .livro-tipo{background:var(--tipo,#888);color:#fff;font-weight:700;text-transform:uppercase;letter-spacing:.6px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)}
+.livro-atributos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.livro-atributos .livro-faixa{flex-direction:column;align-items:flex-start;gap:2px}
+.livro-atributos .livro-faixa span{font-size:13px;font-weight:400}
+.livro-atributos .livro-faixa strong{font-size:22px;text-align:left}
+
+/* CodeDex: lista numerada em cima e a "tela" da criatura escolhida embaixo */
+.dex-contagem{font-size:14px;color:var(--tinta-2)}
+.dex-lista{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.dex-item{display:grid;justify-items:center;gap:2px;padding:6px 4px 8px;cursor:pointer;color:var(--tinta);
+  background:var(--cartao);border:3px solid var(--azul-950);box-shadow:inset 0 0 0 2px var(--cartao-2),0 3px 0 rgba(0,0,0,.4)}
+.dex-item:hover{translate:0 -2px}
+.dex-item[aria-pressed="true"]{background:color-mix(in srgb,var(--tipo) 16%,var(--azul-900));box-shadow:inset 0 0 0 2px var(--tipo),0 3px 0 rgba(0,0,0,.4)}
+.dex-item:focus-visible{outline:3px solid var(--ouro);outline-offset:2px}
+.dex-numero{font:700 11px var(--fonte-codigo);color:var(--tinta-2)}
+.dex-desenho{display:grid;place-items:end center;height:62px}
+.dex-desenho svg{width:64px;height:auto}
+.dex-nome{font-size:12px;font-weight:700}
+.dex-detalhe{display:grid;grid-template-columns:200px 1fr;gap:16px;padding:14px;background:var(--azul-900);color:var(--tinta);border:3px solid var(--azul-950);
+  box-shadow:inset 0 0 0 2px var(--ouro-escuro),0 5px 0 rgba(0,0,0,.45)}
+.dex-tela{display:grid;place-items:end center;height:190px;overflow:hidden;
+  background:radial-gradient(circle at 50% 78%,color-mix(in srgb,var(--tipo) 45%,var(--azul-850)),var(--azul-925) 75%);
+  box-shadow:inset 0 0 0 3px var(--azul-950),inset 0 0 0 6px color-mix(in srgb,var(--tipo) 60%,#000)}
+.dex-tela svg{width:170px;height:auto}
+.dex-info{display:grid;align-content:start;gap:8px;font-size:15px}
+.dex-titulo{display:flex;align-items:baseline;gap:10px;font:500 24px var(--fonte-titulo);color:#fff}
+.dex-titulo .dex-numero{color:var(--ouro);font-size:14px}
+
+.dex-formas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px}
+.dex-forma{display:grid;justify-items:center;gap:2px;padding:6px 4px;background:var(--cartao);box-shadow:inset 0 0 0 2px var(--cartao-2)}
+.dex-forma svg{width:62px;height:auto}
+.dex-forma small{font-size:11px;text-align:center}
+.dex-forma-falta small{color:var(--tinta-2)}
+
+/* conquistas no papel */
+.app .livro .conquistas{grid-template-columns:repeat(2,1fr);gap:10px}
+.app .livro .conquista{background:var(--cartao);border:3px solid var(--azul-950);box-shadow:inset 0 0 0 2px var(--cartao-2),0 3px 0 rgba(0,0,0,.4);color:var(--tinta)}
+.app .livro .conquista-ganha{background:var(--ouro-900);box-shadow:inset 0 0 0 2px var(--ouro-escuro),0 3px 0 rgba(0,0,0,.4)}
+.app .livro .conquista-titulo{color:var(--tinta)}
+.app .livro .conquista-texto,.app .livro .conquista-progresso{color:var(--tinta-2)}
+.app .livro .conquista-icone{background:var(--azul-925)}
+.app .livro .secao-perfil h2{font-size:15px;color:var(--tinta)}
+.app .livro .conquista-prof{background:var(--cartao);border:3px solid var(--azul-950);color:var(--tinta)}
+.app .livro .conquista-prof p{color:var(--tinta-2)}
+
+/* sombras das criaturas ainda não descobertas: cinza, para aparecerem no fundo escuro */
+.dex-item:not(.dex-achada) svg,.dex-forma-falta svg,.dex-tela svg.silhueta,.livro-criatura-desenho svg.silhueta{filter:brightness(0) invert(.32)}
+@media (max-width:1100px){.livro{grid-template-columns:1fr}.livro-lombada{height:18px}.livro-lombada::before{display:none}}
+@media (prefers-reduced-motion:reduce){.livro-conteudo{animation:none}}
+
+/* o habitat da criatura (componentes/habitat.js): dois canvas de pixel art e a criatura entre eles */
+.habitat{position:absolute;inset:0;overflow:hidden;z-index:0}
+.habitat canvas{position:absolute;left:0;top:0;image-rendering:pixelated}
+.habitat-frente{z-index:2}
+.habitat-bicho{position:absolute;left:0;right:0;z-index:1;display:flex;justify-content:center}
+.habitat-bicho svg{width:66px;height:auto}
+.habitat-bicho svg.criatura{width:122px}
+.livro-nome{margin-top:14px}
+/* a moldura comprada na loja fica na borda da tela da ficha */
+.dex-visor.moldura-pixel,.dex-visor.moldura-neon,.dex-visor.moldura-dourada{border-width:3px}
+

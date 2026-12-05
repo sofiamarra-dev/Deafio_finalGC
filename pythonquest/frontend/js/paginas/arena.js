@@ -61,7 +61,7 @@ function cartaoColega(c, dados, agir) {
 function criarPortao() {
   let guardado = null, chave = '';
   return d => {
-    const nova = JSON.stringify([d.criatura, d.placar]);
+    const nova = JSON.stringify([d.criatura, d.placar, d.colegas.length > 0]);
     if (guardado && nova === chave) return guardado;
     chave = nova;
     const p = d.placar;
@@ -78,6 +78,12 @@ function criarPortao() {
         el('h1', { className: 'titulo-pagina' }, 'Arena'),
         el('p', { className: 'portao-texto' }, 'Duelo de digitação ao vivo com a turma. Quem digita a linha certinha primeiro ataca.'),
         el('span', { className: 'portao-vs', 'aria-hidden': 'true' }, 'VS')),
+      // o lugar do desafiante, do outro lado da arena: uma silhueta até alguém aceitar um duelo
+      el('div', { className: 'portao-lutador portao-rival' },
+        el('div', { className: 'lutador-palco' }, criarCriatura('exploradora', { silhueta: true, rotulo: 'Lugar do desafiante' })),
+        el('div', { className: 'portao-placa' },
+          el('p', { className: 'colega-nome' }, 'Desafiante'),
+          el('p', { className: 'jogador-legenda' }, d.colegas.length ? 'Escolha um colega na lista' : 'Esperando a turma chegar'))),
       el('div', { className: 'arena-placar', 'aria-label': `${p.vitorias} vitórias, ${p.derrotas} derrotas, ${p.empates} empates` },
         bloco(p.vitorias, 'vitórias', 'placar-vitorias'), bloco(p.derrotas, 'derrotas', 'placar-derrotas'), bloco(p.empates, 'empates', 'placar-empates')));
     vestirBatalha(guardado, 4);
@@ -113,8 +119,8 @@ function paginaSaguao() {
     }
     ultimo = chave;
     const agora = Date.now();
-    corpo.replaceChildren(...[
-      portao(d),
+    // a cena do portão à esquerda e, numa coluna à direita, os convites e a lista de desafiantes da turma
+    const lado = el('aside', { className: 'arena-lado' }, ...[
       erro,
       !d.criatura ? el('p', { className: 'aviso' }, 'Sua criatura nasce quando você termina os exercícios Fácil e Intermediário da Sala 1. Aí você pode duelar.') : null,
       ...d.convites.map(c => el('section', { className: 'cartao convite-duelo', role: 'alert' },
@@ -136,6 +142,7 @@ function paginaSaguao() {
             el('p', { className: 'jogador-legenda' }, 'Aparece como "na Arena" quem está com esta página aberta.')]
           : el('p', { className: 'aviso' }, 'Você é o primeiro da turma por aqui. Quando os colegas entrarem, eles aparecem nesta lista.'))
         : formularioTurma(() => atualizar(true))].flat().filter(Boolean));
+    corpo.replaceChildren(el('div', { className: 'arena-saguao' }, portao(d), lado));
   }
 
   const pagina = layoutApp(corpo, { ativo: 'arena' });

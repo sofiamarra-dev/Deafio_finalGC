@@ -25,7 +25,13 @@ function comDestaques(texto) {
   return partes.map((parte, i) => (i % 2 === 1 && parte ? el('strong', { className: 'destaque' }, parte) : parte)).filter(p => p !== '');
 }
 
-/* Texto com blocos de código entre ```, `código` em linha e **destaques**. Nunca usa innerHTML com texto do servidor. */
+/* Comandos escritos no texto, como print() ou int(input()), ficam destacados como código mesmo sem as crases. */
+function comComandos(texto) {
+  return texto.split(/(\b[a-zA-Z_]\w*\((?:[a-zA-Z_]\w*\(\))?\))/).flatMap((pedaco, i) =>
+    i % 2 === 1 ? [el('code', {}, pedaco)] : comDestaques(pedaco)).filter(p => p !== '');
+}
+
+/* Texto com blocos de código entre ```, `código` em linha, **destaques** e títulos de seção (## ). Nunca usa innerHTML com texto do servidor. */
 export function textoRico(texto) {
   const caixa = el('div', { className: 'texto-rico' });
   texto.split('```').forEach((parte, i) => {
@@ -34,10 +40,22 @@ export function textoRico(texto) {
       return;
     }
     parte.split(/\n{2,}|\n(?=\S)/).map(p => p.trim()).filter(Boolean).forEach(paragrafo => {
-      const p = el('p');
+      // "## Título" vira um título de seção (usado nos guias das salas)
+      if (paragrafo.startsWith('## ')) {
+        const titulo = el('h3', { className: 'texto-rico-titulo' });
+        paragrafo.slice(3).split(/(`[^`]+`)/).forEach(pedaco => {
+          if (pedaco.startsWith('`') && pedaco.endsWith('`') && pedaco.length > 2) titulo.append(el('code', {}, pedaco.slice(1, -1)));
+          else if (pedaco) titulo.append(pedaco);
+        });
+        caixa.append(titulo);
+        return;
+      }
+      // "Na tela aparece: ..." e "Se a pessoa digitar ..." mostram o resultado do programa: viram uma caixinha de saída
+      const ehSaida = /^(Na tela aparece|Se a pessoa digitar)/.test(paragrafo);
+      const p = el('p', { className: ehSaida ? 'texto-rico-saida' : '' });
       paragrafo.split(/(`[^`]+`)/).forEach(pedaco => {
         if (pedaco.startsWith('`') && pedaco.endsWith('`') && pedaco.length > 2) p.append(el('code', {}, pedaco.slice(1, -1)));
-        else p.append(...comDestaques(pedaco));
+        else p.append(...comComandos(pedaco));
       });
       caixa.append(p);
     });

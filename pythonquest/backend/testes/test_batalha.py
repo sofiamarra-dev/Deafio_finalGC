@@ -52,9 +52,11 @@ def test_vencer_conclui_o_desafio_final_a_sala_e_da_bytes(aluno):
 def test_errar_tira_vida_e_pode_perder(aluno):
     for exercicio_id in ANTES_DO_FINAL:
         _resolver(aluno, exercicio_id)
+    primeira = aluno.post("/api/batalha/fundamentos/iniciar").json()
+    # começar de novo (saiu e voltou) recomeça do zero, com uma batalha nova e a vida cheia
     dados = aluno.post("/api/batalha/fundamentos/iniciar").json()
-    # retomar devolve a mesma batalha
-    assert aluno.post("/api/batalha/fundamentos/iniciar").json()["batalha"]["id"] == dados["batalha"]["id"]
+    assert dados["batalha"]["id"] != primeira["batalha"]["id"] and dados["batalha"]["turno"] == 1
+    assert dados["batalha"]["vida_aluno"] == dados["batalha"]["vida_maxima_aluno"]
     vida = dados["batalha"]["vida_aluno"]
     while dados["batalha"]["estado"] == "andamento":
         linha = _linha_da_batalha(aluno, "fundamentos")
@@ -87,3 +89,10 @@ def test_contagem_colar_e_ser_mais_lento_que_o_treinador(aluno, relogio_da_batal
 def test_treinador_digita_mais_rapido_nas_salas_avancadas():
     linha = 'print("Olá, mundo!")'
     assert tempo_do_treinador_ms(linha, 1) > tempo_do_treinador_ms(linha, 3) > tempo_do_treinador_ms(linha, 6)
+
+
+def test_treinador_da_tempo_de_sobra_para_digitar():
+    """O treinador espera 3 s antes de começar e leva bem mais de meio segundo por letra na Sala 1."""
+    linha = 'print("Olá, mundo!")'
+    assert tempo_do_treinador_ms(linha, 1) == 3000 + len(linha) * 650
+    assert tempo_do_treinador_ms(linha, 6) == 3000 + len(linha) * 450

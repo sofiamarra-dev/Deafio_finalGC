@@ -1,18 +1,54 @@
 /* Cores, fontes e medidas. Tudo que é visual e se repete mora aqui.
-   As cores seguem a logo do Geração Caldeira: verde #00B312 e cinza-claro #F3F3F3 sobre grafite. */
+
+   ===== Paleta oficial do CodeMon: 3 cores primárias =====
+   1. Verde Código   #00B312  identidade: o verde da logo do Geração Caldeira. Código, acerto, crescimento, "seguir em frente".
+   2. Azul Noite     #1D2A44  complemento: a noite de exploração e a tecnologia. Base de fundos, painéis e janelas.
+   3. Ouro Recompensa #F2B443 destaque: XP, conquistas, bytes, seleção e tudo o que é importante.
+   Todo o resto são tons dessas três (mais claros ou mais escuros). O laranja de erro é só uma cor de aviso.
+   As cores dos cenários e das criaturas (pintados no canvas) são arte e ficam fora desta paleta. */
 :root{
-  --fundo:#15181b;          /* grafite da página */
-  --superficie:#1e2226;     /* cartões e painéis */
-  --superficie-2:#272c31;   /* cartão em destaque, campos */
-  --borda:#363c43;
-  --texto:#f3f3f3;          /* cinza-claro da logo */
-  --texto-2:#a9b0b7;
-  --verde:#00b312;          /* verde da logo: destaque, XP, acertos */
-  --verde-claro:#3ddc4f;
+  /* ---- 1. Verde Código ---- */
+  --verde-900:#06240d; --verde-800:#0b3a16; --verde-700:#005e0a; --verde-600:#007a0c;
+  --verde-500:#00b312;  /* primária */
+  --verde-400:#3ddc4f; --verde-300:#7ef08b; --verde-fundo-solido:#10261c;
+
+  /* ---- 2. Azul Noite ---- */
+  --azul-950:#070a12;   /* contorno preto-azulado de tudo (o "traço" do pixel art) */
+  --azul-925:#0b101b;   /* buracos: campos, telas, trilhos de barra */
+  --azul-900:#0f1522;   /* fundo da página */
+  --azul-850:#141c2c;   /* painéis */
+  --azul-800:#1a2438;   /* janelas de diálogo */
+  --azul-750:#1d2a44;   /* primária: janela em destaque, hover */
+  --azul-700:#2a3854;   /* bordas e filetes */
+  --azul-600:#3e4f6e;   /* bordas claras, divisórias */
+  --azul-400:#7d8eab;   /* moldura prateada escura */
+  --azul-200:#c5d0e0;   /* moldura prateada clara */
+  --azul-100:#eef2f8;   /* texto principal */
+
+  /* ---- 3. Ouro Recompensa ---- */
+  --ouro-900:#2a1e08; --ouro-700:#8a5a14; --ouro-600:#b07b1c;
+  --ouro-500:#f2b443;   /* primária */
+  --ouro-300:#ffe08a; --ouro-100:#fff3c4;
+
+  /* ---- usos (o resto do CSS usa estes nomes) ---- */
+  --fundo:var(--azul-900);
+  --superficie:var(--azul-850);
+  --superficie-2:var(--azul-800);
+  --borda:var(--azul-700);
+  --texto:var(--azul-100);
+  --texto-2:#a7b3c7;            /* texto secundário: azul acinzentado, contraste 7:1 no fundo */
+  --verde:var(--verde-500);
+  --verde-claro:var(--verde-400);
+  --verde-escuro:var(--verde-600);
   --verde-fundo:rgba(0,179,18,.14);
-  --erro:#ff7a59;
-  --aviso:#f2b443;
-  --sombra-2d:0 4px 0 #0b0d0f; /* sombra "chapada", sem desfoque: o visual é 2D */
+  --dourado:var(--ouro-500);
+  --dourado-lado:var(--ouro-600);
+  --aviso:var(--ouro-500);
+  --erro:#ff7a59;               /* só para erro (não é cor da marca) */
+  --erro-fundo:rgba(255,122,89,.12);
+  --cinza-botao:var(--azul-700);
+  --cinza-botao-lado:var(--azul-850);
+  --sombra-2d:0 4px 0 var(--azul-950); /* sombra "chapada", sem desfoque: o visual é 2D */
 
   --fonte-titulo:"Pixelify Sans","IBM Plex Mono",ui-monospace,monospace;
   --fonte-texto:"IBM Plex Sans",system-ui,sans-serif;
@@ -21,15 +57,6 @@
   --raio:6px;
   --altura-hud:68px;   /* a barra do topo (base.css, .hud-topo) */
   --largura-max:1120px;
-  color-scheme:dark;
-}
-
-:root{
-  --verde-escuro:#007a0c;   /* "lado" dos botões 2D */
-  --cinza-botao:#3a4148;
-  --cinza-botao-lado:#262b30;
-  --dourado:#f2b443;
-  --dourado-lado:#b07b1c;
-  --erro-fundo:rgba(255,122,89,.12);
   --largura-lateral:240px;
+  color-scheme:dark;
 }

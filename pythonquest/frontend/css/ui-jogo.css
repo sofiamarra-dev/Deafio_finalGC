@@ -1,0 +1,223 @@
+/* ===== Peças de jogo para todas as telas (carregado por último) =====
+   Um só vocabulário visual, como num RPG em pixel art:
+   - janela: borda preta, filete claro por dentro, rebites dourados nos cantos e textura de pixel bem leve;
+   - comando (botão): bloco com luz em cima, sombra embaixo e um "degrau" que afunda ao apertar;
+   - caixa de diálogo (avisos): janela com a setinha piscando no canto, como fala de personagem;
+   - campo: buraco afundado na moldura.
+   A classe repetida (.botao.botao) só garante que estas regras ganham das antigas, sem !important. */
+:root{
+  --j-fundo:var(--azul-800); --j-fundo-2:var(--azul-850); --j-contorno:var(--azul-950); --j-filete:var(--azul-700); --j-filete-2:var(--azul-925);
+  --j-rebite:var(--dourado,var(--ouro-500));
+  /* textura: pontinhos de pixel em xadrez, visíveis mas sem atrapalhar a leitura */
+  --j-textura:linear-gradient(45deg,rgba(255,255,255,.035) 25%,transparent 25% 75%,rgba(255,255,255,.035) 75%) 0 0/8px 8px,
+    linear-gradient(180deg,rgba(255,255,255,.04),rgba(0,0,0,.12));
+  /* cantoneiras douradas em L nos quatro cantos, logo dentro da moldura prateada */
+  --j-rebites:
+    linear-gradient(var(--j-rebite),var(--j-rebite)) left 6px top 6px/12px 3px no-repeat,
+    linear-gradient(var(--j-rebite),var(--j-rebite)) left 6px top 6px/3px 12px no-repeat,
+    linear-gradient(var(--j-rebite),var(--j-rebite)) right 6px top 6px/12px 3px no-repeat,
+    linear-gradient(var(--j-rebite),var(--j-rebite)) right 6px top 6px/3px 12px no-repeat,
+    linear-gradient(var(--j-rebite),var(--j-rebite)) left 6px bottom 6px/12px 3px no-repeat,
+    linear-gradient(var(--j-rebite),var(--j-rebite)) left 6px bottom 6px/3px 12px no-repeat,
+    linear-gradient(var(--j-rebite),var(--j-rebite)) right 6px bottom 6px/12px 3px no-repeat,
+    linear-gradient(var(--j-rebite),var(--j-rebite)) right 6px bottom 6px/3px 12px no-repeat;
+  /* moldura de janela de RPG: linha prateada clara, prateada escura, linha preta, e a sombra chapada embaixo */
+  --j-janela:inset 0 0 0 2px var(--azul-200),inset 0 0 0 4px var(--azul-400),inset 0 0 0 6px var(--azul-950),0 6px 0 rgba(0,0,0,.55);
+}
+
+/* ---------- janelas ---------- */
+.cartao.cartao,.numero-perfil.numero-perfil,.grafico.grafico,.lista-simples.lista-simples li,.colega.colega,.extra-item.extra-item,
+.item-loja.item-loja,.arena-placar.arena-placar,.passo-inicio.passo-inicio,.cartao-criatura.cartao-criatura,
+.conquista.conquista,.modal.modal,.exercicio-onde.exercicio-onde,.exemplo.exemplo,.conceitos-exercicio.conceitos-exercicio,
+.bloco-dicas .dicas li,.saida-executar.saida-executar:not([hidden]){
+  border-radius:0;border:3px solid var(--j-contorno);background:var(--j-rebites),var(--j-textura),var(--j-fundo);box-shadow:var(--j-janela)}
+.cartao.cartao{padding:22px 24px}
+/* janela escolhida, ganha ou "sua": filete dourado ou verde */
+.conquista-ganha.conquista-ganha{box-shadow:inset 0 0 0 2px var(--ouro-300),inset 0 0 0 4px var(--dourado-lado,var(--ouro-600)),inset 0 0 0 6px var(--azul-950),0 6px 0 rgba(0,0,0,.55)}
+.colega-online.colega-online{box-shadow:inset 0 0 0 2px var(--verde-claro),inset 0 0 0 4px var(--verde-escuro),inset 0 0 0 6px var(--azul-950),0 6px 0 rgba(0,0,0,.55)}
+/* janelas clicáveis sobem um pixel e ganham filete claro */
+a.colega:hover,a.extra-item:hover,.item-loja:hover,a.cartao:hover{translate:0 -2px;box-shadow:inset 0 0 0 2px #ffffff,inset 0 0 0 4px var(--azul-400),inset 0 0 0 6px var(--azul-950),0 8px 0 rgba(0,0,0,.55)}
+
+/* ---------- comandos (botões) ---------- */
+.botao.botao{border-radius:0;outline:0;border:3px solid var(--j-contorno);font-family:var(--fonte-texto);font-weight:700;
+  letter-spacing:1px;text-transform:uppercase;
+  box-shadow:inset 3px 3px 0 rgba(255,255,255,.25),inset -3px -4px 0 rgba(0,0,0,.28),0 4px 0 var(--j-contorno);
+  transition:translate .06s steps(1),filter .1s,box-shadow .06s steps(1)}
+.botao.botao:hover:not(:disabled){filter:brightness(1.12);translate:0 -1px}
+.botao.botao:active:not(:disabled),.botao.botao.afundado{translate:0 4px;transform:none;
+  box-shadow:inset 3px 3px 0 rgba(0,0,0,.3),inset -2px -2px 0 rgba(255,255,255,.1),0 0 0 var(--j-contorno)}
+.botao.botao:focus-visible{outline:3px solid var(--ouro-300);outline-offset:3px}
+.botao.botao:disabled{cursor:not-allowed;filter:none;translate:0 0;color:var(--azul-400);
+  background-image:repeating-linear-gradient(45deg,rgba(0,0,0,.22) 0 4px,transparent 4px 8px);
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.06),0 4px 0 var(--j-contorno)}
+.botao.botao.secundario{border:3px solid var(--j-contorno);background-color:var(--j-fundo-2);color:var(--texto)}
+.botao.botao.secundario:hover:not(:disabled){background-color:var(--azul-750)}
+.botao.botao.contorno-verde{border:3px solid var(--j-contorno);background-color:var(--verde-fundo-solido);color:var(--verde-claro);
+  box-shadow:inset 0 0 0 2px var(--verde),0 4px 0 var(--j-contorno)}
+.botao.botao.pequeno{letter-spacing:.8px}
+
+/* ---------- caixa de diálogo (avisos) ---------- */
+.aviso.aviso{position:relative;border-radius:0;border:3px solid var(--j-contorno);border-left:3px solid var(--j-contorno);
+  padding:12px 34px 12px 16px;background:var(--j-textura),var(--verde-fundo-solido);box-shadow:inset 0 0 0 2px var(--verde-escuro),0 4px 0 rgba(0,0,0,.45)}
+.aviso.aviso.erro{background:var(--j-textura),#2a1612;box-shadow:inset 0 0 0 2px #8a3a2a,0 4px 0 rgba(0,0,0,.45)}
+.aviso.aviso::after{content:"";position:absolute;right:12px;bottom:10px;border:6px solid transparent;border-top-color:currentColor;
+  border-bottom:0;opacity:.7;animation:j-seta 1s steps(1) infinite}
+@keyframes j-seta{50%{translate:0 3px}}
+.aviso.aviso[hidden]{display:none}
+
+/* ---------- campos ---------- */
+.app input:not([type=checkbox]):not([type=radio]):not([type=range]),.app textarea,.app select,
+.pagina-conta input:not([type=checkbox]):not([type=radio]),.campo input,.campo textarea,.campo select{
+  border-radius:0;border:3px solid var(--j-contorno);background:var(--azul-925);color:var(--texto);box-shadow:inset 0 0 0 2px var(--j-filete),inset 0 4px 0 rgba(0,0,0,.35)}
+.app input:not([type=checkbox]):not([type=radio]):focus,.app textarea:focus,.app select:focus,.campo input:focus{
+  outline:0;box-shadow:inset 0 0 0 2px var(--verde),inset 0 4px 0 rgba(0,0,0,.35)}
+input[type=checkbox]{accent-color:var(--verde)}
+
+/* ---------- títulos ---------- */
+/* títulos de seção: fonte do jogo com um marcador quadrado dourado, todos do mesmo tamanho */
+.app .secao-perfil > h2,.app .arena-subtitulo,.app .pagina-evolucao h2,.app .pagina-extras h2,.app .pagina-revisao h2,
+.app .secao-loja > h2,.app .loja-secao > h2{display:flex;align-items:center;gap:10px;font:500 20px var(--fonte-titulo);letter-spacing:.8px;color:#fff;
+  margin:28px 0 12px;text-shadow:0 2px 0 var(--j-contorno)}
+.app .secao-perfil > h2::before,.app .arena-subtitulo::before,.app .pagina-evolucao h2::before,.app .pagina-extras h2::before,
+.app .pagina-revisao h2::before,.app .secao-loja > h2::before,.app .loja-secao > h2::before{content:"";flex:none;width:10px;height:10px;
+  background:var(--dourado);box-shadow:0 0 0 2px var(--j-contorno),inset -2px -2px 0 var(--dourado-lado,var(--ouro-600))}
+/* números: fonte de código em negrito (na fonte pixelada o 5 parece um S) */
+.numero-perfil strong,.heroi-numeros strong{font-family:var(--fonte-codigo)!important;font-weight:700}
+
+/* ---------- etiquetas ---------- */
+.etiqueta.etiqueta{border-radius:0;border:2px solid var(--j-contorno);box-shadow:inset 0 0 0 2px var(--j-filete)}
+
+/* ---------- barras ---------- */
+.barra.barra{border-radius:0;border:0;background:var(--azul-950);box-shadow:inset 0 0 0 1px var(--azul-700)}
+.barra.barra > i{border-radius:0;background:repeating-linear-gradient(90deg,var(--verde) 0 6px,var(--verde-escuro) 6px 8px)}
+
+@media (prefers-reduced-motion:reduce){.aviso.aviso::after{animation:none}.botao.botao{transition:none}}
+
+/* ---------- Madeira pregada (placas da Arena e quadros da trilha): tábuas, veios, pregos e correntes de ferro ---------- */
+:root{
+  --mad-escura:color-mix(in srgb,var(--ouro-900) 80%,#000);
+  --mad:color-mix(in srgb,var(--ouro-700) 55%,var(--ouro-900));
+  --mad-clara:color-mix(in srgb,var(--ouro-700) 80%,var(--ouro-600));
+  --prego:linear-gradient(var(--azul-200),var(--azul-200));
+  --pregos:var(--prego) left 7px top 7px/4px 4px no-repeat,var(--prego) right 7px top 7px/4px 4px no-repeat,
+           var(--prego) left 7px bottom 9px/4px 4px no-repeat,var(--prego) right 7px bottom 9px/4px 4px no-repeat;
+  --tabuas:repeating-linear-gradient(180deg,var(--mad) 0 26px,rgba(255,224,138,.10) 26px 28px,rgba(0,0,0,.30) 28px 30px),var(--mad);
+  --veios:repeating-linear-gradient(90deg,transparent 0 37px,rgba(0,0,0,.18) 37px 39px,transparent 39px 83px);
+  --corrente:repeating-linear-gradient(180deg,var(--azul-400) 0 4px,var(--azul-600) 4px 7px,var(--azul-950) 7px 9px);
+  --pergaminho:color-mix(in srgb,var(--ouro-100) 72%,var(--ouro-500));
+  --pregos-borda:var(--prego) left 4px top 4px/4px 4px no-repeat border-box,var(--prego) right 4px top 4px/4px 4px no-repeat border-box,
+    var(--prego) left 4px bottom 4px/4px 4px no-repeat border-box,var(--prego) right 4px bottom 4px/4px 4px no-repeat border-box;
+}
+.app .arena-portao .portao-centro,.app .arena-portao .portao-placa,.app .arena-portao .arena-placar.arena-placar{
+  border:3px solid var(--mad-escura);background:var(--pregos),var(--veios),var(--tabuas);
+  box-shadow:inset 0 3px 0 rgba(255,224,138,.22),inset 0 -6px 0 rgba(0,0,0,.35),0 0 0 3px var(--azul-950),0 8px 0 rgba(0,0,0,.5)}
+.app .arena-portao .portao-centro p,.app .arena-portao .portao-placa p{color:var(--ouro-100);text-shadow:0 2px 0 var(--mad-escura)}
+
+/* a placa do título pendurada no teto por duas correntes */
+.app .arena-portao{padding-top:58px}
+.app .arena-portao .portao-centro{position:relative;padding:18px 28px 20px}
+.app .arena-portao .portao-centro::before,.app .arena-portao .portao-centro::after{content:"";position:absolute;bottom:100%;width:6px;height:64px;
+  margin-bottom:3px;background:var(--corrente);box-shadow:0 0 0 2px var(--azul-950)}
+.app .arena-portao .portao-centro::before{left:16%}.app .arena-portao .portao-centro::after{right:16%}
+.app .arena-portao .portao-centro .titulo-pagina{color:var(--ouro-300);text-shadow:0 3px 0 var(--mad-escura),3px 0 0 var(--mad-escura),-3px 0 0 var(--mad-escura)}
+
+/* plaquinha com o nome da criatura, pregada num poste fincado no chão */
+.app .arena-portao .portao-placa{position:relative;padding:8px 18px 9px;margin:24px 0 22px}
+.app .arena-portao .portao-placa::after{content:"";position:absolute;left:50%;top:100%;translate:-50% 3px;width:12px;height:22px;
+  background:linear-gradient(90deg,var(--mad-clara) 0 4px,var(--mad) 4px 8px,var(--mad-escura) 8px);box-shadow:0 0 0 3px var(--azul-950)}
+.app .arena-portao .portao-placa .colega-nome{font-weight:700}
+
+/* o placar: moldura de madeira em pé, com três lousas de ardósia escritas a giz */
+.app .arena-portao .arena-placar.arena-placar{position:relative;gap:8px;padding:14px;margin-bottom:22px}
+.app .arena-portao .arena-placar::before,.app .arena-portao .arena-placar::after{content:"";position:absolute;top:100%;width:12px;height:22px;
+  translate:0 3px;background:linear-gradient(90deg,var(--mad-clara) 0 4px,var(--mad) 4px 8px,var(--mad-escura) 8px);box-shadow:0 0 0 3px var(--azul-950)}
+.app .arena-portao .arena-placar::before{left:22px}.app .arena-portao .arena-placar::after{right:22px}
+.app .arena-portao .placar-bloco{background:
+    linear-gradient(135deg,rgba(255,255,255,.05) 0 30%,transparent 30%),
+    repeating-linear-gradient(0deg,transparent 0 5px,rgba(255,255,255,.025) 5px 6px),var(--azul-900);
+  border:3px solid var(--mad-escura);box-shadow:inset 0 0 0 2px #2b3446,inset 0 4px 0 rgba(0,0,0,.4)}
+.app .arena-portao .placar-bloco span{color:var(--azul-200)}
+
+/* ---------- Trilha: os painéis viram quadros de madeira fincados no mundo ---------- */
+/* moldura de tábuas (na borda) com pregos nos cantos; o miolo muda: pergaminho na missão, ardósia no mapa */
+.mundo .missao.missao,.mundo .mapa-mundo.mapa-mundo{border:12px solid transparent;
+  box-shadow:0 0 0 3px var(--azul-950),inset 0 0 0 3px var(--mad-escura),inset 0 4px 0 3px rgba(0,0,0,.18),0 8px 0 3px rgba(0,0,0,.45)}
+.mundo .mapa-mundo.mapa-mundo{background:var(--pregos-borda),linear-gradient(var(--azul-900),var(--azul-900)) padding-box,var(--veios) border-box,var(--tabuas) border-box}
+.mundo .mapa-mundo.mapa-mundo::before{display:none}
+/* missão: pergaminho preso por um percevejo vermelho */
+.mundo .missao.missao{padding:18px 16px 14px;color:var(--azul-950);
+  background:var(--pregos-borda),
+    repeating-linear-gradient(180deg,transparent 0 17px,rgba(138,90,20,.10) 17px 18px) padding-box,
+    radial-gradient(farthest-side at 50% 40%,transparent 60%,rgba(138,90,20,.22)) padding-box,
+    linear-gradient(var(--pergaminho),var(--pergaminho)) padding-box,var(--veios) border-box,var(--tabuas) border-box}
+.mundo .missao.missao::before{inset:auto;left:50%;top:-6px;width:10px;height:10px;margin-left:-5px;background:#e2553a;
+  box-shadow:0 0 0 2px var(--azul-950),inset -3px -3px 0 #8a2a1a,inset 2px 2px 0 #ff9b80,0 3px 0 rgba(0,0,0,.35)}
+.mundo .missao .missao-rotulo{color:var(--verde-700)}
+.mundo .missao .missao-rotulo svg{filter:brightness(0) saturate(100%) invert(22%) sepia(90%) saturate(1800%) hue-rotate(100deg)}
+.mundo .missao-batalha .missao-rotulo{color:#a8321c}
+.mundo .missao .missao-titulo{color:var(--azul-950);text-shadow:none}
+.mundo .missao .missao-etiquetas span{background:rgba(255,255,255,.35);color:var(--azul-750);box-shadow:inset 0 0 0 2px var(--azul-600)}
+.mundo .missao .missao-etiquetas .etiqueta-facil{color:var(--verde-700);box-shadow:inset 0 0 0 2px var(--verde-600)}
+.mundo .missao .missao-etiquetas .etiqueta-intermediario{color:var(--ouro-900);box-shadow:inset 0 0 0 2px var(--ouro-700)}
+.mundo .missao .missao-etiquetas .etiqueta-avancado{color:#8a2a1a;box-shadow:inset 0 0 0 2px #a8321c}
+.mundo .missao .missao-progresso p{color:var(--azul-750);font-weight:600}
+.mundo .missao .barra{background:rgba(42,30,8,.22);box-shadow:inset 0 0 0 2px rgba(42,30,8,.35)}
+.mundo .missao .missao-criatura{background:var(--azul-850);box-shadow:0 0 0 3px var(--mad-escura),inset 0 0 0 2px var(--azul-700)}
+.mundo .missao .missao-revisar{color:var(--azul-750);font-weight:600}
+.mundo .missao .missao-revisar:hover{color:var(--azul-950)}
+/* a moldura de madeira come 24px: a coluna da missão cresce o mesmo tanto nas telas largas */
+@media (min-width:1367px){.mundo.mundo{--missao-l:324px}}
+.mundo .missao.missao{padding-inline:12px}
+/* placa do título da Arena menor: só o nome e uma frase curta */
+.app .arena-portao .portao-centro{max-width:400px;padding:10px 20px 12px}
+.app .arena-portao .portao-centro .titulo-pagina{font-size:30px;padding-bottom:8px}
+.app .arena-portao .portao-centro .portao-texto{font-size:13px;margin-top:4px}
+
+/* ---------- janela mais limpa (sem listras e sem moldura prateada) ----------
+   painel azul-noite liso, chanfro de pixel (luz em cima e à esquerda, sombra embaixo e à direita),
+   faixa clara no topo como numa janela de menu de RPG e cantinhos dourados pequenos */
+:root{
+  --j-textura:linear-gradient(var(--azul-750),var(--azul-750)) 0 0/100% 4px no-repeat;
+  --j-fundo:var(--azul-850);
+  --j-rebites:
+    linear-gradient(var(--j-rebite),var(--j-rebite)) left 3px top 3px/4px 4px no-repeat,
+    linear-gradient(var(--j-rebite),var(--j-rebite)) right 3px top 3px/4px 4px no-repeat,
+    linear-gradient(var(--j-rebite),var(--j-rebite)) left 3px bottom 3px/4px 4px no-repeat,
+    linear-gradient(var(--j-rebite),var(--j-rebite)) right 3px bottom 3px/4px 4px no-repeat;
+  --j-janela:inset 3px 3px 0 var(--azul-700),inset -3px -3px 0 var(--azul-925),0 5px 0 rgba(0,0,0,.5);
+}
+/* números do perfil/evolução: rótulo pequeno em caixa alta e o número grande com sombra */
+.numero-perfil.numero-perfil{padding:14px 18px;gap:2px}
+.numero-perfil.numero-perfil span{font:700 11px var(--fonte-texto);letter-spacing:1px;text-transform:uppercase;color:var(--azul-400);order:2}
+.app .numero-perfil.numero-perfil strong{font-size:36px;line-height:1.1;text-shadow:0 3px 0 var(--azul-950)}
+
+/* ---------- Evolução: números com ícone, gráfico com linhas-guia e barras de "vida" segmentadas ---------- */
+.numero-com-icone.numero-com-icone{display:grid;grid-template-columns:56px 1fr;grid-template-rows:auto auto;column-gap:14px;align-items:center;padding:14px 16px}
+.numero-com-icone .numero-icone{grid-row:1 / 3;display:grid;place-items:center;width:56px;height:56px;
+  background:color-mix(in srgb,var(--cor-num) 16%,var(--azul-925));box-shadow:inset 0 0 0 3px var(--azul-950),inset 0 0 0 5px color-mix(in srgb,var(--cor-num) 45%,var(--azul-925))}
+.numero-com-icone strong{align-self:end;color:var(--cor-num)!important}
+.numero-com-icone .numero-rotulo{align-self:start}
+.numero-envios{--cor-num:var(--azul-200)}.numero-certos{--cor-num:var(--verde-400)}.numero-erros{--cor-num:#ff7a59}.numero-dicas{--cor-num:var(--ouro-500)}
+
+/* gráfico de 14 dias: linhas-guia tracejadas, chão marcado e colunas em bloco com luz de um lado */
+.grafico.grafico .colunas-dias{position:relative;padding:0 6px;
+  background:repeating-linear-gradient(90deg,var(--azul-700) 0 4px,transparent 4px 8px) 0 25%/100% 1px no-repeat,
+    repeating-linear-gradient(90deg,var(--azul-700) 0 4px,transparent 4px 8px) 0 50%/100% 1px no-repeat,
+    repeating-linear-gradient(90deg,var(--azul-700) 0 4px,transparent 4px 8px) 0 75%/100% 1px no-repeat;
+  box-shadow:0 3px 0 var(--azul-600)}
+.grafico.grafico .pilha{max-width:22px;gap:0}
+.grafico.grafico .pilha i{border-radius:0;box-shadow:inset 3px 0 0 rgba(255,255,255,.25),inset -3px 0 0 rgba(0,0,0,.25),0 0 0 2px var(--azul-950)}
+.grafico.grafico .pilha i + i{margin-top:2px}
+.grafico.grafico .rotulo-dia{font:700 10px var(--fonte-texto);text-transform:uppercase;letter-spacing:.5px;color:var(--azul-400);margin-top:8px}
+.grafico.grafico .legenda i{border-radius:0;box-shadow:0 0 0 2px var(--azul-950)}
+
+/* barras de porcentagem como a barra de vida de um RPG: trilho afundado e preenchimento em gomos */
+.barras-h.barras-h li{grid-template-columns:150px 1fr 52px}
+.barras-h-trilho.barras-h-trilho{height:16px;border-radius:0;background:var(--azul-950);box-shadow:inset 0 0 0 2px var(--azul-700);padding:3px}
+.barras-h-trilho.barras-h-trilho i{border-radius:0;
+  background:repeating-linear-gradient(90deg,transparent 0 10px,var(--azul-950) 10px 12px),
+    linear-gradient(var(--verde-300) 0 2px,var(--verde-500) 2px 7px,var(--verde-700) 7px)}
+.barras-h-valor.barras-h-valor{font:700 14px var(--fonte-codigo);color:var(--verde-400)}
+.secao-melhorar .barras-h-trilho i{background:repeating-linear-gradient(90deg,transparent 0 10px,var(--azul-950) 10px 12px),
+    linear-gradient(var(--ouro-300) 0 2px,var(--ouro-500) 2px 7px,var(--ouro-700) 7px)}
+.secao-melhorar .barras-h-valor{color:var(--ouro-500)}

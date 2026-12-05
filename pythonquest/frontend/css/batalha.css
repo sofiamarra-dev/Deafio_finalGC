@@ -12,18 +12,18 @@
   background:
     linear-gradient(to bottom,transparent 55%,rgba(0,0,0,.25) 55%),
     repeating-conic-gradient(hsl(var(--h) 18% 15%) 0 25%,hsl(var(--h) 18% 12%) 0 50%) 0 0/32px 32px;
-  box-shadow:0 6px 0 #0b0d0f}
+  box-shadow:0 6px 0 var(--azul-950)}
 .lutador{display:flex;flex-direction:column;gap:8px}
 .lutador-ele{grid-column:2;grid-row:1;align-items:flex-end}
 .lutador-eu{grid-column:1;grid-row:2;flex-direction:column-reverse}
 .lutador-placa{width:min(260px,100%);background:var(--superficie);border:2px solid var(--borda);border-radius:12px;padding:8px 10px;
-  box-shadow:0 4px 0 #0b0d0f}
+  box-shadow:0 4px 0 var(--azul-950)}
 .lutador-nome{margin:0;font:500 16px var(--fonte-titulo)}
 .lutador-sub{margin:0 0 6px;font-size:12px;color:var(--texto-2)}
 .vida-caixa{display:flex;align-items:center;gap:8px}
-.vida{position:relative;flex:1;height:12px;background:#0b0d0f;border-radius:999px;overflow:hidden;border:2px solid var(--borda)}
+.vida{position:relative;flex:1;height:12px;background:var(--azul-950);border-radius:999px;overflow:hidden;border:2px solid var(--borda)}
 .vida i{position:absolute;inset:0 auto 0 0;border-radius:999px}
-.vida-atras{background:#f3f3f3;transition:width .9s ease-in .35s}
+.vida-atras{background:var(--azul-100);transition:width .9s ease-in .35s}
 .vida-frente{background:var(--verde-claro);transition:width .25s steps(5)}
 .vida[data-nivel="media"] .vida-frente{background:var(--dourado)}
 .vida[data-nivel="baixa"] .vida-frente{background:var(--erro);animation:vida-pisca .6s steps(2) infinite}
@@ -37,7 +37,7 @@
 .lutador-sombra{position:absolute;bottom:-6px;left:50%;width:96px;height:14px;translate:-50% 0;border-radius:50%;background:rgba(0,0,0,.4)}
 @keyframes respira-lutador{50%{scale:1.03 .97}}
 .batalha-fala{position:absolute;left:12px;right:12px;bottom:12px;margin:0;padding:10px 14px;border-radius:12px;background:var(--superficie);
-  border:2px solid var(--borda);font-weight:700;font-size:15px;box-shadow:0 4px 0 #0b0d0f}
+  border:2px solid var(--borda);font-weight:700;font-size:15px;box-shadow:0 4px 0 var(--azul-950)}
 .fala-critico{border-color:var(--dourado);color:var(--dourado)}
 .fala-erro{border-color:var(--erro);color:var(--erro)}
 .fala-entra{animation:fala-entra .4s cubic-bezier(.3,1.6,.5,1)}
@@ -78,7 +78,7 @@
   mix-blend-mode:screen;animation:golpe-clarao .22s ease-out forwards}
 @keyframes golpe-clarao{0%{opacity:.4}100%{opacity:0}}
 .golpe-critico{position:absolute;z-index:7;pointer-events:none;translate:-50% 0;white-space:nowrap;
-  font:400 34px var(--fonte-titulo);color:var(--luz);text-shadow:3px 3px 0 #0b0d0f,0 0 14px var(--cor);
+  font:400 34px var(--fonte-titulo);color:var(--luz);text-shadow:3px 3px 0 var(--azul-950),0 0 14px var(--cor);
   animation:golpe-critico 1.05s cubic-bezier(.3,1.6,.5,1) forwards}
 @keyframes golpe-critico{0%{scale:.3;opacity:0}20%{scale:1.25;opacity:1}35%{scale:1}80%{opacity:1;translate:-50% -16px}100%{opacity:0;translate:-50% -30px}}
 .pisca-golpe{animation:pisca-branco .5s steps(2)}
@@ -190,7 +190,7 @@
 /* Duelo */
 .topo-direita{margin-left:auto}
 .contagem{position:absolute;inset:0;display:grid;place-items:center;font:700 96px/1 var(--fonte-titulo);color:#fff;z-index:8;
-  text-shadow:0 6px 0 #0b0d0f,4px 0 0 #0b0d0f,-4px 0 0 #0b0d0f;background:rgba(5,7,9,.35);pointer-events:none}
+  text-shadow:0 6px 0 var(--azul-950),4px 0 0 var(--azul-950),-4px 0 0 var(--azul-950);background:rgba(5,7,9,.35);pointer-events:none}
 .contagem[hidden]{display:none}
 .contagem-pula{animation:contagem-pula .5s cubic-bezier(.3,1.6,.5,1)}
 @keyframes contagem-pula{0%{scale:2.2 .4;opacity:0}50%{scale:.85 1.2;opacity:1}100%{scale:1 1}}
@@ -203,7 +203,7 @@
 @keyframes espadas-batem{0%,70%,100%{rotate:0deg;scale:1}78%{rotate:-10deg;scale:1.15}86%{rotate:8deg;scale:.95}}
 
 /* Fundo pintado da batalha (js/componentes/cenario.js): céu, nuvens andando, chão e plataformas */
-.batalha-arena.arena-pintada{background:#0b0d0f;border-color:#0b0d0f}
+.batalha-arena.arena-pintada{background:var(--azul-950);border-color:var(--azul-950)}
 .arena-pintada > .lutador,.arena-pintada > .batalha-fala,.arena-pintada > .contagem{position:relative;z-index:3}
 .arena-pintada > .batalha-fala,.arena-pintada > .contagem{position:absolute}
 .arena-nuvens{position:absolute;left:0;top:0;width:200%;z-index:1;pointer-events:none;animation:nuvens-andam 140s linear infinite}
@@ -254,7 +254,7 @@
 /* Duelo */
 .topo-direita{margin-left:auto}
 .contagem{position:absolute;inset:0;display:grid;place-items:center;font:700 96px/1 var(--fonte-titulo);color:#fff;z-index:8;
-  text-shadow:0 6px 0 #0b0d0f,4px 0 0 #0b0d0f,-4px 0 0 #0b0d0f;background:rgba(5,7,9,.35);pointer-events:none}
+  text-shadow:0 6px 0 var(--azul-950),4px 0 0 var(--azul-950),-4px 0 0 var(--azul-950);background:rgba(5,7,9,.35);pointer-events:none}
 .contagem[hidden]{display:none}
 .contagem-pula{animation:contagem-pula .5s cubic-bezier(.3,1.6,.5,1)}
 @keyframes contagem-pula{0%{scale:2.2 .4;opacity:0}50%{scale:.85 1.2;opacity:1}100%{scale:1 1}}
@@ -304,8 +304,8 @@
 .barra-treinador i{display:block;height:100%;width:0;background:var(--erro);transition-property:width;transition-timing-function:linear}
 
 /* Efeitos de golpe da loja (componentes/golpe.js). As mesmas classes desenham a prévia na loja. */
-.golpe-estilo-estrelas{--cor:#facc15;--luz:#fff7c2}
-.golpe-estilo-fogo{--cor:#ff5a1f;--luz:#ffd27a}
+.golpe-estilo-estrelas{--cor:#facc15;--luz:var(--ouro-100)}
+.golpe-estilo-fogo{--cor:#ff5a1f;--luz:var(--ouro-300)}
 .golpe-estilo-raio{--cor:#60a5fa;--luz:#f0f9ff}
 .golpe-estilo-binario{--cor:#22c55e;--luz:#bbf7d0}
 .golpe-projetil.golpe-estilo-estrelas,.golpe-rastro.golpe-estilo-estrelas,.previa-bola.golpe-estilo-estrelas,.previa-rastro.golpe-estilo-estrelas{
@@ -314,7 +314,7 @@
 .golpe-projetil.golpe-estilo-estrelas,.previa-bola.golpe-estilo-estrelas{width:34px;height:34px;margin:-17px 0 0 -17px;background:var(--luz);animation:estrela-gira .5s linear infinite}
 @keyframes estrela-gira{to{rotate:405deg}}
 .golpe-projetil.golpe-estilo-fogo,.previa-bola.golpe-estilo-fogo{rotate:0deg;border-radius:50%;
-  background:radial-gradient(circle at 50% 55%,#fff7c2 0 20%,var(--luz) 35%,var(--cor) 70%);box-shadow:0 0 18px 8px var(--cor),0 0 40px 10px rgba(255,90,31,.5)}
+  background:radial-gradient(circle at 50% 55%,var(--ouro-100) 0 20%,var(--luz) 35%,var(--cor) 70%);box-shadow:0 0 18px 8px var(--cor),0 0 40px 10px rgba(255,90,31,.5)}
 .golpe-rastro.golpe-estilo-fogo,.previa-rastro.golpe-estilo-fogo{rotate:0deg;border-radius:50%;filter:blur(2px)}
 .golpe-rastro.golpe-estilo-fogo:nth-child(3n),.previa-rastro.golpe-estilo-fogo:first-child{background:#6b6b6b;box-shadow:0 0 10px 3px #444}
 .golpe-projetil.golpe-estilo-raio,.previa-bola.golpe-estilo-raio{width:24px;height:44px;margin:-22px 0 0 -12px;border-radius:2px;
@@ -337,7 +337,7 @@
 
 /* Comemoração da loja: o balão com a frase em cima da criatura que venceu */
 .balao-comemora{position:relative;display:inline-block;padding:6px 12px;border-radius:10px;background:#fff;color:#14161a;
-  font:700 14px var(--fonte-codigo);white-space:nowrap;box-shadow:0 3px 0 #0b0d0f;animation:balao-entra .45s cubic-bezier(.3,1.6,.5,1) both}
+  font:700 14px var(--fonte-codigo);white-space:nowrap;box-shadow:0 3px 0 var(--azul-950);animation:balao-entra .45s cubic-bezier(.3,1.6,.5,1) both}
 .balao-comemora::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:#fff}
 .balao-na-arena{position:absolute;bottom:100%;left:50%;translate:-50% -6px;z-index:6;font-size:16px;animation-delay:.4s}
 @keyframes balao-entra{0%{scale:0;opacity:0}100%{scale:1;opacity:1}}

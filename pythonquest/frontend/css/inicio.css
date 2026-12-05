@@ -6,7 +6,7 @@
 .com-ceu .cena-limpa{position:absolute;inset:0 0 auto 0;height:100vh;z-index:-1;overflow:hidden;background:var(--fundo)}
 
 .heroi{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:48px;align-items:center;padding:24px 0 12px}
-.heroi h1{font-family:var(--fonte-titulo);font-size:clamp(40px,5vw,64px);line-height:1.02;margin:0 0 18px;text-shadow:4px 4px 0 #0b0d0f}
+.heroi h1{font-family:var(--fonte-titulo);font-size:clamp(40px,5vw,64px);line-height:1.02;margin:0 0 18px;text-shadow:4px 4px 0 var(--azul-950)}
 .heroi h1 em{font-style:normal;color:var(--verde)}
 .chamada{font-size:19px;color:var(--texto-2);max-width:34ch;margin:0 0 28px}
 .chamada-acoes{display:flex;gap:12px;flex-wrap:wrap}
