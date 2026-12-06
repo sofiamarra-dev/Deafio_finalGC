@@ -54,6 +54,20 @@ class Configuracao(BaseSettings):
     # Cada uso da IA liga separado (PAINEL-PROFESSOR.md, seção 14). As dicas seguem como sempre (ligadas quando há IA).
     ia_dicas: bool = True
     ia_gerar_atividades: bool = False  # gerar questões a partir de um PDF (aba Atividades → Importar)
+    # Uma IA para cada uso (PUBLICACAO.md, etapa 4). Vazio = usa o IA_* geral de cima.
+    # Dicas olham o código do aluno (pode ser menor de idade): use uma IA LOCAL (LM Studio / Ollama).
+    # Atividades usam só o PDF do professor: pode ser uma IA externa, mais forte.
+    ia_provedor_dicas: str = ""
+    ia_modelo_dicas: str = ""
+    ia_chave_dicas: str = ""
+    ia_url_dicas: str = ""
+    ia_tempo_limite_s_dicas: float = 0  # 0 = usa IA_TEMPO_LIMITE_S
+    ia_dicas_por_minuto: int = 6        # por aluno; cada pedido à IA pesa no PC
+    ia_provedor_atividades: str = ""
+    ia_modelo_atividades: str = ""
+    ia_chave_atividades: str = ""
+    ia_url_atividades: str = ""
+    ia_tempo_limite_s_atividades: float = 120  # gerar questões de um PDF demora bem mais que uma dica
 
     # Automações de fora do site (n8n): token das rotas /api/integracao. Vazio = rotas desligadas.
     integracao_token: str = ""

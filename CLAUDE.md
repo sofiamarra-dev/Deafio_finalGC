@@ -11,7 +11,9 @@ lojinha, batalhas, Arena (duelos) e painel do professor.
 - Backend: FastAPI + SQLAlchemy + Alembic + SQLite (`pythonquest/backend/`). Testes com `pytest` em `backend/`.
 - Frontend: HTML/CSS/JS puro, sem build (`pythonquest/frontend/`), rotas por `#hash`, um arquivo por página em `js/paginas/`.
 - Conteúdo: exercícios em YAML (`backend/conteudo/`, formato em `backend/conteudo/LEIA-ME.md`).
-- IA: pasta `backend/app/ia/` com provedores plugáveis (`IA_PROVEDOR` no `.env`): dicas e geração de questões a partir de PDF; hoje só existe o provedor falso.
+- IA: pasta `backend/app/ia/` com uma IA por uso (`IA_PROVEDOR_DICAS` local, `IA_PROVEDOR_ATIVIDADES` externa; vazio = `IA_PROVEDOR`): dicas para o código do aluno e geração de questões a partir de PDF. Provedores: `lmstudio`, `ollama`, `gemini`, `openai_compativel`, `falso`.
+- Conteúdo: os 6 módulos têm 16 exercícios cada (os módulos 3 a 6 entraram em 06/12/2026).
+- Automações: `automacoes/n8n/` (resumo semanal, aviso de prazo, monitor, backup) e `pythonquest/rodar/backup.sh`.
 - Documentação: `pythonquest/README.md`, `pythonquest/O-QUE-JA-FOI-FEITO.md`, `pythonquest/COMO-RODAR.md`,
   `pythonquest/AUDITORIA.md` (segurança), `pythonquest/PAINEL-PROFESSOR.md` e `pythonquest/PUBLICACAO.md` (plano de publicação).
 - A pasta `codequest/` (versão antiga) não é usada.
@@ -84,10 +86,12 @@ Ordem: etapa 1 (pendências antes da internet) → etapa 2 (hospedagem) → etap
   desligado, o link responde erro 502. Para tirar o link do ar: `tailscale funnel reset` no PowerShell.
 - Carregamento visível (05/12/2026): `frontend/js/componentes/carregamento.js` mostra uma barra no topo e faz o botão
   clicado girar quando um pedido passa de 250 ms. Consultas que se repetem sozinhas usam `{ silencioso: true }` no `api.js`.
-- Dicas por IA: **ainda não funcionam** (conferido em 05/12/2026). Só existe o provedor "falso" em `app/ia/`, e o
-  `app/ia/dicas.py` não é chamado por `rotas/exercicios.py` (o aluno só vê as dicas fixas do YAML). Servidor com `IA_PROVEDOR=nenhuma`.
+- Dicas por IA (06/12/2026): ligadas no site. `POST /api/exercicios/{id}/dicas` recebe `{codigo, erro}` e devolve a dica
+  fixa e, quando a IA de dicas está configurada, `texto_ia`. O servidor de produção ainda está com a IA desligada
+  (falta instalar o LM Studio/Ollama no Windows e preencher `IA_*_DICAS`).
 - O exemplo de JSON de atividade para o professor fica em `app/servicos/biblioteca.py` (`EXEMPLO_JSON`), servido em
   `GET /api/professor/atividades/exemplo`.
 
-Próximos passos (ver `PUBLICACAO.md`): e-mail de recuperação de senha (SMTP; o dono ainda vai decidir, sugerido
-Gmail com senha de app), BitLocker, depois etapa 3 (n8n) e etapa 4 (IA local para dicas).
+Próximos passos (ver `PUBLICACAO.md`; o código de todas as etapas está pronto, falta o que depende do dono):
+SMTP no `.env` de produção (sugerido Gmail com senha de app), BitLocker, instalar o n8n e importar os fluxos de
+`automacoes/n8n/`, preparar a senha do backup, instalar a IA local para as dicas e decidir a IA externa dos PDFs.

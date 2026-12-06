@@ -1,0 +1,188 @@
+{
+  "name": "PythonQuest: aviso de prazo",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6
+            }
+          ]
+        }
+      },
+      "name": "A cada 6 horas",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "012123452624"
+    },
+    {
+      "parameters": {},
+      "name": "Testar agora",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "id": "656311609034"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-0",
+              "name": "base_url",
+              "value": "https://pythonquest.tailb08857.ts.net",
+              "type": "string"
+            },
+            {
+              "id": "cfg-1",
+              "name": "horas",
+              "value": 48,
+              "type": "number"
+            },
+            {
+              "id": "cfg-2",
+              "name": "email_teste",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Configuração",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        100
+      ],
+      "id": "463159661635"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.base_url }}/api/integracao/prazos?horas={{ $json.horas }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "name": "Atividades perto do prazo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        100
+      ],
+      "id": "763457452458",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const esc = t => String(t ?? '').replace(/[&<>\"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]));\n// Atividades que fecham nas próximas horas e ainda têm aluno sem responder.\n// Cada atividade gera UM aviso só (o n8n lembra quais já avisou; só vale com o fluxo ativado).\nconst cfg = $('Configuração').first().json;\nconst memoria = $getWorkflowStaticData('global');\nmemoria.avisados = memoria.avisados || {};\nconst agora = Date.now();\nfor (const [id, quando] of Object.entries(memoria.avisados)) if (agora - quando > 30 * 86400000) delete memoria.avisados[id];\nconst prazos = $input.all().flatMap(i => Array.isArray(i.json) ? i.json : [i.json]).filter(p => p && p.publicacao_id);\nconst porPessoa = new Map();\nfor (const p of prazos) {\n  if (!p.faltam?.length || memoria.avisados[p.publicacao_id]) continue;\n  memoria.avisados[p.publicacao_id] = agora;\n  const para = cfg.email_teste || p.professor.email;\n  if (!porPessoa.has(para)) porPessoa.set(para, { nome: p.professor.nome, prazos: [] });\n  porPessoa.get(para).prazos.push(p);\n}\n// UM e-mail por professor, com todas as atividades dele que estão perto do prazo\nreturn [...porPessoa.entries()].map(([para, g]) => {\n  const blocos = g.prazos.sort((a, b) => a.horas_restantes - b.horas_restantes).map(p => {\n    const fecha = new Date(p.fecha_em).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' });\n    return `<p>A atividade <b>${esc(p.titulo)}</b> da turma <b>${esc(p.turma.nome)}</b> fecha em <b>${fecha}</b> (daqui a ${Math.round(p.horas_restantes)} h).\n${p.responderam} de ${p.alunos} alunos já responderam. Ainda faltam:</p>\n<ul>${p.faltam.map(n => `<li>${esc(n)}</li>`).join('')}</ul>`;\n  });\n  const assunto = g.prazos.length === 1 ? `PythonQuest: \"${g.prazos[0].titulo}\" fecha em breve`\n    : `PythonQuest: ${g.prazos.length} atividades fecham em breve`;\n  return { json: { para, assunto, html: `<p>Olá, ${esc(g.nome)}!</p>\\n${blocos.join('\\n')}` } };\n});"
+      },
+      "name": "Montar avisos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        100
+      ],
+      "id": "363815615530"
+    },
+    {
+      "parameters": {
+        "fromEmail": "PythonQuest <SEU_GMAIL@gmail.com>",
+        "toEmail": "={{ $json.para }}",
+        "subject": "={{ $json.assunto }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "name": "Enviar e-mail",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        880,
+        100
+      ],
+      "id": "112875836724"
+    }
+  ],
+  "connections": {
+    "A cada 6 horas": {
+      "main": [
+        [
+          {
+            "node": "Configuração",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Testar agora": {
+      "main": [
+        [
+          {
+            "node": "Configuração",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configuração": {
+      "main": [
+        [
+          {
+            "node": "Atividades perto do prazo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Atividades perto do prazo": {
+      "main": [
+        [
+          {
+            "node": "Montar avisos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar avisos": {
+      "main": [
+        [
+          {
+            "node": "Enviar e-mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo"
+  },
+  "pinData": {}
+}

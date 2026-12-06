@@ -24,7 +24,7 @@ def gerar_dica(exercicio, codigo_do_aluno: str, erro: str = "") -> str | None:
     config = obter_configuracao()
     if not config.ia_dicas:
         return None
-    provedor = obter_provedor(config)
+    provedor = obter_provedor(config, "dicas")
     if provedor is None:
         return None
     try:

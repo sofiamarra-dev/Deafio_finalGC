@@ -17,9 +17,19 @@ def test_trilha_inicial(aluno):
     assert m1["estado"] == "liberado" and m2["estado"] == "bloqueado"
     estados = [e["estado"] for e in m1["exercicios"]]
     assert estados[0] == "liberado" and set(estados[1:]) == {"bloqueado"}
-    assert trilha["modulos"][2]["estado"] == "em_producao"
+    # Os 6 módulos têm conteúdo (os módulos 3 a 6 ganharam exercícios em 06/12/2026): todos depois do 1º começam bloqueados.
+    assert [m["estado"] for m in trilha["modulos"][2:]] == ["bloqueado"] * 4
     assert trilha["ovo"]["estagio"] == 0
     assert trilha["proximo_exercicio"] == "fundamentos-c1"
+
+
+def test_modulo_sem_exercicios_aparece_em_producao(aluno, fabrica):
+    from app.modelos import Modulo
+    with fabrica() as sessao:
+        sessao.add(Modulo(id="modulo-novo", ordem=7, titulo="Módulo novo", descricao="Ainda sem exercícios."))
+        sessao.commit()
+    modulos = aluno.get("/api/trilha").json()["modulos"]
+    assert modulos[-1]["id"] == "modulo-novo" and modulos[-1]["estado"] == "em_producao"
 
 
 def test_exercicio_bloqueado_nao_abre_nem_aceita_envio(aluno):

@@ -1,0 +1,190 @@
+{
+  "name": "PythonQuest: monitor do servidor",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      },
+      "name": "A cada 5 minutos",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "845946274681"
+    },
+    {
+      "parameters": {},
+      "name": "Testar agora",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "id": "656311609034"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-0",
+              "name": "base_url",
+              "value": "https://pythonquest.tailb08857.ts.net",
+              "type": "string"
+            },
+            {
+              "id": "cfg-1",
+              "name": "email_admin",
+              "value": "admin@exemplo.com",
+              "type": "string"
+            },
+            {
+              "id": "cfg-2",
+              "name": "falhas_para_avisar",
+              "value": 2,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Configuração",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        100
+      ],
+      "id": "463159661635"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.base_url }}/api/saude",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "name": "Consultar /api/saude",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        100
+      ],
+      "id": "982485025597",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const esc = t => String(t ?? '').replace(/[&<>\"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]));\n// Avisa o administrador quando o site falha 2 vezes seguidas, e de novo quando ele volta.\nconst cfg = $('Configuração').first().json;\nconst memoria = $getWorkflowStaticData('global');\nconst r = $input.first().json;\nconst ok = !r.error && r.statusCode === 200 && r.body?.servidor === 'ok' && r.body?.banco === 'ok';\nconst motivo = r.error ? (r.error.message || String(r.error))\n  : r.statusCode !== 200 ? `respondeu ${r.statusCode}${r.statusCode === 502 ? ' (servidor desligado atrás do Funnel?)' : ''}`\n  : `banco: ${r.body?.banco}; ${(r.body?.avisos || []).join(' ')}`;\nconst quando = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });\nif (ok) {\n  memoria.falhas = 0;\n  if (memoria.avisou) {\n    memoria.avisou = false;\n    return [{ json: { assunto: 'PythonQuest voltou', html: `<p>O site voltou a responder em ${quando}.</p>` } }];\n  }\n  return [];\n}\nmemoria.falhas = (memoria.falhas || 0) + 1;\nif (memoria.falhas >= Number(cfg.falhas_para_avisar) && !memoria.avisou) {\n  memoria.avisou = true;\n  return [{ json: { assunto: 'PythonQuest fora do ar', html: `<p>${esc(cfg.base_url)} falhou ${memoria.falhas} vezes seguidas (${quando}).</p><p>Motivo: ${esc(motivo)}</p>\n<p>Para religar, no Ubuntu: <code>cd ~/Deafio_finalGC && bash pythonquest/rodar/servidor.sh</code></p>` } }];\n}\nreturn [];"
+      },
+      "name": "Decidir se avisa",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        100
+      ],
+      "id": "419386800303"
+    },
+    {
+      "parameters": {
+        "fromEmail": "PythonQuest <SEU_GMAIL@gmail.com>",
+        "toEmail": "={{ $('Configuração').first().json.email_admin }}",
+        "subject": "={{ $json.assunto }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "name": "Enviar e-mail",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        880,
+        100
+      ],
+      "id": "112875836724"
+    }
+  ],
+  "connections": {
+    "A cada 5 minutos": {
+      "main": [
+        [
+          {
+            "node": "Configuração",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Testar agora": {
+      "main": [
+        [
+          {
+            "node": "Configuração",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configuração": {
+      "main": [
+        [
+          {
+            "node": "Consultar /api/saude",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar /api/saude": {
+      "main": [
+        [
+          {
+            "node": "Decidir se avisa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decidir se avisa": {
+      "main": [
+        [
+          {
+            "node": "Enviar e-mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo"
+  },
+  "pinData": {}
+}

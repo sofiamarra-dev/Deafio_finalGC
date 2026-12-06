@@ -52,6 +52,9 @@ function formularioImportar(base, ia) {
     el('label', { className: 'campo' }, 'Título', titulo),
     usarIa ? el('label', { className: 'caixinha' }, usarIa, ` Gerar questões com IA (só PDF, até ${ia.maximo_paginas} páginas; `
       + `${ia.usadas_hoje} de ${ia.maximo_por_dia} usadas hoje). O resultado entra como rascunho para você revisar.`) : null,
+    el('p', { className: 'texto-2' }, 'Envie só material seu ou que você tem direito de usar com a turma. '
+      + (ia.ligada ? 'Com "Gerar questões com IA" marcado, o texto do PDF é enviado a um serviço de IA fora daqui: '
+        + 'não mande material com dados de alunos.' : '')),
     importar);
   form.addEventListener('submit', async evento => {
     evento.preventDefault();

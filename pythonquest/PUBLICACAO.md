@@ -1,7 +1,7 @@
 # Plano de publicação do PythonQuest
 
 Decidido em 04/12/2026. Este documento guarda **o que foi decidido e por quê** e **o que falta fazer**, na ordem.
-Nada daqui foi implementado ainda (o status de cada item está nas tabelas).
+O status de cada item está nas tabelas e listas abaixo (última atualização: 06/12/2026).
 
 ## 1. Cenário
 
@@ -89,11 +89,16 @@ Feito em 04/12/2026:
 - Robôs da internet começam a varrer o endereço minutos depois de ligar (procuram `/wp-admin`, `/.env`, `/backup.zip`):
   é normal, todos recebem 404.
 
-Falta:
+- Testado de um celular no 4G (fora da rede de casa): funcionou (04/12/2026).
+- Backup criptografado: feito em 06/12/2026 (`rodar/backup.sh`, gpg AES256; veja a etapa 3).
 
-- Testar de um celular no 4G (fora da rede de casa).
-- BitLocker no disco C: e backup criptografado (o backup diário entra na etapa 3, pelo n8n).
-- E-mail de recuperação de senha (SMTP no `.env`): sem ele, em produção o aluno que esquece a senha fica sem entrar.
+Falta (depende do dono do PC):
+
+- **BitLocker** no disco C: (Configurações → Privacidade e segurança → Criptografia do dispositivo, ou "Gerenciar
+  BitLocker" no Painel de Controle). Guarde a chave de recuperação fora do PC.
+- **E-mail de recuperação de senha**: preencher `SMTP_HOST`, `SMTP_USUARIO`, `SMTP_SENHA` no `.env` de produção (o código
+  já está pronto; o `.env.exemplo` explica o Gmail com senha de app). Sem isso, em produção o aluno que esquece a senha
+  fica sem entrar.
 - O Python do Windows recusa o certificado do link (lista de certificados raiz antiga): só afeta scripts no Windows,
   não os navegadores. Testes por script: rodar no Ubuntu.
 
@@ -104,8 +109,12 @@ protegida por token**, que entrega **só dados agregados** (nome e números; sem
 
 Feito em 05/12/2026 (lado do app): rotas `/api/integracao` (turmas, resumo da turma e prazos) com `INTEGRACAO_TOKEN`
 no `.env`, turma simulada para testar (`python -m app.turma_simulada`) e exportação em CSV para a análise das métricas
-(`python -m app.exportar_metricas`). Como usar: [INTEGRACAO-E-METRICAS.md](INTEGRACAO-E-METRICAS.md). Falta montar os
-fluxos no n8n.
+(`python -m app.exportar_metricas`). Como usar: [INTEGRACAO-E-METRICAS.md](INTEGRACAO-E-METRICAS.md).
+
+Feito em 06/12/2026 (fluxos): os quatro abaixo estão em `automacoes/n8n/` (um JSON por fluxo, prontos para importar),
+com o passo a passo em `automacoes/n8n/LEIA-ME.md`. O código de cada fluxo foi testado contra respostas reais das rotas.
+O backup é o `rodar/backup.sh` (testado: cópia conferida, criptografada, restaurada). **Falta (dono):** instalar o n8n
+no PC, criar as credenciais (token e SMTP), importar e ativar.
 
 1. **Resumo semanal da turma** para o professor: alunos parados há 7 dias ou mais, erros mais comuns, quem concluiu cada sala.
 2. **Aviso de prazo** para o professor: atividade que fecha em 48 h e quantos alunos ainda não fizeram.
@@ -115,11 +124,23 @@ fluxos no n8n.
 
 ### Etapa 4: IA
 
-- Um provedor por uso: `IA_PROVEDOR_DICAS` (local) e `IA_PROVEDOR_ATIVIDADES` (externa), no lugar do `IA_PROVEDOR` único.
-- Provedor local compatível com o LM Studio ou Ollama, rodando no Windows.
-- Provedor externo para os PDFs (depois de decidir qual).
-- Ligar as dicas por IA no site (`rotas/exercicios.py` e `paginas/exercicio.js`, veja `backend/app/ia/LEIA-ME.md`).
-- Aviso na tela de importação sobre direitos autorais do material enviado.
+Feito em 06/12/2026 (detalhes em `backend/app/ia/LEIA-ME.md`):
+
+- Um provedor por uso: `IA_PROVEDOR_DICAS` (local) e `IA_PROVEDOR_ATIVIDADES` (externa). Vazio = o `IA_PROVEDOR` geral,
+  então nada muda para quem já usava.
+- Provedor compatível com o formato `/v1/chat/completions`, já registrado como `lmstudio`, `ollama`, `gemini` e
+  `openai_compativel` (sem pacote novo: usa o `httpx`).
+- Dicas por IA ligadas no site: o aluno recebe a dica fixa e, embaixo, uma dica para o código dele. Conta uma dica só
+  (mesmo desconto de XP), não roda em múltipla escolha e tem limite por aluno por minuto (`IA_DICAS_POR_MINUTO`).
+- Aviso na tela de importação: só material que o professor pode usar e, com IA, que o texto vai para um serviço externo.
+
+Falta (dono):
+
+- Instalar o LM Studio (ou Ollama) no Windows, baixar um modelo de 7–8B e conferir que ele roda na RX 6600 com Vulkan.
+  Depois, no `.env` de produção: `IA_PROVEDOR_DICAS=lmstudio`, `IA_URL_DICAS=http://<IP do Windows>:1234/v1`,
+  `IA_MODELO_DICAS=<modelo>`.
+- **Decidir a IA externa dos PDFs** (paga sem treino com os dados ou grátis). Se for o Gemini:
+  `IA_PROVEDOR_ATIVIDADES=gemini`, `IA_CHAVE_ATIVIDADES=...`, `IA_MODELO_ATIVIDADES=...` e `IA_GERAR_ATIVIDADES=true`.
 
 ## 4. Plano B
 

@@ -1,0 +1,231 @@
+{
+  "name": "PythonQuest - Relatório da turma",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [1, 2, 3, 4, 5],
+              "triggerAtHour": 18
+            }
+          ]
+        }
+      },
+      "id": "a1f0c001-0000-4000-8000-000000000001",
+      "name": "Todo dia útil às 18h",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {},
+      "id": "a1f0c001-0000-4000-8000-000000000002",
+      "name": "Testar agora",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 200]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c0nf-0001",
+              "name": "base_url",
+              "value": "https://pythonquest.tailb08857.ts.net",
+              "type": "string"
+            },
+            {
+              "id": "c0nf-0002",
+              "name": "email_destino",
+              "value": "professor@exemplo.com",
+              "type": "string"
+            },
+            {
+              "id": "c0nf-0003",
+              "name": "dias_sem_estudar_alerta",
+              "value": 3,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1f0c001-0000-4000-8000-000000000003",
+      "name": "Configuração",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [240, 100]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.base_url }}/api/contas/entrar",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          },
+          "timeout": 20000
+        }
+      },
+      "id": "a1f0c001-0000-4000-8000-000000000004",
+      "name": "Entrar como professor",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 100],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "notes": "Credencial 'Custom Auth' com o e-mail e a senha da conta de professor (ver LEIA-ME)."
+    },
+    {
+      "parameters": {
+        "jsCode": "// O site guarda a sessão no cookie pq_sessao. Pegamos ele da resposta do login\n// para usar nas próximas chamadas.\nconst cabecalhos = $json.headers || {};\nlet setCookie = cabecalhos['set-cookie'] || [];\nif (!Array.isArray(setCookie)) setCookie = [setCookie];\nconst sessao = setCookie.map(c => String(c).split(';')[0]).find(c => c.startsWith('pq_sessao='));\nif (!sessao) {\n  throw new Error('O login não devolveu o cookie pq_sessao. Confira o e-mail e a senha da credencial e se a conta é de professor.');\n}\nconst config = $('Configuração').first().json;\nreturn [{ json: { cookie: sessao, base_url: config.base_url } }];"
+      },
+      "id": "a1f0c001-0000-4000-8000-000000000005",
+      "name": "Pegar cookie da sessão",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [720, 100]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.base_url }}/api/professor/turmas",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Cookie",
+              "value": "={{ $json.cookie }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "a1f0c001-0000-4000-8000-000000000006",
+      "name": "Listar turmas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [960, 100]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Pegar cookie da sessão').first().json.base_url }}/api/professor/turmas/{{ $json.id }}/painel",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Cookie",
+              "value": "={{ $('Pegar cookie da sessão').first().json.cookie }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "a1f0c001-0000-4000-8000-000000000007",
+      "name": "Painel de cada turma",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1200, 100]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Junta o painel de todas as turmas num e-mail só, em HTML simples.\nconst config = $('Configuração').first().json;\nconst limiteDias = Number(config.dias_sem_estudar_alerta) || 3;\nconst agora = new Date();\nconst esc = t => String(t ?? '').replace(/[&<>\"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]));\nconst pct = v => (v === null || v === undefined ? '—' : `${v}%`);\nconst diasDesde = iso => (iso ? Math.floor((agora - new Date(iso)) / 86400000) : null);\n\nconst blocos = [];\nlet totalAlertas = 0;\nfor (const item of $input.all()) {\n  const p = item.json;\n  const turma = p.turma || {};\n  const alunos = p.alunos || [];\n  if (turma.encerrada || turma.encerrada_em) continue;\n\n  // quem precisa de atenção: os avisos do próprio painel + sem estudar há X dias\n  const atencao = alunos\n    .map(a => {\n      const dias = diasDesde(a.ultimo_envio);\n      const motivos = [...(a.atencao || [])];\n      if (dias !== null && dias >= limiteDias && !motivos.some(m => m.startsWith('sem estudar'))) motivos.push(`sem estudar há ${dias} dias`);\n      return { nome: a.apelido || a.nome, motivos };\n    })\n    .filter(a => a.motivos.length);\n  totalAlertas += atencao.length;\n\n  const ranking = (p.ranking || []).slice(0, 3)\n    .map(r => `<li>${r.posicao}º ${esc(r.apelido || r.nome)} — ${r.xp} XP</li>`).join('');\n  const erros = (p.erros_comuns || []).slice(0, 3)\n    .map(e => `<li>${esc(e.nome)} (${e.vezes}x)</li>`).join('') || '<li>Nenhum erro registrado.</li>';\n  const dificeis = (p.exercicios_dificeis || []).slice(0, 3)\n    .map(e => `<li>${esc(e.titulo)} — ${e.concluiram}/${e.tentaram} concluíram${e.travados ? `, ${e.travados} travados` : ''}</li>`).join('') || '<li>—</li>';\n  const trilha = (p.trilha || [])\n    .map(s => `<tr><td>${esc(s.titulo)}</td><td style=\"text-align:right\">${s.concluiram}/${s.alunos} (${s.porcentagem}%)</td></tr>`).join('');\n  const listaAtencao = atencao.length\n    ? atencao.map(a => `<li><b>${esc(a.nome)}</b>: ${esc(a.motivos.join(', '))}</li>`).join('')\n    : '<li>Ninguém precisa de atenção hoje. 🎉</li>';\n  const hoje = (p.atividade || []).slice(-1)[0];\n\n  blocos.push(`\n    <h2 style=\"margin:24px 0 4px\">${esc(turma.nome)}</h2>\n    <p style=\"margin:0;color:#555\">${alunos.length} alunos · ${p.ativos_7_dias ?? 0} estudaram nos últimos 7 dias · taxa de acerto ${pct(p.taxa)}${hoje ? ` · hoje: ${hoje.envios} envios` : ''}</p>\n    <h3>Precisam de atenção</h3><ul>${listaAtencao}</ul>\n    <h3>Top 3 do ranking</h3><ol style=\"list-style:none;padding-left:0\">${ranking || '<li>—</li>'}</ol>\n    <h3>Erros mais comuns</h3><ul>${erros}</ul>\n    <h3>Exercícios mais difíceis</h3><ul>${dificeis}</ul>\n    <h3>Progresso na trilha</h3><table cellpadding=\"4\" style=\"border-collapse:collapse\">${trilha}</table>`);\n}\n\nconst data = agora.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });\nconst html = `<div style=\"font-family:Arial,sans-serif;max-width:640px\">\n  <h1 style=\"margin:0\">PythonQuest — relatório das turmas</h1>\n  <p style=\"color:#555\">${data}</p>\n  ${blocos.join('<hr>') || '<p>Nenhuma turma ativa.</p>'}\n  <p style=\"color:#888;font-size:12px;margin-top:32px\">Enviado automaticamente pelo n8n.</p>\n</div>`;\n\nreturn [{ json: {\n  assunto: `PythonQuest ${data}: ${totalAlertas} aluno(s) precisando de atenção`,\n  html,\n  email_destino: config.email_destino,\n} }];"
+      },
+      "id": "a1f0c001-0000-4000-8000-000000000008",
+      "name": "Montar relatório",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1440, 100]
+    },
+    {
+      "parameters": {
+        "fromEmail": "PythonQuest <SEU_GMAIL@gmail.com>",
+        "toEmail": "={{ $json.email_destino }}",
+        "subject": "={{ $json.assunto }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "a1f0c001-0000-4000-8000-000000000009",
+      "name": "Enviar e-mail",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [1680, 100],
+      "webhookId": "a1f0c001-0000-4000-8000-0000000000aa",
+      "notes": "Credencial SMTP: smtp.gmail.com, porta 465, SSL ligado, usuário = seu Gmail, senha = senha de app (16 letras)."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Pegar cookie da sessão').first().json.base_url }}/api/contas/sair",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Cookie",
+              "value": "={{ $('Pegar cookie da sessão').first().json.cookie }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1f0c001-0000-4000-8000-000000000010",
+      "name": "Sair (encerra a sessão)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1920, 100],
+      "continueOnFail": true
+    }
+  ],
+  "connections": {
+    "Todo dia útil às 18h": {
+      "main": [[{ "node": "Configuração", "type": "main", "index": 0 }]]
+    },
+    "Testar agora": {
+      "main": [[{ "node": "Configuração", "type": "main", "index": 0 }]]
+    },
+    "Configuração": {
+      "main": [[{ "node": "Entrar como professor", "type": "main", "index": 0 }]]
+    },
+    "Entrar como professor": {
+      "main": [[{ "node": "Pegar cookie da sessão", "type": "main", "index": 0 }]]
+    },
+    "Pegar cookie da sessão": {
+      "main": [[{ "node": "Listar turmas", "type": "main", "index": 0 }]]
+    },
+    "Listar turmas": {
+      "main": [[{ "node": "Painel de cada turma", "type": "main", "index": 0 }]]
+    },
+    "Painel de cada turma": {
+      "main": [[{ "node": "Montar relatório", "type": "main", "index": 0 }]]
+    },
+    "Montar relatório": {
+      "main": [[{ "node": "Enviar e-mail", "type": "main", "index": 0 }]]
+    },
+    "Enviar e-mail": {
+      "main": [[{ "node": "Sair (encerra a sessão)", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo"
+  },
+  "pinData": {}
+}

@@ -1,6 +1,599 @@
-# Conteúdo em produção: o módulo aparece na trilha como bloqueado até ganhar exercícios.
 id: estruturas-de-dados
 ordem: 4
 titulo: Listas e estruturas de dados
 descricao: Listas, tuplas, dicionários e conjuntos.
-exercicios: []
+guia: |
+  ## 1. Listas
+  Uma lista guarda vários valores em ordem, entre colchetes.
+  ```
+  frutas = ["maçã", "uva", "pera"]
+  ```
+
+  ## 2. Posições (índices)
+  A contagem começa no **0**. O último é o `-1`.
+  ```
+  print(frutas[0])    # maçã
+  print(frutas[-1])   # pera
+  ```
+
+  ## 3. Mudar a lista
+  `append` coloca no fim · `remove` tira um valor · `len` diz o tamanho.
+  ```
+  frutas.append("kiwi")
+  print(len(frutas))   # 4
+  ```
+
+  ## 4. Percorrer
+  ```
+  for fruta in frutas:
+      print(fruta)
+  ```
+  Funções prontas: `sum(lista)`, `max(lista)`, `min(lista)`, `sorted(lista)`.
+
+  ## 5. Tuplas
+  Parecem listas, mas com parênteses e **não mudam** depois de criadas.
+  ```
+  ponto = (3, 4)
+  ```
+
+  ## 6. Dicionários
+  Guardam pares **chave: valor**. Você busca pelo nome da chave, não pela posição.
+  ```
+  idades = {"Ana": 15, "Bia": 16}
+  print(idades["Ana"])   # 15
+  idades["Caio"] = 14    # cria uma chave nova
+  ```
+
+  ## 7. Conjuntos
+  Um `set` não tem repetidos.
+  ```
+  print(set([1, 1, 2]))   # {1, 2}
+  ```
+
+exercicios:
+  - id: dados-c1
+    dificuldade: facil
+    tipo: conceito
+    titulo: "Conceitos: listas e posições"
+    enunciado: |
+      O que este programa **mostra**?
+      ```
+      cores = ["azul", "verde", "roxo"]
+      print(cores[1])
+      ```
+    assuntos: [lista, indice]
+    licao:
+      - titulo: Uma lista guarda vários valores
+        texto: |
+          A lista fica entre colchetes [ ], com os itens separados por vírgula. Ela pode ter textos, números
+          ou até outras listas.
+        codigo: |
+          notas = [7, 9, 5]
+          nomes = ["Ana", "Bia"]
+      - titulo: A contagem começa no zero
+        texto: |
+          Cada item tem uma posição (índice). O primeiro é o 0, o segundo é o 1, e assim por diante.
+          Índice negativo conta do fim: -1 é o último.
+        codigo: |
+          notas = [7, 9, 5]
+          print(notas[0])    # 7
+          print(notas[-1])   # 5
+      - titulo: Tamanho e novos itens
+        texto: |
+          len(lista) diz quantos itens ela tem. lista.append(x) coloca x no fim.
+        codigo: |
+          notas = [7, 9]
+          notas.append(10)
+          print(len(notas))   # 3
+      - titulo: Percorrer com for
+        texto: |
+          O for passa por cada item da lista, em ordem.
+        codigo: |
+          for n in [7, 9, 5]:
+              print(n * 2)
+    alternativas:
+      - texto: verde
+        correta: true
+        explicacao: Isso! A posição 0 é azul e a posição 1 é verde.
+      - texto: azul
+        explicacao: azul está na posição 0. A contagem começa no zero.
+      - texto: roxo
+        explicacao: roxo está na posição 2 (ou -1).
+      - texto: Dá erro
+        explicacao: A lista tem 3 itens, então a posição 1 existe.
+    dicas:
+      - Conte as posições a partir do zero.
+    explicacao: Índices começam no 0, então cores[1] é o segundo item.
+
+  - id: dados-f1
+    dificuldade: facil
+    tipo: completar
+    titulo: O último da fila
+    enunciado: |
+      O programa deve **mostrar o último nome da fila**, qualquer que seja o tamanho dela.
+      Escolha o **índice certo**. A correção troca a lista `fila` por outras.
+    assuntos: [lista, indice]
+    codigo_inicial: |
+      fila = ["Ana", "Bia", "Caio"]
+      print(fila[___])
+    blocos: ["-1", "3", "2", "0"]
+    solucao: "-1"
+    respostas_erradas: ["3", "0"]
+    modo_teste: variavel
+    variavel: fila
+    casos:
+      - {entrada: '["Ana", "Bia", "Caio"]', saida: "Caio", visivel: true}
+      - {entrada: '["Davi"]', saida: "Davi", visivel: true}
+      - {entrada: '["Eva", "Fábio", "Gil", "Hugo"]', saida: "Hugo"}
+    dicas:
+      - Com 3 nomes, as posições vão de 0 a 2.
+      - Existe um índice que sempre aponta para o último, qualquer que seja o tamanho.
+    explicacao: O índice -1 é sempre o último item. Um número fixo, como 2, só serve para listas de 3 itens.
+
+  - id: dados-f2
+    dificuldade: facil
+    tipo: multipla_escolha
+    titulo: Lista que cresce
+    enunciado: |
+      O que o programa **mostra**?
+      ```
+      compras = ["arroz"]
+      compras.append("feijão")
+      compras.append("ovo")
+      print(len(compras))
+      ```
+    assuntos: [lista, append, len]
+    alternativas:
+      - texto: "3"
+        correta: true
+        explicacao: Isso. Começou com 1 item e ganhou mais 2.
+      - texto: "2"
+        explicacao: Foram dois append, mas a lista já começou com "arroz".
+      - texto: "1"
+        explicacao: O append muda a própria lista, colocando um item no fim.
+      - texto: '["arroz", "feijão", "ovo"]'
+        explicacao: O print mostra len(compras), que é o tamanho, não a lista.
+    dicas:
+      - Quantos itens tinha no começo? Quantos append?
+    explicacao: append coloca um item no fim da lista; len conta os itens.
+
+  - id: dados-f3
+    dificuldade: facil
+    tipo: completar
+    titulo: Total do carrinho
+    enunciado: |
+      O carrinho tem os preços dos produtos. O programa deve **mostrar o total**.
+      Escolha a **função pronta** que soma todos os itens da lista.
+    assuntos: [lista, sum]
+    codigo_inicial: |
+      precos = [10, 25, 5]
+      print(___(precos))
+    blocos: ["sum", "len", "max", "print"]
+    solucao: "sum"
+    respostas_erradas: ["len", "max"]
+    modo_teste: variavel
+    variavel: precos
+    casos:
+      - {entrada: "[10, 25, 5]", saida: "40", visivel: true}
+      - {entrada: "[1, 2, 3, 4]", saida: "10"}
+      - {entrada: "[100]", saida: "100"}
+    dicas:
+      - Soma em inglês é sum.
+    explicacao: sum(lista) soma todos os números. len conta os itens e max dá o maior.
+
+  - id: dados-f4
+    dificuldade: facil
+    tipo: montar
+    titulo: Monte a agenda
+    enunciado: |
+      Existe um dicionário com o telefone de cada pessoa. Monte um programa que **lê um nome e mostra o telefone dele**.
+      Toque nas peças **na ordem certa**. **Uma peça não serve.**
+    assuntos: [dicionario]
+    solucao: |
+      agenda = {"Ana": "1111", "Bia": "2222", "Caio": "3333"}
+      nome = input()
+      print(agenda[nome])
+    distratores:
+      - 'print(agenda[0])'
+    respostas_erradas:
+      - |
+        nome = input()
+        agenda = {"Ana": "1111", "Bia": "2222", "Caio": "3333"}
+        print(agenda[0])
+    modo_teste: stdin
+    casos:
+      - {entrada: "Ana", saida: "1111", visivel: true}
+      - {entrada: "Caio", saida: "3333"}
+      - {entrada: "Bia", saida: "2222"}
+    dicas:
+      - Num dicionário, você busca pela chave (o nome), e não por um número de posição.
+    explicacao: agenda[nome] busca o valor guardado na chave nome. Dicionário não tem posição 0.
+
+  - id: dados-f5
+    dificuldade: facil
+    tipo: multipla_escolha
+    titulo: Posição que não existe
+    enunciado: |
+      O que acontece aqui?
+      ```
+      numeros = [4, 8, 15]
+      print(numeros[3])
+      ```
+    assuntos: [lista, indice, erro]
+    alternativas:
+      - texto: Dá erro (IndexError), porque não existe a posição 3
+        correta: true
+        explicacao: Isso! Com 3 itens, as posições vão de 0 a 2.
+      - texto: Mostra 15
+        explicacao: 15 está na posição 2. A posição 3 seria o quarto item.
+      - texto: Mostra 4, voltando para o começo
+        explicacao: O Python não volta para o começo. Ele avisa com um erro.
+      - texto: Mostra None
+        explicacao: Uma posição que não existe dá erro, não None.
+    dicas:
+      - Quais são as posições de uma lista com 3 itens?
+    explicacao: IndexError quer dizer "essa posição não existe". O maior índice é len(lista) - 1.
+
+  - id: dados-f6
+    dificuldade: facil
+    tipo: completar
+    titulo: Sem repetidos
+    enunciado: |
+      A turma votou numa lista de cores e o programa deve **mostrar quantas cores diferentes** apareceram.
+      Escolha o que vai **na lacuna**, para tirar os repetidos.
+    assuntos: [conjunto, len]
+    codigo_inicial: |
+      votos = ["azul", "verde", "azul", "roxo", "verde"]
+      print(len(___(votos)))
+    blocos: ["set", "list", "sorted", "str"]
+    solucao: "set"
+    respostas_erradas: ["list", "sorted"]
+    modo_teste: variavel
+    variavel: votos
+    casos:
+      - {entrada: '["azul", "verde", "azul", "roxo", "verde"]', saida: "3", visivel: true}
+      - {entrada: '["a", "a", "a"]', saida: "1"}
+      - {entrada: '["x", "y"]', saida: "2"}
+    dicas:
+      - Qual estrutura não guarda itens repetidos?
+    explicacao: set (conjunto) guarda cada valor uma vez só. len do conjunto conta os diferentes.
+
+  - id: dados-f7
+    dificuldade: facil
+    tipo: montar
+    titulo: Monte a lista de presença
+    enunciado: |
+      Monte um programa que **lê 3 nomes**, um de cada vez, **guarda numa lista** e no fim **mostra a lista**.
+      Toque nas peças **na ordem certa**. **Uma peça não serve.**
+    assuntos: [lista, append, for]
+    solucao: |
+      nomes = []
+      for i in range(3):
+          nomes.append(input())
+      print(nomes)
+    distratores:
+      - '    nomes = input()'
+    respostas_erradas:
+      - |
+        nomes = []
+        for i in range(3):
+            nomes = input()
+        print(nomes)
+    modo_teste: stdin
+    casos:
+      - {entrada: "Ana\nBia\nCaio", saida: "['Ana', 'Bia', 'Caio']", visivel: true}
+      - {entrada: "x\ny\nz", saida: "['x', 'y', 'z']"}
+    dicas:
+      - A lista começa vazia, antes do laço.
+      - Trocar a lista por um texto (com =) perde os nomes anteriores. Qual comando coloca no fim?
+    explicacao: Comece com nomes = [] e use append dentro do laço para ir somando nomes.
+
+  - id: dados-c2
+    dificuldade: facil
+    tipo: conceito
+    titulo: "Conceitos: dicionários, tuplas e conjuntos"
+    enunciado: |
+      O que este programa **mostra**?
+      ```
+      estoque = {"lápis": 10, "caneta": 4}
+      estoque["caneta"] = estoque["caneta"] + 1
+      print(estoque["caneta"])
+      ```
+    assuntos: [dicionario, tupla, conjunto]
+    licao:
+      - titulo: Dicionário é chave e valor
+        texto: |
+          Fica entre chaves { }. Cada item tem uma chave (o "nome") e um valor. Você busca pela chave.
+        codigo: |
+          aluno = {"nome": "Ana", "idade": 15}
+          print(aluno["nome"])   # Ana
+      - titulo: Mudar e criar chaves
+        texto: |
+          Dar um valor a uma chave que já existe troca o valor. Dar a uma chave nova cria ela.
+          Para saber se uma chave existe, use in.
+        codigo: |
+          aluno["idade"] = 16
+          aluno["turma"] = "A"
+          print("turma" in aluno)   # True
+      - titulo: Percorrer um dicionário
+        texto: |
+          for chave in dicionario passa pelas chaves. Com .items(), você recebe a chave e o valor juntos.
+        codigo: |
+          for nome, idade in {"Ana": 15, "Bia": 16}.items():
+              print(nome, idade)
+      - titulo: Tuplas e conjuntos
+        texto: |
+          Tupla é como uma lista, mas com parênteses, e não muda depois de criada.
+          Conjunto (set) não tem repetidos nem ordem.
+        codigo: |
+          ponto = (3, 4)
+          print(set([1, 2, 2, 3]))   # {1, 2, 3}
+    alternativas:
+      - texto: "5"
+        correta: true
+        explicacao: Isso! A caneta tinha 4 e ganhou mais 1.
+      - texto: "4"
+        explicacao: A segunda linha soma 1 ao valor da caneta antes de mostrar.
+      - texto: "11"
+        explicacao: A conta é só na chave "caneta", não no lápis.
+      - texto: Dá erro
+        explicacao: A chave "caneta" existe, então dá para ler e trocar o valor dela.
+    dicas:
+      - Qual era o valor guardado em "caneta"? E o que a segunda linha faz com ele?
+    explicacao: estoque["caneta"] vale 4; somando 1 e guardando de novo, vira 5.
+
+  - id: dados-i1
+    dificuldade: intermediario
+    tipo: programa
+    titulo: Maior e menor nota
+    enunciado: |
+      O programa recebe as notas numa linha só, separadas por espaço, por exemplo `7 3 9 5`.
+      **Mostre a maior nota e, na linha de baixo, a menor.**
+    assuntos: [lista, max, min, split]
+    codigo_inicial: |
+      notas = [int(x) for x in input().split()]
+    solucao: |
+      notas = [int(x) for x in input().split()]
+      print(max(notas))
+      print(min(notas))
+    respostas_erradas:
+      - |
+        notas = [int(x) for x in input().split()]
+        print(notas[-1])
+        print(notas[0])
+    modo_teste: stdin
+    casos:
+      - {entrada: "7 3 9 5", saida: "9\n3", visivel: true}
+      - {entrada: "10", saida: "10\n10", visivel: true}
+      - {entrada: "-1 -8 0", saida: "0\n-8"}
+      - {entrada: "4 4 2 6", saida: "6\n2"}
+    dicas:
+      - A primeira linha já transforma o texto numa lista de números.
+      - Existem funções prontas para o maior e o menor de uma lista.
+    explicacao: max(lista) e min(lista) acham o maior e o menor valor, em qualquer posição.
+
+  - id: dados-i2
+    dificuldade: intermediario
+    tipo: achar_erro
+    titulo: Dobro de cada item
+    enunciado: |
+      A função `dobrar` recebe uma lista de números e deveria **devolver uma lista nova com o dobro de cada um**.
+      Mas ela devolve só um número. **Encontre o erro e corrija.**
+    assuntos: [lista, append, funcao]
+    codigo_inicial: |
+      def dobrar(numeros):
+          resultado = []
+          for n in numeros:
+              resultado = n * 2
+          return resultado
+    solucao: |
+      def dobrar(numeros):
+          resultado = []
+          for n in numeros:
+              resultado.append(n * 2)
+          return resultado
+    respostas_erradas:
+      - |
+        def dobrar(numeros):
+            resultado = []
+            for n in numeros:
+                resultado = n * 2
+            return resultado
+    modo_teste: funcao
+    funcao: dobrar
+    casos:
+      - {entrada: "[[1, 2, 3]]", saida: "[2, 4, 6]", visivel: true}
+      - {entrada: "[[]]", saida: "[]"}
+      - {entrada: "[[5, -1]]", saida: "[10, -2]"}
+    dicas:
+      - resultado = ... troca a lista inteira por um número.
+      - Qual comando coloca um item no fim da lista?
+    explicacao: Use resultado.append(n * 2) para ir colocando cada dobro na lista.
+
+  - id: dados-i3
+    dificuldade: intermediario
+    tipo: programa
+    titulo: Contar letras
+    enunciado: |
+      O programa pede uma palavra e **mostra quantas vezes cada letra aparece**, na ordem em que aparecem pela primeira vez,
+      no formato `letra: vezes`. Para `ovo`, mostra:
+      ```
+      o: 2
+      v: 1
+      ```
+      Use um **dicionário**.
+    assuntos: [dicionario, for, str]
+    codigo_inicial: |
+      palavra = input()
+    solucao: |
+      palavra = input()
+      contagem = {}
+      for letra in palavra:
+          if letra in contagem:
+              contagem[letra] = contagem[letra] + 1
+          else:
+              contagem[letra] = 1
+      for letra, vezes in contagem.items():
+          print(f"{letra}: {vezes}")
+    respostas_erradas:
+      - |
+        palavra = input()
+        for letra in palavra:
+            print(f"{letra}: {palavra.count(letra)}")
+    modo_teste: stdin
+    casos:
+      - {entrada: "ovo", saida: "o: 2\nv: 1", visivel: true}
+      - {entrada: "abc", saida: "a: 1\nb: 1\nc: 1", visivel: true}
+      - {entrada: "banana", saida: "b: 1\na: 3\nn: 2"}
+    dicas:
+      - Comece com um dicionário vazio. Para cada letra, se ela já é chave, some 1; se não, crie com 1.
+      - No fim, percorra com for letra, vezes in contagem.items().
+    explicacao: O dicionário guarda cada letra uma vez, com a contagem como valor, e lembra a ordem em que entraram.
+
+  - id: dados-i4
+    dificuldade: intermediario
+    tipo: programa
+    titulo: Só os aprovados
+    enunciado: |
+      Escreva a função `aprovados(notas)`, que recebe uma lista de notas e **devolve uma lista só com as notas 7 ou mais**,
+      na mesma ordem. Por exemplo, `aprovados([5, 8, 7, 3])` devolve `[8, 7]`.
+    assuntos: [lista, for, if, funcao]
+    codigo_inicial: |
+      def aprovados(notas):
+
+    solucao: |
+      def aprovados(notas):
+          resultado = []
+          for nota in notas:
+              if nota >= 7:
+                  resultado.append(nota)
+          return resultado
+    respostas_erradas:
+      - |
+        def aprovados(notas):
+            resultado = []
+            for nota in notas:
+                if nota > 7:
+                    resultado.append(nota)
+            return resultado
+    modo_teste: funcao
+    funcao: aprovados
+    casos:
+      - {entrada: "[[5, 8, 7, 3]]", saida: "[8, 7]", visivel: true}
+      - {entrada: "[[1, 2]]", saida: "[]", visivel: true}
+      - {entrada: "[[10, 9.5, 7]]", saida: "[10, 9.5, 7]"}
+    dicas:
+      - Comece com uma lista vazia e use append só para as notas que passam.
+      - 7 também é aprovado.
+    explicacao: Percorra a lista, teste cada nota com >= 7 e guarde as que passam numa lista nova.
+
+  - id: dados-i5
+    dificuldade: intermediario
+    tipo: achar_erro
+    titulo: Média da turma
+    enunciado: |
+      O programa recebe as notas numa linha, separadas por espaço, e deveria **mostrar a média**.
+      Mas ele dá erro. **Encontre o erro e corrija.**
+    assuntos: [lista, split, int]
+    codigo_inicial: |
+      notas = input().split()
+      print(sum(notas) / len(notas))
+    solucao: |
+      notas = [float(x) for x in input().split()]
+      print(sum(notas) / len(notas))
+    respostas_erradas:
+      - |
+        notas = input().split()
+        print(sum(notas) / len(notas))
+    modo_teste: stdin
+    casos:
+      - {entrada: "6 8", saida: "7.0", visivel: true}
+      - {entrada: "10 5 6", saida: "7.0"}
+      - {entrada: "9", saida: "9.0"}
+    dicas:
+      - O split() dá uma lista de textos, como ["6", "8"]. Dá para somar textos?
+      - Transforme cada pedaço em número antes de somar.
+    explicacao: split() devolve textos. Converta cada um com float(x) (ou int) antes do sum.
+
+  - id: dados-a1
+    dificuldade: avancado
+    tipo: programa
+    titulo: Placar do campeonato
+    enunciado: |
+      O programa lê **resultados de partidas**, um por linha, no formato `time pontos` (ex.: `Leões 3`),
+      **até aparecer a linha fim**. Cada time pode aparecer várias vezes.
+      No fim, **mostra o time com mais pontos somados** e os pontos dele, no formato `Leões 7`.
+      Não haverá empate.
+    assuntos: [dicionario, while, split]
+    solucao: |
+      pontos = {}
+      while True:
+          linha = input()
+          if linha == "fim":
+              break
+          time, valor = linha.split()
+          pontos[time] = pontos.get(time, 0) + int(valor)
+      melhor = max(pontos, key=pontos.get)
+      print(melhor, pontos[melhor])
+    respostas_erradas:
+      - |
+        pontos = {}
+        while True:
+            linha = input()
+            if linha == "fim":
+                break
+            time, valor = linha.split()
+            pontos[time] = int(valor)
+        melhor = max(pontos, key=pontos.get)
+        print(melhor, pontos[melhor])
+    modo_teste: stdin
+    casos:
+      - {entrada: "Leões 3\nTigres 1\nLeões 3\nTigres 3\nfim", saida: "Leões 6", visivel: true}
+      - {entrada: "Azul 1\nfim", saida: "Azul 1", visivel: true}
+      - {entrada: "A 3\nB 3\nB 3\nA 1\nC 2\nfim", saida: "B 6"}
+    dicas:
+      - Use um dicionário time -> pontos e some a cada partida.
+      - pontos.get(time, 0) devolve 0 quando o time ainda não está no dicionário.
+      - Para achar a chave com o maior valor, percorra o dicionário guardando o melhor (ou use max com key).
+    explicacao: Um dicionário soma os pontos por time. No fim, procure a chave com o maior valor.
+
+  - id: dados-a2
+    dificuldade: avancado
+    tipo: programa
+    desafio_final: true
+    titulo: "Desafio final: o inventário"
+    enunciado: |
+      Escreva a função `inventario(itens)`. Ela recebe uma lista de nomes de itens (pode ter repetidos) e
+      **devolve uma lista de tuplas `(item, quantidade)`, em ordem alfabética**.
+      Exemplo: `inventario(["poção", "espada", "poção"])` devolve `[('espada', 1), ('poção', 2)]`.
+    assuntos: [dicionario, tupla, sorted, funcao]
+    codigo_inicial: |
+      def inventario(itens):
+
+    solucao: |
+      def inventario(itens):
+          contagem = {}
+          for item in itens:
+              contagem[item] = contagem.get(item, 0) + 1
+          return sorted(contagem.items())
+    respostas_erradas:
+      - |
+        def inventario(itens):
+            contagem = {}
+            for item in itens:
+                contagem[item] = contagem.get(item, 0) + 1
+            return list(contagem.items())
+      - |
+        def inventario(itens):
+            return sorted((item, 1) for item in set(itens))
+    modo_teste: funcao
+    funcao: inventario
+    casos:
+      - {entrada: '[["poção", "espada", "poção"]]', saida: "[('espada', 1), ('poção', 2)]", visivel: true}
+      - {entrada: "[[]]", saida: "[]", visivel: true}
+      - {entrada: '[["mapa", "chave", "mapa", "arco", "mapa"]]', saida: "[('arco', 1), ('chave', 1), ('mapa', 3)]"}
+    dicas:
+      - Primeiro conte cada item num dicionário.
+      - dicionario.items() dá os pares (chave, valor) como tuplas.
+      - sorted() ordena as tuplas pelo primeiro elemento, o nome.
+    explicacao: Conte com um dicionário e devolva sorted(contagem.items()), que já são tuplas em ordem alfabética.

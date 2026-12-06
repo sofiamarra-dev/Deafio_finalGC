@@ -1,6 +1,926 @@
-# Conteúdo em produção: o módulo aparece na trilha como bloqueado até ganhar exercícios.
 id: orientacao-a-objetos
 ordem: 6
 titulo: Orientação a objetos
 descricao: Classes, objetos, métodos e herança.
-exercicios: []
+guia: |
+  ## 1. Classe e objeto
+  A **classe** é o molde. O **objeto** é uma coisa feita com o molde.
+  ```
+  class Cachorro:
+      pass
+
+  rex = Cachorro()   # um objeto da classe Cachorro
+  ```
+
+  ## 2. O `__init__` e o `self`
+  O `__init__` roda quando o objeto nasce. O `self` é o próprio objeto: `self.nome` é o nome **daquele** objeto.
+  ```
+  class Cachorro:
+      def __init__(self, nome):
+          self.nome = nome
+
+  rex = Cachorro("Rex")
+  print(rex.nome)   # Rex
+  ```
+
+  ## 3. Métodos
+  São funções que ficam dentro da classe. O primeiro parâmetro é sempre `self`.
+  ```
+  class Cachorro:
+      def __init__(self, nome):
+          self.nome = nome
+
+      def latir(self):
+          return f"{self.nome}: au au!"
+  ```
+
+  ## 4. Cada objeto tem os seus dados
+  Dois objetos da mesma classe guardam valores separados.
+
+  ## 5. Herança
+  Uma classe pode **herdar** de outra e ganhar tudo o que ela tem, mudando só o que quiser.
+  ```
+  class Animal:
+      def som(self):
+          return "..."
+
+  class Gato(Animal):
+      def som(self):
+          return "miau"
+  ```
+
+  ## 6. `__str__`
+  Diz como o objeto aparece no `print`.
+
+exercicios:
+  - id: objetos-c1
+    dificuldade: facil
+    tipo: conceito
+    titulo: "Conceitos: classe, objeto e self"
+    enunciado: |
+      O que este programa **mostra**?
+      ```
+      class Heroi:
+          def __init__(self, nome):
+              self.nome = nome
+
+      h = Heroi("Lia")
+      print(h.nome)
+      ```
+    assuntos: [classe, objeto, init, self]
+    licao:
+      - titulo: Classe é o molde
+        texto: |
+          Uma classe descreve como as coisas daquele tipo são. Com ela, você cria quantos objetos quiser,
+          chamando o nome da classe com parênteses.
+        codigo: |
+          class Bola:
+              pass
+
+          b1 = Bola()
+          b2 = Bola()
+      - titulo: __init__ prepara o objeto
+        texto: |
+          O __init__ (dois sublinhados de cada lado) roda sozinho quando o objeto é criado.
+          Os valores que você passa na criação vão para os parâmetros dele.
+        codigo: |
+          class Bola:
+              def __init__(self, cor):
+                  self.cor = cor
+
+          b = Bola("azul")
+      - titulo: self é o próprio objeto
+        texto: |
+          self.cor quer dizer "a cor DESTE objeto". Cada objeto guarda a sua.
+        codigo: |
+          a = Bola("azul")
+          v = Bola("vermelha")
+          print(a.cor, v.cor)   # azul vermelha
+      - titulo: Ponto para acessar
+        texto: |
+          objeto.atributo lê um dado do objeto. Também dá para mudar: objeto.atributo = novo valor.
+        codigo: |
+          a.cor = "verde"
+          print(a.cor)   # verde
+    alternativas:
+      - texto: Lia
+        correta: true
+        explicacao: Isso! O "Lia" foi guardado em self.nome quando o objeto nasceu.
+      - texto: nome
+        explicacao: h.nome lê o valor guardado, não o nome da variável.
+      - texto: Heroi
+        explicacao: Heroi é o nome da classe. O print mostra o nome guardado no objeto.
+      - texto: Dá erro, faltou passar o self
+        explicacao: O Python passa o self sozinho. Você só manda o "Lia".
+    dicas:
+      - Para onde vai o "Lia" quando o objeto é criado?
+    explicacao: Heroi("Lia") roda o __init__, que guarda "Lia" em self.nome. h.nome lê esse valor.
+
+  - id: objetos-f1
+    dificuldade: facil
+    tipo: completar
+    titulo: Guardar no objeto
+    enunciado: |
+      A classe `Pet` deve **guardar o nome** recebido, para `p.nome` funcionar depois.
+      Escolha o que vai **na lacuna**.
+    assuntos: [init, self, atributo]
+    codigo_inicial: |
+      class Pet:
+          def __init__(self, nome):
+              ___ = nome
+
+      p = Pet("Bolota")
+      print(p.nome)
+    blocos: ["self.nome", "nome", "Pet.nome", "self"]
+    solucao: "self.nome"
+    respostas_erradas: ["nome", "self"]
+    modo_teste: stdin
+    casos:
+      - {entrada: "", saida: "Bolota", visivel: true}
+      - {entrada: "", saida: "Bolota"}
+    dicas:
+      - Uma variável comum dentro do __init__ some quando ele termina.
+      - Para o dado ficar no objeto, ele precisa ir para o self.
+    explicacao: self.nome = nome guarda o valor dentro do objeto. Só nome = nome criaria uma variável que some.
+
+  - id: objetos-f2
+    dificuldade: facil
+    tipo: multipla_escolha
+    titulo: Dois objetos
+    enunciado: |
+      O que o programa **mostra**?
+      ```
+      class Contador:
+          def __init__(self):
+              self.valor = 0
+
+      a = Contador()
+      b = Contador()
+      a.valor = a.valor + 5
+      print(b.valor)
+      ```
+    assuntos: [objeto, atributo]
+    alternativas:
+      - texto: "0"
+        correta: true
+        explicacao: Isso! Só o a mudou. O b tem o seu próprio valor.
+      - texto: "5"
+        explicacao: O 5 foi somado no a. Cada objeto guarda os seus dados.
+      - texto: Dá erro
+        explicacao: b foi criado com valor 0, então b.valor existe.
+      - texto: None
+        explicacao: O __init__ deu 0 para o valor de cada objeto.
+    dicas:
+      - a e b são o mesmo objeto ou dois objetos diferentes?
+    explicacao: Cada objeto tem os seus atributos. Mudar a.valor não muda b.valor.
+
+  - id: objetos-f3
+    dificuldade: facil
+    tipo: completar
+    titulo: O método latir
+    enunciado: |
+      O método `latir` deve **devolver** o nome do cachorro seguido de `: au au!`.
+      Escolha o **primeiro parâmetro certo** do método.
+    assuntos: [metodo, self]
+    codigo_inicial: |
+      class Cachorro:
+          def __init__(self, nome):
+              self.nome = nome
+
+          def latir(___):
+              return f"{self.nome}: au au!"
+
+      print(Cachorro("Rex").latir())
+    blocos: ["self", "nome", "Cachorro", "this"]
+    solucao: "self"
+    respostas_erradas: ["nome", "Cachorro"]
+    modo_teste: stdin
+    casos:
+      - {entrada: "", saida: "Rex: au au!", visivel: true}
+      - {entrada: "", saida: "Rex: au au!"}
+    dicas:
+      - Todo método recebe o próprio objeto como primeiro parâmetro.
+    explicacao: O primeiro parâmetro de um método é o self, que dá acesso a self.nome.
+
+  - id: objetos-f4
+    dificuldade: facil
+    tipo: montar
+    titulo: Monte a lâmpada
+    enunciado: |
+      Monte a classe `Lampada`: ela **nasce apagada** (`self.acesa = False`) e o método `ligar` deixa `self.acesa` como True.
+      Depois, o programa cria uma lâmpada, liga e **mostra True**.
+      Toque nas peças **na ordem certa**. **Uma peça não serve.**
+    assuntos: [classe, init, metodo]
+    solucao: |
+      class Lampada:
+          def __init__(self):
+              self.acesa = False
+          def ligar(self):
+              self.acesa = True
+      luz = Lampada()
+      luz.ligar()
+      print(luz.acesa)
+    distratores:
+      - '        acesa = True'
+    respostas_erradas:
+      - |
+        class Lampada:
+            def __init__(self):
+                self.acesa = False
+            def ligar(self):
+                acesa = True
+        luz = Lampada()
+        luz.ligar()
+        print(luz.acesa)
+    modo_teste: stdin
+    casos:
+      - {entrada: "", saida: "True", visivel: true}
+      - {entrada: "", saida: "True"}
+    dicas:
+      - Para mudar o dado do objeto, use self. na frente.
+    explicacao: Sem o self., o método cria uma variável que some, e a lâmpada continua apagada.
+
+  - id: objetos-f5
+    dificuldade: facil
+    tipo: multipla_escolha
+    titulo: Herdou o quê?
+    enunciado: |
+      O que o programa **mostra**?
+      ```
+      class Animal:
+          def respirar(self):
+              return "respirando"
+
+      class Peixe(Animal):
+          def nadar(self):
+              return "nadando"
+
+      print(Peixe().respirar())
+      ```
+    assuntos: [heranca]
+    alternativas:
+      - texto: respirando
+        correta: true
+        explicacao: Isso! Peixe herda de Animal, então ganha o método respirar.
+      - texto: nadando
+        explicacao: O método chamado foi respirar, não nadar.
+      - texto: Dá erro, Peixe não tem respirar
+        explicacao: Peixe(Animal) quer dizer que Peixe herda tudo de Animal.
+      - texto: None
+        explicacao: respirar devolve o texto "respirando".
+    dicas:
+      - O que quer dizer o (Animal) depois de Peixe?
+    explicacao: Na herança, a classe filha ganha os métodos da classe mãe.
+
+  - id: objetos-f6
+    dificuldade: facil
+    tipo: completar
+    titulo: O gato herda
+    enunciado: |
+      A classe `Gato` deve **herdar** da classe `Animal`, para ganhar o método `apresentar`.
+      Escolha o que vai **na lacuna**.
+    assuntos: [heranca]
+    codigo_inicial: |
+      class Animal:
+          def __init__(self, nome):
+              self.nome = nome
+
+          def apresentar(self):
+              return f"Eu sou {self.nome}"
+
+      class Gato___:
+          def som(self):
+              return "miau"
+
+      g = Gato("Mia")
+      print(g.apresentar())
+      print(g.som())
+    blocos: ["(Animal)", ".Animal", "(self)", "[Animal]"]
+    solucao: "(Animal)"
+    respostas_erradas: ["(self)"]
+    modo_teste: stdin
+    casos:
+      - {entrada: "", saida: "Eu sou Mia\nmiau", visivel: true}
+      - {entrada: "", saida: "Eu sou Mia\nmiau"}
+    dicas:
+      - A classe mãe vai entre parênteses, logo depois do nome da classe filha.
+    explicacao: class Gato(Animal) faz o Gato herdar o __init__ e o apresentar do Animal.
+
+  - id: objetos-f7
+    dificuldade: facil
+    tipo: montar
+    titulo: Monte o cofre
+    enunciado: |
+      Monte a classe `Cofre`, que começa com saldo 0 e tem o método `guardar(valor)`, que **soma** o valor no saldo.
+      O programa guarda 10 e depois 5 e **mostra 15**.
+      Toque nas peças **na ordem certa**. **Uma peça não serve.**
+    assuntos: [classe, metodo, atributo]
+    solucao: |
+      class Cofre:
+          def __init__(self):
+              self.saldo = 0
+          def guardar(self, valor):
+              self.saldo = self.saldo + valor
+      c = Cofre()
+      c.guardar(10)
+      c.guardar(5)
+      print(c.saldo)
+    distratores:
+      - '        self.saldo = valor'
+    respostas_erradas:
+      - |
+        class Cofre:
+            def __init__(self):
+                self.saldo = 0
+            def guardar(self, valor):
+                self.saldo = valor
+        c = Cofre()
+        c.guardar(10)
+        c.guardar(5)
+        print(c.saldo)
+    modo_teste: stdin
+    casos:
+      - {entrada: "", saida: "15", visivel: true}
+      - {entrada: "", saida: "15"}
+    dicas:
+      - Guardar 5 não pode apagar os 10 que já estavam lá.
+    explicacao: self.saldo = self.saldo + valor soma no que já tinha. Só self.saldo = valor trocaria o saldo.
+
+  - id: objetos-c2
+    dificuldade: facil
+    tipo: conceito
+    titulo: "Conceitos: métodos, herança e __str__"
+    enunciado: |
+      O que este programa **mostra**?
+      ```
+      class Animal:
+          def som(self):
+              return "..."
+
+      class Vaca(Animal):
+          def som(self):
+              return "muuu"
+
+      print(Vaca().som())
+      ```
+    assuntos: [metodo, heranca, sobrescrever, str]
+    licao:
+      - titulo: Métodos mudam o objeto
+        texto: |
+          Um método pode ler e mudar os atributos do próprio objeto pelo self.
+        codigo: |
+          class Placar:
+              def __init__(self):
+                  self.pontos = 0
+              def marcar(self):
+                  self.pontos = self.pontos + 1
+      - titulo: Herança aproveita código
+        texto: |
+          class Filha(Mae): a classe filha recebe tudo o que a mãe tem. Assim você não repete código.
+        codigo: |
+          class Veiculo:
+              def __init__(self, rodas):
+                  self.rodas = rodas
+
+          class Moto(Veiculo):
+              pass
+
+          print(Moto(2).rodas)   # 2
+      - titulo: A filha pode mudar um método
+        texto: |
+          Se a classe filha escreve um método com o mesmo nome, vale o dela (isso se chama sobrescrever).
+        codigo: |
+          class Ave:
+              def mover(self):
+                  return "voando"
+
+          class Pinguim(Ave):
+              def mover(self):
+                  return "nadando"
+      - titulo: __str__ escolhe o que o print mostra
+        texto: |
+          Sem __str__, o print mostra algo como <__main__.Ponto object at 0x...>. Com ele, você escolhe o texto.
+        codigo: |
+          class Ponto:
+              def __init__(self, x, y):
+                  self.x = x
+                  self.y = y
+              def __str__(self):
+                  return f"({self.x}, {self.y})"
+
+          print(Ponto(1, 2))   # (1, 2)
+    alternativas:
+      - texto: muuu
+        correta: true
+        explicacao: Isso! A Vaca escreveu o próprio som, e é ele que vale.
+      - texto: "..."
+        explicacao: Esse é o som do Animal. A Vaca sobrescreveu o método.
+      - texto: "... e depois muuu"
+        explicacao: "Só um método roda: o da classe do objeto, a Vaca."
+      - texto: Dá erro, dois métodos com o mesmo nome
+        explicacao: É permitido. O da classe filha substitui o da mãe.
+    dicas:
+      - Quando a filha tem um método com o mesmo nome da mãe, qual vale?
+    explicacao: O método da classe filha sobrescreve o da mãe, então aparece muuu.
+
+  - id: objetos-i1
+    dificuldade: intermediario
+    tipo: programa
+    titulo: Retângulo
+    enunciado: |
+      Crie a classe `Retangulo`, que recebe `largura` e `altura` na criação e tem os métodos
+      `area()` (largura × altura) e `perimetro()` (2 × largura + 2 × altura).
+      A correção chama a função `testar(l, a)`, que já está pronta embaixo e **não deve ser apagada**.
+    assuntos: [classe, init, metodo]
+    codigo_inicial: |
+      class Retangulo:
+          pass
+
+
+      def testar(l, a):
+          r = Retangulo(l, a)
+          return [r.area(), r.perimetro()]
+    solucao: |
+      class Retangulo:
+          def __init__(self, largura, altura):
+              self.largura = largura
+              self.altura = altura
+
+          def area(self):
+              return self.largura * self.altura
+
+          def perimetro(self):
+              return 2 * self.largura + 2 * self.altura
+
+
+      def testar(l, a):
+          r = Retangulo(l, a)
+          return [r.area(), r.perimetro()]
+    respostas_erradas:
+      - |
+        class Retangulo:
+            def __init__(self, largura, altura):
+                self.largura = largura
+                self.altura = altura
+
+            def area(self):
+                return self.largura * self.altura
+
+            def perimetro(self):
+                return self.largura + self.altura
+
+
+        def testar(l, a):
+            r = Retangulo(l, a)
+            return [r.area(), r.perimetro()]
+    modo_teste: funcao
+    funcao: testar
+    casos:
+      - {entrada: "[3, 4]", saida: "[12, 14]", visivel: true}
+      - {entrada: "[1, 1]", saida: "[1, 4]", visivel: true}
+      - {entrada: "[10, 2]", saida: "[20, 24]"}
+    dicas:
+      - No __init__, guarde largura e altura no self.
+      - Os métodos usam self.largura e self.altura, e devolvem com return.
+    explicacao: Guarde os lados no __init__ e use self nos métodos para calcular e devolver.
+
+  - id: objetos-i2
+    dificuldade: intermediario
+    tipo: achar_erro
+    titulo: Conta que não muda
+    enunciado: |
+      A classe `Conta` tem `depositar` e `sacar`. Mas o saldo nunca muda.
+      **Encontre o erro e corrija.** A correção usa a função `testar`, que não deve ser apagada.
+    assuntos: [metodo, self, atributo]
+    codigo_inicial: |
+      class Conta:
+          def __init__(self):
+              self.saldo = 0
+
+          def depositar(self, valor):
+              saldo = self.saldo + valor
+
+          def sacar(self, valor):
+              saldo = self.saldo - valor
+
+
+      def testar(movimentos):
+          c = Conta()
+          for m in movimentos:
+              if m > 0:
+                  c.depositar(m)
+              else:
+                  c.sacar(-m)
+          return c.saldo
+    solucao: |
+      class Conta:
+          def __init__(self):
+              self.saldo = 0
+
+          def depositar(self, valor):
+              self.saldo = self.saldo + valor
+
+          def sacar(self, valor):
+              self.saldo = self.saldo - valor
+
+
+      def testar(movimentos):
+          c = Conta()
+          for m in movimentos:
+              if m > 0:
+                  c.depositar(m)
+              else:
+                  c.sacar(-m)
+          return c.saldo
+    respostas_erradas:
+      - |
+        class Conta:
+            def __init__(self):
+                self.saldo = 0
+
+            def depositar(self, valor):
+                self.saldo = self.saldo + valor
+
+            def sacar(self, valor):
+                saldo = self.saldo - valor
+
+
+        def testar(movimentos):
+            c = Conta()
+            for m in movimentos:
+                if m > 0:
+                    c.depositar(m)
+                else:
+                    c.sacar(-m)
+            return c.saldo
+    modo_teste: funcao
+    funcao: testar
+    casos:
+      - {entrada: "[[100, -30]]", saida: "70", visivel: true}
+      - {entrada: "[[50]]", saida: "50", visivel: true}
+      - {entrada: "[[10, 20, -5, -5]]", saida: "20"}
+    dicas:
+      - Os dois métodos guardam o resultado numa variável que some quando o método termina.
+    explicacao: Para mudar o saldo do objeto, os dois métodos precisam escrever em self.saldo.
+
+  - id: objetos-i3
+    dificuldade: intermediario
+    tipo: programa
+    titulo: Lista de tarefas
+    enunciado: |
+      Crie a classe `Tarefas`, que começa com uma lista vazia e tem os métodos:
+      `adicionar(texto)` (coloca a tarefa no fim) e `quantas()` (devolve quantas tarefas há).
+      A correção chama `testar(lista)`, que já está pronta e **não deve ser apagada**.
+    assuntos: [classe, lista, metodo]
+    codigo_inicial: |
+      class Tarefas:
+          pass
+
+
+      def testar(lista):
+          t = Tarefas()
+          for texto in lista:
+              t.adicionar(texto)
+          return t.quantas()
+    solucao: |
+      class Tarefas:
+          def __init__(self):
+              self.itens = []
+
+          def adicionar(self, texto):
+              self.itens.append(texto)
+
+          def quantas(self):
+              return len(self.itens)
+
+
+      def testar(lista):
+          t = Tarefas()
+          for texto in lista:
+              t.adicionar(texto)
+          return t.quantas()
+    respostas_erradas:
+      - |
+        class Tarefas:
+            def __init__(self):
+                self.itens = []
+
+            def adicionar(self, texto):
+                self.itens = [texto]
+
+            def quantas(self):
+                return len(self.itens)
+
+
+        def testar(lista):
+            t = Tarefas()
+            for texto in lista:
+                t.adicionar(texto)
+            return t.quantas()
+    modo_teste: funcao
+    funcao: testar
+    casos:
+      - {entrada: '[["estudar", "lavar a louça"]]', saida: "2", visivel: true}
+      - {entrada: "[[]]", saida: "0", visivel: true}
+      - {entrada: '[["a", "b", "c", "d"]]', saida: "4"}
+    dicas:
+      - No __init__, crie self.itens = [].
+      - append coloca no fim; len conta.
+    explicacao: Guarde a lista no self e use append e len nos métodos.
+
+  - id: objetos-i4
+    dificuldade: intermediario
+    tipo: programa
+    titulo: Formas e herança
+    enunciado: |
+      Já existe a classe `Forma`, com o método `descrever()`. Crie a classe `Quadrado`, que **herda de Forma**,
+      recebe o `lado` na criação e tem o método `area()` (lado × lado).
+      A correção chama `testar(lado)`, que não deve ser apagada.
+    assuntos: [heranca, classe, metodo]
+    codigo_inicial: |
+      class Forma:
+          def descrever(self):
+              return "sou uma forma"
+
+
+      def testar(lado):
+          q = Quadrado(lado)
+          return [q.descrever(), q.area()]
+    solucao: |
+      class Forma:
+          def descrever(self):
+              return "sou uma forma"
+
+
+      class Quadrado(Forma):
+          def __init__(self, lado):
+              self.lado = lado
+
+          def area(self):
+              return self.lado * self.lado
+
+
+      def testar(lado):
+          q = Quadrado(lado)
+          return [q.descrever(), q.area()]
+    respostas_erradas:
+      - |
+        class Forma:
+            def descrever(self):
+                return "sou uma forma"
+
+
+        class Quadrado:
+            def __init__(self, lado):
+                self.lado = lado
+
+            def area(self):
+                return self.lado * self.lado
+
+
+        def testar(lado):
+            q = Quadrado(lado)
+            return [q.descrever(), q.area()]
+    modo_teste: funcao
+    funcao: testar
+    casos:
+      - {entrada: "[3]", saida: "['sou uma forma', 9]", visivel: true}
+      - {entrada: "[1]", saida: "['sou uma forma', 1]"}
+      - {entrada: "[10]", saida: "['sou uma forma', 100]"}
+    dicas:
+      - Para herdar, escreva class Quadrado(Forma).
+      - O descrever vem pronto da Forma; você só cria o __init__ e o area.
+    explicacao: Com class Quadrado(Forma), o quadrado ganha o descrever, e você acrescenta o que é só dele.
+
+  - id: objetos-i5
+    dificuldade: intermediario
+    tipo: achar_erro
+    titulo: Print estranho
+    enunciado: |
+      O programa deveria **mostrar** `Pikachu (nível 5)`, mas mostra algo como `<__main__.Monstro object at 0x...>`.
+      **Encontre o erro e corrija.**
+    assuntos: [str, metodo]
+    codigo_inicial: |
+      class Monstro:
+          def __init__(self, nome, nivel):
+              self.nome = nome
+              self.nivel = nivel
+
+          def texto(self):
+              return f"{self.nome} (nível {self.nivel})"
+
+      nome = input()
+      nivel = int(input())
+      print(Monstro(nome, nivel))
+    solucao: |
+      class Monstro:
+          def __init__(self, nome, nivel):
+              self.nome = nome
+              self.nivel = nivel
+
+          def __str__(self):
+              return f"{self.nome} (nível {self.nivel})"
+
+      nome = input()
+      nivel = int(input())
+      print(Monstro(nome, nivel))
+    respostas_erradas:
+      - |
+        class Monstro:
+            def __init__(self, nome, nivel):
+                self.nome = nome
+                self.nivel = nivel
+
+            def texto(self):
+                return f"{self.nome} (nível {self.nivel})"
+
+        nome = input()
+        nivel = int(input())
+        print(Monstro(nome, nivel))
+    modo_teste: stdin
+    casos:
+      - {entrada: "Pikachu\n5", saida: "Pikachu (nível 5)", visivel: true}
+      - {entrada: "Dragão\n40", saida: "Dragão (nível 40)"}
+    dicas:
+      - O print só usa um método com um nome especial, com dois sublinhados de cada lado.
+    explicacao: O print usa o método __str__. Com outro nome, o Python não sabe que é para usar ele.
+
+  - id: objetos-a1
+    dificuldade: avancado
+    tipo: programa
+    titulo: Batalha de criaturas
+    enunciado: |
+      Crie a classe `Criatura`, com `nome` e `vida` na criação, e os métodos:
+      - `levar_dano(valor)`: tira o valor da vida, mas a vida **nunca fica abaixo de 0**;
+      - `viva()`: devolve True se a vida for maior que 0.
+
+      A correção chama `testar(vida, danos)`, que já está pronta e **não deve ser apagada**.
+    assuntos: [classe, metodo, if]
+    codigo_inicial: |
+      class Criatura:
+          pass
+
+
+      def testar(vida, danos):
+          c = Criatura("Pytinho", vida)
+          for d in danos:
+              c.levar_dano(d)
+          return [c.vida, c.viva()]
+    solucao: |
+      class Criatura:
+          def __init__(self, nome, vida):
+              self.nome = nome
+              self.vida = vida
+
+          def levar_dano(self, valor):
+              self.vida = self.vida - valor
+              if self.vida < 0:
+                  self.vida = 0
+
+          def viva(self):
+              return self.vida > 0
+
+
+      def testar(vida, danos):
+          c = Criatura("Pytinho", vida)
+          for d in danos:
+              c.levar_dano(d)
+          return [c.vida, c.viva()]
+    respostas_erradas:
+      - |
+        class Criatura:
+            def __init__(self, nome, vida):
+                self.nome = nome
+                self.vida = vida
+
+            def levar_dano(self, valor):
+                self.vida = self.vida - valor
+
+            def viva(self):
+                return self.vida > 0
+
+
+        def testar(vida, danos):
+            c = Criatura("Pytinho", vida)
+            for d in danos:
+                c.levar_dano(d)
+            return [c.vida, c.viva()]
+    modo_teste: funcao
+    funcao: testar
+    casos:
+      - {entrada: "[30, [10, 5]]", saida: "[15, True]", visivel: true}
+      - {entrada: "[20, [15, 15]]", saida: "[0, False]", visivel: true}
+      - {entrada: "[10, []]", saida: "[10, True]"}
+      - {entrada: "[5, [5]]", saida: "[0, False]"}
+    dicas:
+      - Depois de tirar o dano, confira se a vida ficou negativa e, se ficou, ponha 0.
+      - viva() pode devolver direto a comparação self.vida > 0.
+    explicacao: Tire o dano, corrija para 0 se passar do limite, e use a comparação no viva().
+
+  - id: objetos-a2
+    dificuldade: avancado
+    tipo: programa
+    desafio_final: true
+    titulo: "Desafio final: a loja de itens"
+    enunciado: |
+      Crie duas classes:
+      - `Item`, com `nome` e `preco`;
+      - `Carrinho`, que começa vazio e tem `adicionar(item)`, `total()` (soma dos preços) e
+        `mais_caro()` (devolve o **nome** do item mais caro, ou None se estiver vazio).
+
+      A correção chama `testar(compras)`, que recebe uma lista de pares `[nome, preco]`
+      e já está pronta (**não apague**).
+    assuntos: [classe, lista, metodo, objeto]
+    codigo_inicial: |
+      class Item:
+          pass
+
+
+      class Carrinho:
+          pass
+
+
+      def testar(compras):
+          c = Carrinho()
+          for nome, preco in compras:
+              c.adicionar(Item(nome, preco))
+          return [c.total(), c.mais_caro()]
+    solucao: |
+      class Item:
+          def __init__(self, nome, preco):
+              self.nome = nome
+              self.preco = preco
+
+
+      class Carrinho:
+          def __init__(self):
+              self.itens = []
+
+          def adicionar(self, item):
+              self.itens.append(item)
+
+          def total(self):
+              soma = 0
+              for item in self.itens:
+                  soma = soma + item.preco
+              return soma
+
+          def mais_caro(self):
+              if not self.itens:
+                  return None
+              maior = self.itens[0]
+              for item in self.itens:
+                  if item.preco > maior.preco:
+                      maior = item
+              return maior.nome
+
+
+      def testar(compras):
+          c = Carrinho()
+          for nome, preco in compras:
+              c.adicionar(Item(nome, preco))
+          return [c.total(), c.mais_caro()]
+    respostas_erradas:
+      - |
+        class Item:
+            def __init__(self, nome, preco):
+                self.nome = nome
+                self.preco = preco
+
+
+        class Carrinho:
+            def __init__(self):
+                self.itens = []
+
+            def adicionar(self, item):
+                self.itens.append(item)
+
+            def total(self):
+                soma = 0
+                for item in self.itens:
+                    soma = soma + item.preco
+                return soma
+
+            def mais_caro(self):
+                if not self.itens:
+                    return None
+                return self.itens[-1].nome
+
+
+        def testar(compras):
+            c = Carrinho()
+            for nome, preco in compras:
+                c.adicionar(Item(nome, preco))
+            return [c.total(), c.mais_caro()]
+    modo_teste: funcao
+    funcao: testar
+    casos:
+      - {entrada: '[[["poção", 10], ["espada", 50], ["escudo", 30]]]', saida: "[90, 'espada']", visivel: true}
+      - {entrada: "[[]]", saida: "[0, None]", visivel: true}
+      - {entrada: '[[["mapa", 5]]]', saida: "[5, 'mapa']"}
+      - {entrada: '[[["arco", 40], ["flecha", 2]]]', saida: "[42, 'arco']"}
+    dicas:
+      - O Carrinho guarda objetos Item numa lista (self.itens).
+      - Para o total, some item.preco de cada um.
+      - Para o mais caro, guarde o melhor até agora e troque quando achar um preço maior.
+    explicacao: Um objeto pode guardar outros objetos. O carrinho percorre os itens para somar e achar o mais caro.

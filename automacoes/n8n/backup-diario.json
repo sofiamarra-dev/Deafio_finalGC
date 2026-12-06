@@ -1,0 +1,181 @@
+{
+  "name": "PythonQuest: backup diário",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 3
+            }
+          ]
+        }
+      },
+      "name": "Todo dia às 3h",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "848043101752"
+    },
+    {
+      "parameters": {},
+      "name": "Testar agora",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "id": "656311609034"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-0",
+              "name": "comando",
+              "value": "bash ~/Deafio_finalGC/pythonquest/rodar/backup.sh",
+              "type": "string"
+            },
+            {
+              "id": "cfg-1",
+              "name": "email_admin",
+              "value": "admin@exemplo.com",
+              "type": "string"
+            },
+            {
+              "id": "cfg-2",
+              "name": "avisar_quando_der_certo",
+              "value": 0,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Configuração",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        100
+      ],
+      "id": "463159661635"
+    },
+    {
+      "parameters": {
+        "command": "={{ $json.comando }}"
+      },
+      "name": "Rodar backup.sh",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        440,
+        100
+      ],
+      "id": "280066441979",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const esc = t => String(t ?? '').replace(/[&<>\"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]));\n// O rodar/backup.sh termina com \"BACKUP OK: ...\" ou \"BACKUP FALHOU: ...\". Só manda e-mail quando falha\n// (ou sempre, se avisar_quando_der_certo = 1).\nconst cfg = $('Configuração').first().json;\nconst r = $input.first().json;\nconst saida = `${r.stdout || ''}\\n${r.stderr || ''}`.trim();\nconst ok = !r.error && r.exitCode === 0 && /BACKUP OK/.test(saida);\nif (ok && !Number(cfg.avisar_quando_der_certo)) return [];\nconst ultima = saida.split('\\n').filter(Boolean).pop() || (r.error?.message ?? 'sem saída');\nreturn [{ json: {\n  assunto: ok ? 'PythonQuest: backup feito' : 'PythonQuest: o BACKUP FALHOU',\n  html: `<p>${esc(ultima)}</p><pre>${esc(saida.slice(-3000))}</pre>`\n} }];"
+      },
+      "name": "Conferir resultado",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        100
+      ],
+      "id": "124678155075"
+    },
+    {
+      "parameters": {
+        "fromEmail": "PythonQuest <SEU_GMAIL@gmail.com>",
+        "toEmail": "={{ $('Configuração').first().json.email_admin }}",
+        "subject": "={{ $json.assunto }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "name": "Enviar e-mail",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        880,
+        100
+      ],
+      "id": "112875836724"
+    }
+  ],
+  "connections": {
+    "Todo dia às 3h": {
+      "main": [
+        [
+          {
+            "node": "Configuração",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Testar agora": {
+      "main": [
+        [
+          {
+            "node": "Configuração",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configuração": {
+      "main": [
+        [
+          {
+            "node": "Rodar backup.sh",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rodar backup.sh": {
+      "main": [
+        [
+          {
+            "node": "Conferir resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conferir resultado": {
+      "main": [
+        [
+          {
+            "node": "Enviar e-mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo"
+  },
+  "pinData": {}
+}

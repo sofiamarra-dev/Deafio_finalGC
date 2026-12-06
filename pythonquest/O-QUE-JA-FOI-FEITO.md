@@ -13,10 +13,10 @@ Este documento resume tudo o que já está pronto e funcionando.
 | | |
 |---|---|
 | **Público** | Alunos iniciantes em Python e seus professores |
-| **Trilha** | 6 módulos (salas); os módulos 1 e 2 já têm conteúdo completo |
-| **Exercícios prontos** | 32 (16 por módulo), em 6 tipos diferentes |
+| **Trilha** | 6 módulos (salas), todos com conteúdo completo |
+| **Exercícios prontos** | 96 (16 por módulo), em 6 tipos diferentes |
 | **Testes automáticos** | 236 testes no backend (pytest) e testes do frontend (Node) |
-| **Backend** | Python, FastAPI, SQLAlchemy, Alembic, SQLite (PostgreSQL em produção) |
+| **Backend** | Python, FastAPI, SQLAlchemy, Alembic, SQLite (também em produção: sobra para ~20 alunos) |
 | **Frontend** | HTML, CSS e JavaScript puro, sem build; Python no navegador com Skulpt |
 | **Correção** | Código do aluno roda em contêiner Docker descartável e isolado |
 
@@ -31,7 +31,7 @@ Este documento resume tudo o que já está pronto e funcionando.
 
 ### Trilha em salas
 - 6 módulos em sequência: Fundamentos, Condicionais, Repetição, Estruturas de dados, Funções e
-  Orientação a objetos. Os módulos 3 a 6 aparecem como "Conteúdo em produção".
+  Orientação a objetos.
 - Trilha 2D com cenários em pixel art, portas entre as salas (com tochas, correntes e a luz da próxima
   sala) e o ovo do aluno andando de exercício em exercício.
 - Regras de desbloqueio conferidas no servidor:
@@ -52,7 +52,8 @@ Seis tipos de exercício:
 | Montar o programa | Encaixa as peças de código na ordem certa |
 | Escrever programa | Escreve o programa inteiro no editor |
 
-- **Dicas uma por vez**: o aluno abre só a dica de que precisa.
+- **Dicas uma por vez**: o aluno abre só a dica de que precisa. Com a IA de dicas ligada (local, no próprio PC),
+  cada dica vem com mais uma, escrita para o código que o aluno tem no editor.
 - **Executar**: roda o código no próprio navegador, com os exemplos, sem valer nota.
 - **Verificar**: correção oficial no servidor, contra casos de teste visíveis e escondidos.
 - **Feedback claro**: mostra o que passou e o que falhou; a partir do 2º erro, aparece a explicação.
@@ -149,13 +150,13 @@ Seis tipos de exercício:
 - **Painel da turma**: erros mais comuns, assuntos com mais dificuldade, atividade e alunos sem estudar
   há 7 dias ou mais.
 - **Ovo coletivo da turma**, que evolui com o estudo de todos.
-- **Atividades extras**: no painel, o professor importa um **PDF** ou um **JSON** para uma das turmas dele. Só os
-  alunos daquela turma veem, na aba "Extras".
-  - O PDF vira um material para leitura (o aluno também abre o PDF original). Questões de múltipla escolha no
-    formato "1) pergunta / a) ... / Resposta: b" viram questões corrigidas automaticamente.
-  - O JSON aceita material, múltipla escolha e programa (código corrigido pelos casos de teste). O painel
-    mostra um exemplo pronto.
-  - As extras não mudam a trilha. O professor vê quantos alunos fizeram cada uma e pode apagar.
+- **Painel em abas** (detalhes em `PAINEL-PROFESSOR.md` e `NOITE.md`): Turmas, Visão da turma, Gráficos, Alunos
+  (com o histórico de cada um), Atividades, Edição e Conquistas.
+- **Biblioteca de atividades**: criar do zero, importar JSON ou PDF (com ou sem IA), editor com rascunho e "pronta".
+- **Publicação numa turma**, com data de abertura, prazo, tentativas, XP da turma, bônus e conquista da atividade.
+  O aluno vê as atividades no menu "Atividades".
+- **Conquistas do professor**, com imagem própria, ativas por turma, automáticas ou dadas na mão.
+- **Automações (n8n)**: resumo semanal da turma e aviso de prazo por e-mail (veja `automacoes/n8n/`).
 
 ---
 
@@ -228,6 +229,8 @@ Seis tipos de exercício:
 
 ## 6. Próximos passos
 
-- Escrever os exercícios dos módulos 3 a 6 (Repetição, Estruturas de dados, Funções e Orientação a objetos).
-- Publicar o servidor na internet, para que os alunos acessem sem instalar nada.
-- Usar PostgreSQL no ambiente de produção.
+O site já está na internet (veja `PUBLICACAO.md`). O que falta depende de quem cuida do servidor:
+
+- e-mail de recuperação de senha (SMTP) e BitLocker no PC do servidor;
+- instalar o n8n e ligar os fluxos de `automacoes/n8n/` (resumo, prazo, monitor e backup);
+- instalar a IA local das dicas e escolher a IA externa que gera questões a partir de PDF.

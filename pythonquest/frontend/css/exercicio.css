@@ -99,6 +99,7 @@
 .dicas li{background:rgba(242,180,67,.1);border-left:4px solid var(--dourado);border-radius:0 10px 10px 0;padding:10px 14px;font-size:15px}
 .dicas li::before{content:"Dica: ";font-weight:700;color:var(--dourado)}
 .dica-nova{animation:subir .25s ease}
+.dica-ia{margin:8px 0 0;padding-top:8px;border-top:1px dashed rgba(242,180,67,.45);font-size:14px}
 
 .exercicio-rodape{position:fixed;left:0;right:0;bottom:0;border-top:2px solid var(--borda);background:var(--fundo);z-index:5}
 .rodape-interno{max-width:860px;margin:0 auto;padding:16px;display:flex;justify-content:space-between;align-items:center;gap:12px}

@@ -17,8 +17,9 @@ Já funciona:
   **Esqueci minha senha**: link por e-mail que vale 30 minutos e uma vez só (veja "Recuperação de senha" abaixo).
 - **Trilha 2D**: 6 módulos em sequência, nós clicáveis em zigue-zague com animações, desbloqueio pelas regras
   da proposta (conferidas no servidor), botão "Guia" com o resumo de cada módulo e o ovo que evolui a cada módulo concluído.
-- **Exercícios** dos módulos 1 (Fundamentos) e 2 (Condicionais), 8 em cada: múltipla escolha, completar código,
-  encontrar o erro e escrever programa. Dicas uma por vez, "Executar" no navegador com os exemplos e
+- **Exercícios** nos 6 módulos (Fundamentos, Condicionais, Repetição, Estruturas de dados, Funções e Orientação a
+  objetos), 16 em cada: lições de conceitos, múltipla escolha, completar código, montar o programa, encontrar o erro
+  e escrever programa. Dicas uma por vez (com uma dica da IA para o código do aluno, quando ligada), "Executar" no navegador com os exemplos e
   "Verificar" com correção oficial no servidor, feedback de acerto ou erro e explicação a partir do 2º erro.
 - **Correção segura**: o código roda num contêiner Docker descartável (sem internet, sem gravar no disco,
   com limite de memória, processos e tempo) contra casos visíveis e escondidos. A comparação acontece no servidor.
@@ -33,7 +34,7 @@ Já funciona:
   escudo e conserto de sequência e itens de visual: cenário dos duelos, efeito do golpe, comemoração de vitória,
   título e moldura no ranking. A loja não vende XP, dica nem resposta, então o ranking continua medindo estudo.
 
-Os módulos 3 a 6 aparecem na trilha como "Conteúdo em produção" até ganharem exercícios.
+Um módulo sem exercícios aparece na trilha como "Conteúdo em produção" (hoje os 6 têm conteúdo).
 
 Depois de dar `git pull`, rode `python -m alembic upgrade head` dentro de `backend/`: algumas atualizações
 criam colunas ou tabelas novas no banco. Se esquecer, a página de saúde (`/api/saude`) avisa.

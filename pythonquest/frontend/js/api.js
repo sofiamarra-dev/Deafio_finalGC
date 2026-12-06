@@ -133,13 +133,13 @@ export const api = {
   minhasConquistasDaTurma: () => pedir('/perfil/conquistas-turma'),
   escolherConquistasDaTurma: ids => pedir('/perfil/conquistas-turma', { metodo: 'PUT', corpo: { ids } }),
   situacaoIa: () => pedir('/professor/atividades/ia'),
-  criarTurma: nome => pedir('/professor/turmas', { metodo: 'POST', corpo: { nome } }),
+  criarTurma: (nome, copiarConquistasDe = null) => pedir('/professor/turmas', { metodo: 'POST', corpo: { nome, copiar_conquistas_de: copiarConquistasDe } }),
   encerrarTurma: id => pedir(`/professor/turmas/${id}/encerrar`, { metodo: 'POST' }),
   alunoDaTurma: (turmaId, alunoId) => pedir(`/professor/turmas/${turmaId}/alunos/${alunoId}`),
   tirarDaTurma: (turmaId, alunoId) => pedir(`/professor/turmas/${turmaId}/alunos/${alunoId}`, { metodo: 'DELETE' }),
   guia: moduloId => pedir(`/modulos/${encodeURIComponent(moduloId)}/guia`),
   exercicio: id => pedir(`/exercicios/${encodeURIComponent(id)}`),
-  dica: id => pedir(`/exercicios/${encodeURIComponent(id)}/dicas`, { metodo: 'POST' }),
+  dica: (id, contexto = {}) => pedir(`/exercicios/${encodeURIComponent(id)}/dicas`, { metodo: 'POST', corpo: contexto }),
   enviar: (id, resposta, aberturaId) =>
     pedir(`/exercicios/${encodeURIComponent(id)}/envios`, { metodo: 'POST', corpo: { resposta, abertura_id: aberturaId } })
 };
