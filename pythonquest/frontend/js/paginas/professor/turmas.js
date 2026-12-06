@@ -38,16 +38,21 @@ function cartaoTurma(turma) {
     turma.encerrada ? null : botaoEncerrar(turma));
 }
 
-function cartaoNovaTurma() {
+function cartaoNovaTurma(turmas) {
   const erro = el('p', { className: 'aviso erro', role: 'alert', hidden: true });
   const nome = el('input', { name: 'nome', required: true, minLength: 2, maxLength: 60, placeholder: 'Ex.: 3º ano B, manhã' });
   const criar = el('button', { className: 'botao largo', type: 'submit' }, 'Criar turma');
-  const form = el('form', { className: 'form-turma' }, el('label', { className: 'campo' }, 'Nome da turma', nome), criar, erro);
+  // "Usar as mesmas conquistas da turma X": só aparece quando já existe outra turma.
+  const copiar = turmas.length ? el('select', { name: 'copiar_conquistas_de' },
+    el('option', { value: '' }, 'Nenhuma (escolho depois)'),
+    ...turmas.map(t => el('option', { value: String(t.id) }, t.nome + (t.encerrada ? ' (encerrada)' : '')))) : null;
+  const form = el('form', { className: 'form-turma' }, el('label', { className: 'campo' }, 'Nome da turma', nome),
+    copiar ? el('label', { className: 'campo' }, 'Usar as mesmas conquistas ativas da turma', copiar) : null, criar, erro);
   form.addEventListener('submit', async evento => {
     evento.preventDefault();
     erro.hidden = true; criar.disabled = true;
     try {
-      const turma = await api.criarTurma(nome.value);
+      const turma = await api.criarTurma(nome.value, copiar?.value ? Number(copiar.value) : null);
       destacar = turma.id;
       irPara(`professor/turma/${turma.id}/turmas`); // o seletor de turma também passa a ter a turma nova
     } catch (falha) { erro.textContent = falha.message; erro.hidden = false; }
@@ -72,7 +77,7 @@ export function abaTurmas({ turmas }) {
       numero(salas, salas === 1 ? 'sala concluída' : 'salas concluídas')),
     passos,
     el('section', {}, el('h2', { className: 'prof-titulo-secao' }, 'Suas turmas'),
-      el('ul', { className: 'turmas-grade' }, ...turmas.map(cartaoTurma), cartaoNovaTurma())));
+      el('ul', { className: 'turmas-grade' }, ...turmas.map(cartaoTurma), cartaoNovaTurma(turmas))));
   destacar = null;
   return conteudo;
 }

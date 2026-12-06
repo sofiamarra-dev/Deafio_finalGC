@@ -1,6 +1,631 @@
-# Conteúdo em produção: o módulo aparece na trilha como bloqueado até ganhar exercícios.
 id: funcoes
 ordem: 5
 titulo: Funções
 descricao: Parâmetros, retorno e escopo.
-exercicios: []
+guia: |
+  ## 1. Criar uma função: `def`
+  Uma função é um pedaço de código com nome, que você usa quantas vezes quiser.
+  ```
+  def saudar():
+      print("Olá!")
+
+  saudar()   # chama a função
+  ```
+
+  ## 2. Parâmetros
+  São os valores que a função recebe, entre os parênteses.
+  ```
+  def saudar(nome):
+      print(f"Olá, {nome}!")
+
+  saudar("Ana")
+  ```
+
+  ## 3. Devolver: `return`
+  O `return` devolve um resultado para quem chamou. Depois dele, a função termina.
+  ```
+  def dobro(x):
+      return x * 2
+
+  print(dobro(5))   # 10
+  ```
+  **print mostra na tela; return entrega o valor.** Uma função sem return devolve `None`.
+
+  ## 4. Valor padrão
+  ```
+  def potencia(base, expoente=2):
+      return base ** expoente
+
+  potencia(3)      # 9
+  potencia(2, 3)   # 8
+  ```
+
+  ## 5. Escopo
+  Uma variável criada **dentro** da função só existe lá dentro.
+
+  ## 6. Função que chama função
+  Funções pequenas podem ser usadas para montar outras maiores.
+
+exercicios:
+  - id: funcoes-c1
+    dificuldade: facil
+    tipo: conceito
+    titulo: "Conceitos: def, parâmetros e return"
+    enunciado: |
+      O que este programa **mostra**?
+      ```
+      def triplo(x):
+          return x * 3
+
+      print(triplo(4))
+      ```
+    assuntos: [def, return, parametro]
+    licao:
+      - titulo: def cria uma função
+        texto: |
+          def, o nome, parênteses e dois-pontos. O corpo da função fica 4 espaços para dentro.
+          Criar a função não roda nada: ela só roda quando é chamada pelo nome, com parênteses.
+        codigo: |
+          def ola():
+              print("Olá!")
+
+          ola()
+          ola()
+      - titulo: Parâmetros recebem valores
+        texto: |
+          Entre os parênteses vão os parâmetros. Quando você chama a função, cada valor vai para um parâmetro, na ordem.
+        codigo: |
+          def apresentar(nome, idade):
+              print(f"{nome} tem {idade} anos")
+
+          apresentar("Bia", 15)
+      - titulo: return devolve um resultado
+        texto: |
+          O return entrega um valor para quem chamou, que pode guardar numa variável ou usar numa conta.
+          Quando o Python chega no return, a função acaba.
+        codigo: |
+          def soma(a, b):
+              return a + b
+
+          total = soma(2, 3) + 10
+          print(total)   # 15
+      - titulo: print não é return
+        texto: |
+          print só mostra na tela. Uma função sem return devolve None (nada).
+        codigo: |
+          def errada(x):
+              print(x * 2)
+
+          valor = errada(5)   # mostra 10
+          print(valor)        # None
+    alternativas:
+      - texto: "12"
+        correta: true
+        explicacao: Isso! triplo(4) devolve 4 * 3, e o print mostra 12.
+      - texto: "4"
+        explicacao: O 4 é o valor que entra. A função devolve o triplo dele.
+      - texto: "x * 3"
+        explicacao: O Python faz a conta; ele não mostra o texto do código.
+      - texto: Nada
+        explicacao: O print fora da função mostra o valor que a função devolveu.
+    dicas:
+      - O 4 vai para o parâmetro x. Quanto é x * 3?
+    explicacao: O valor 4 entra em x e o return devolve 12, que o print mostra.
+
+  - id: funcoes-f1
+    dificuldade: facil
+    tipo: completar
+    titulo: A função do dobro
+    enunciado: |
+      A função `dobro` deve **devolver** o dobro do número que recebe, para quem chamou poder usar o resultado.
+      Escolha a **palavra certa** para a lacuna.
+    assuntos: [return]
+    codigo_inicial: |
+      def dobro(x):
+          ___ x * 2
+    blocos: ["return", "print", "def", "input"]
+    solucao: "return"
+    respostas_erradas: ["print"]
+    modo_teste: funcao
+    funcao: dobro
+    casos:
+      - {entrada: "[5]", saida: "10", visivel: true}
+      - {entrada: "[0]", saida: "0"}
+      - {entrada: "[-3]", saida: "-6"}
+    dicas:
+      - Mostrar na tela não é a mesma coisa que devolver.
+    explicacao: return devolve o valor. Com print, a função mostraria o número e devolveria None.
+
+  - id: funcoes-f2
+    dificuldade: facil
+    tipo: multipla_escolha
+    titulo: Quantas vezes roda?
+    enunciado: |
+      O que o programa **mostra**?
+      ```
+      def bip():
+          print("bip")
+
+      bip()
+      bip()
+      ```
+    assuntos: [def, chamada]
+    alternativas:
+      - texto: "bip duas vezes, um por linha"
+        correta: true
+        explicacao: Isso. A função foi chamada duas vezes.
+      - texto: "bip três vezes"
+        explicacao: O def só cria a função, não roda. Ela roda nas duas chamadas.
+      - texto: "bip uma vez"
+        explicacao: Cada bip() roda a função de novo.
+      - texto: "Nada"
+        explicacao: As duas últimas linhas chamam a função, então ela roda.
+    dicas:
+      - Criar a função (def) roda o print?
+    explicacao: O def só ensina o Python o que bip faz. Cada bip() roda o corpo uma vez.
+
+  - id: funcoes-f3
+    dificuldade: facil
+    tipo: completar
+    titulo: Área do retângulo
+    enunciado: |
+      A função `area` recebe a **base e a altura** de um retângulo e devolve a área (base vezes altura).
+      Escolha os **parâmetros certos** para a lacuna.
+    assuntos: [def, parametro]
+    codigo_inicial: |
+      def area(___):
+          return base * altura
+    blocos: ["base, altura", "base altura", "base", "altura * base"]
+    solucao: "base, altura"
+    respostas_erradas: ["base"]
+    modo_teste: funcao
+    funcao: area
+    casos:
+      - {entrada: "[3, 4]", saida: "12", visivel: true}
+      - {entrada: "[10, 2]", saida: "20"}
+      - {entrada: "[5, 5]", saida: "25"}
+    dicas:
+      - A função recebe dois valores. Como separar dois parâmetros?
+    explicacao: Os parâmetros ficam separados por vírgula, com os nomes usados no corpo da função.
+
+  - id: funcoes-f4
+    dificuldade: facil
+    tipo: montar
+    titulo: Monte a função de boas-vindas
+    enunciado: |
+      Monte a função `boas_vindas(nome)`, que **devolve** o texto `Bem-vindo, <nome>!`.
+      Por exemplo, `boas_vindas("Ana")` devolve `Bem-vindo, Ana!`.
+      Toque nas peças **na ordem certa**. **Uma peça não serve.**
+    assuntos: [def, return, fstring]
+    solucao: |
+      def boas_vindas(nome):
+          texto = f"Bem-vindo, {nome}!"
+          return texto
+    distratores:
+      - '    print(texto)'
+    respostas_erradas:
+      - |
+        def boas_vindas(nome):
+            texto = f"Bem-vindo, {nome}!"
+            print(texto)
+    modo_teste: funcao
+    funcao: boas_vindas
+    casos:
+      - {entrada: '["Ana"]', saida: "'Bem-vindo, Ana!'", visivel: true}
+      - {entrada: '["Caio"]', saida: "'Bem-vindo, Caio!'"}
+    dicas:
+      - A função precisa DEVOLVER o texto, não só mostrar.
+    explicacao: Monte o texto com f-string e devolva com return.
+
+  - id: funcoes-f5
+    dificuldade: facil
+    tipo: multipla_escolha
+    titulo: Esqueceu o return
+    enunciado: |
+      O que o programa **mostra** na última linha?
+      ```
+      def soma(a, b):
+          resultado = a + b
+
+      print(soma(2, 3))
+      ```
+    assuntos: [return, none]
+    alternativas:
+      - texto: None
+        correta: true
+        explicacao: Isso! Sem return, a função devolve None.
+      - texto: "5"
+        explicacao: A conta é feita, mas o resultado nunca é devolvido.
+      - texto: resultado
+        explicacao: A variável resultado só existe dentro da função, e não foi devolvida.
+      - texto: Dá erro
+        explicacao: Não dá erro. A função só não devolve nada, então vale None.
+    dicas:
+      - A função tem return?
+    explicacao: Uma função sem return devolve None, mesmo que faça contas lá dentro.
+
+  - id: funcoes-f6
+    dificuldade: facil
+    tipo: completar
+    titulo: Valor padrão
+    enunciado: |
+      A função `potencia` eleva a base ao expoente. Quando ninguém diz o expoente, ele deve **valer 2**.
+      Assim, `potencia(3)` devolve 9 e `potencia(2, 3)` devolve 8. Escolha o que vai **na lacuna**.
+    assuntos: [parametro, padrao]
+    codigo_inicial: |
+      def potencia(base, ___):
+          return base ** expoente
+    blocos: ["expoente=2", "expoente", "2", "expoente==2"]
+    solucao: "expoente=2"
+    respostas_erradas: ["expoente"]
+    modo_teste: funcao
+    funcao: potencia
+    casos:
+      - {entrada: "[3]", saida: "9", visivel: true}
+      - {entrada: "[2, 3]", saida: "8", visivel: true}
+      - {entrada: "[5]", saida: "25"}
+      - {entrada: "[10, 0]", saida: "1"}
+    dicas:
+      - Dá para escrever o valor padrão do parâmetro direto na linha do def.
+    explicacao: expoente=2 dá um valor padrão. Se quem chamou mandar outro, vale o que foi mandado.
+
+  - id: funcoes-f7
+    dificuldade: facil
+    tipo: montar
+    titulo: Monte o "é par?"
+    enunciado: |
+      Monte a função `eh_par(n)`, que **devolve True** quando n é par e **False** quando é ímpar.
+      Toque nas peças **na ordem certa**. **Uma peça não serve.**
+    assuntos: [def, return, if, resto]
+    solucao: |
+      def eh_par(n):
+          if n % 2 == 0:
+              return True
+          return False
+    distratores:
+      - '        return False'
+    respostas_erradas:
+      - |
+        def eh_par(n):
+            if n % 2 == 0:
+                return False
+            return False
+    modo_teste: funcao
+    funcao: eh_par
+    casos:
+      - {entrada: "[4]", saida: "True", visivel: true}
+      - {entrada: "[7]", saida: "False", visivel: true}
+      - {entrada: "[0]", saida: "True"}
+      - {entrada: "[-3]", saida: "False"}
+    dicas:
+      - Quando o return roda, a função acaba. Então o último return só roda se o if não rodou.
+    explicacao: Se o resto por 2 é zero, devolve True e a função acaba. Se não, chega no return False.
+
+  - id: funcoes-c2
+    dificuldade: facil
+    tipo: conceito
+    titulo: "Conceitos: escopo e funções juntas"
+    enunciado: |
+      O que este programa **mostra**?
+      ```
+      def quadrado(x):
+          return x * x
+
+      def soma_quadrados(a, b):
+          return quadrado(a) + quadrado(b)
+
+      print(soma_quadrados(2, 3))
+      ```
+    assuntos: [escopo, composicao]
+    licao:
+      - titulo: O que nasce dentro, fica dentro
+        texto: |
+          Uma variável criada dentro de uma função só existe lá dentro (escopo local). Fora da função, ela não existe.
+        codigo: |
+          def f():
+              segredo = 42
+              return segredo
+
+          print(f())        # 42
+          # print(segredo)  daria NameError
+      - titulo: Passe valores pelos parâmetros
+        texto: |
+          Em vez de a função depender de variáveis de fora, mande o que ela precisa pelos parâmetros
+          e receba o resultado pelo return. Assim ela funciona em qualquer lugar.
+        codigo: |
+          def com_desconto(preco, porcento):
+              return preco - preco * porcento / 100
+
+          print(com_desconto(50, 10))   # 45.0
+      - titulo: Funções que usam funções
+        texto: |
+          Uma função pode chamar outra. Isso ajuda a quebrar um problema grande em pedaços pequenos.
+        codigo: |
+          def dobro(x):
+              return x * 2
+
+          def quadruplo(x):
+              return dobro(dobro(x))
+      - titulo: return pode sair mais cedo
+        texto: |
+          Dá para ter mais de um return. O primeiro que rodar termina a função.
+        codigo: |
+          def sinal(n):
+              if n < 0:
+                  return "negativo"
+              return "não negativo"
+    alternativas:
+      - texto: "13"
+        correta: true
+        explicacao: Isso! 2*2 + 3*3 = 4 + 9 = 13.
+      - texto: "25"
+        explicacao: Esse seria (2 + 3) ao quadrado. A função soma os quadrados separados.
+      - texto: "10"
+        explicacao: Confira o quadrado de cada número antes de somar.
+      - texto: Dá erro, porque uma função não pode chamar outra
+        explicacao: Pode sim. soma_quadrados usa quadrado duas vezes.
+    dicas:
+      - Calcule quadrado(2) e quadrado(3) separados, depois some.
+    explicacao: soma_quadrados chama quadrado(2) = 4 e quadrado(3) = 9 e devolve 13.
+
+  - id: funcoes-i1
+    dificuldade: intermediario
+    tipo: programa
+    titulo: Conversor de temperatura
+    enunciado: |
+      Escreva a função `celsius_para_fahrenheit(c)`, que **devolve** a temperatura em Fahrenheit.
+      A fórmula é `F = C * 9 / 5 + 32`. Por exemplo, 100 graus Celsius são 212.0 Fahrenheit.
+    assuntos: [def, return, float]
+    codigo_inicial: |
+      def celsius_para_fahrenheit(c):
+
+    solucao: |
+      def celsius_para_fahrenheit(c):
+          return c * 9 / 5 + 32
+    respostas_erradas:
+      - |
+        def celsius_para_fahrenheit(c):
+            print(c * 9 / 5 + 32)
+      - |
+        def celsius_para_fahrenheit(c):
+            return c * 9 / (5 + 32)
+    modo_teste: funcao
+    funcao: celsius_para_fahrenheit
+    casos:
+      - {entrada: "[100]", saida: "212.0", visivel: true}
+      - {entrada: "[0]", saida: "32.0", visivel: true}
+      - {entrada: "[-40]", saida: "-40.0"}
+      - {entrada: "[37]", saida: "98.6"}
+    dicas:
+      - É uma linha só, com return.
+      - A multiplicação e a divisão vêm antes da soma, então não precisa de parênteses.
+    explicacao: return c * 9 / 5 + 32 devolve o valor convertido.
+
+  - id: funcoes-i2
+    dificuldade: intermediario
+    tipo: achar_erro
+    titulo: Maior de dois
+    enunciado: |
+      A função `maior(a, b)` deveria **devolver o maior** dos dois números.
+      Mas para `maior(3, 8)` ela devolve None. **Encontre o erro e corrija.**
+    assuntos: [return, if]
+    codigo_inicial: |
+      def maior(a, b):
+          if a > b:
+              return a
+          else:
+              b
+    solucao: |
+      def maior(a, b):
+          if a > b:
+              return a
+          else:
+              return b
+    respostas_erradas:
+      - |
+        def maior(a, b):
+            if a > b:
+                return a
+            else:
+                b
+    modo_teste: funcao
+    funcao: maior
+    casos:
+      - {entrada: "[3, 8]", saida: "8", visivel: true}
+      - {entrada: "[9, 2]", saida: "9", visivel: true}
+      - {entrada: "[5, 5]", saida: "5"}
+      - {entrada: "[-1, -7]", saida: "-1"}
+    dicas:
+      - Escrever só o nome b não devolve nada.
+    explicacao: Os dois caminhos precisam de return. Sem ele, o else termina e a função devolve None.
+
+  - id: funcoes-i3
+    dificuldade: intermediario
+    tipo: programa
+    titulo: Conta vogais
+    enunciado: |
+      Escreva a função `conta_vogais(texto)`, que **devolve quantas vogais** o texto tem
+      (a, e, i, o, u, maiúsculas ou minúsculas, sem acento).
+      Por exemplo, `conta_vogais("Python")` devolve 1.
+    assuntos: [def, return, for, str]
+    codigo_inicial: |
+      def conta_vogais(texto):
+
+    solucao: |
+      def conta_vogais(texto):
+          total = 0
+          for letra in texto.lower():
+              if letra in "aeiou":
+                  total = total + 1
+          return total
+    respostas_erradas:
+      - |
+        def conta_vogais(texto):
+            total = 0
+            for letra in texto:
+                if letra in "aeiou":
+                    total = total + 1
+            return total
+    modo_teste: funcao
+    funcao: conta_vogais
+    casos:
+      - {entrada: '["Python"]', saida: "1", visivel: true}
+      - {entrada: '["banana"]', saida: "3", visivel: true}
+      - {entrada: '["AEIOU"]', saida: "5"}
+      - {entrada: '["xyz"]', saida: "0"}
+    dicas:
+      - texto.lower() deixa tudo em minúsculas.
+      - Use um contador que começa em 0 e devolva ele no fim.
+    explicacao: Passe o texto para minúsculas, conte as letras que estão em "aeiou" e devolva o total.
+
+  - id: funcoes-i4
+    dificuldade: intermediario
+    tipo: programa
+    titulo: Fatorial
+    enunciado: |
+      Escreva a função `fatorial(n)`, que **devolve** o produto de 1 até n.
+      Por exemplo, `fatorial(4)` é 1 × 2 × 3 × 4 = 24. O fatorial de 0 é 1.
+    assuntos: [def, return, for, acumulador]
+    codigo_inicial: |
+      def fatorial(n):
+
+    solucao: |
+      def fatorial(n):
+          resultado = 1
+          for i in range(1, n + 1):
+              resultado = resultado * i
+          return resultado
+    respostas_erradas:
+      - |
+        def fatorial(n):
+            resultado = 0
+            for i in range(1, n + 1):
+                resultado = resultado * i
+            return resultado
+      - |
+        def fatorial(n):
+            resultado = 1
+            for i in range(1, n):
+                resultado = resultado * i
+            return resultado
+    modo_teste: funcao
+    funcao: fatorial
+    casos:
+      - {entrada: "[4]", saida: "24", visivel: true}
+      - {entrada: "[0]", saida: "1", visivel: true}
+      - {entrada: "[1]", saida: "1"}
+      - {entrada: "[6]", saida: "720"}
+    dicas:
+      - Para multiplicar aos poucos, o acumulador começa em 1 (começando em 0, tudo vira 0).
+    explicacao: Comece com 1 e multiplique por cada número de 1 até n.
+
+  - id: funcoes-i5
+    dificuldade: intermediario
+    tipo: achar_erro
+    titulo: Desconto que não sai
+    enunciado: |
+      A função `preco_final(preco, cupom)` deveria **devolver o preço com 10% de desconto** quando o cupom é `"DEZ"`,
+      e o preço normal com qualquer outro cupom. Mas ela sempre devolve o preço normal. **Encontre o erro e corrija.**
+    assuntos: [return, if, escopo]
+    codigo_inicial: |
+      def preco_final(preco, cupom):
+          if cupom == "DEZ":
+              desconto = preco * 0.1
+          return preco
+    solucao: |
+      def preco_final(preco, cupom):
+          if cupom == "DEZ":
+              return preco - preco * 0.1
+          return preco
+    respostas_erradas:
+      - |
+        def preco_final(preco, cupom):
+            if cupom == "DEZ":
+                desconto = preco * 0.1
+            return preco
+    modo_teste: funcao
+    funcao: preco_final
+    casos:
+      - {entrada: '[100, "DEZ"]', saida: "90.0", visivel: true}
+      - {entrada: '[100, "OUTRO"]', saida: "100", visivel: true}
+      - {entrada: '[50, "DEZ"]', saida: "45.0"}
+      - {entrada: '[80, "dez"]', saida: "80"}
+    dicas:
+      - O desconto é calculado, mas alguém tira ele do preço?
+    explicacao: Calcular o desconto não basta. O valor devolvido precisa ser preco menos o desconto.
+
+  - id: funcoes-a1
+    dificuldade: avancado
+    tipo: programa
+    titulo: Palíndromo
+    enunciado: |
+      Escreva a função `eh_palindromo(texto)`, que **devolve True** quando o texto é igual de trás para frente,
+      **ignorando espaços e maiúsculas**, e False quando não é.
+      Exemplos: `"Ana"` é, `"Socorram me subi no onibus em Marrocos"` é, `"Python"` não é.
+    assuntos: [def, return, str, fatiamento]
+    codigo_inicial: |
+      def eh_palindromo(texto):
+
+    solucao: |
+      def eh_palindromo(texto):
+          limpo = texto.replace(" ", "").lower()
+          return limpo == limpo[::-1]
+    respostas_erradas:
+      - |
+        def eh_palindromo(texto):
+            return texto == texto[::-1]
+    modo_teste: funcao
+    funcao: eh_palindromo
+    casos:
+      - {entrada: '["Ana"]', saida: "True", visivel: true}
+      - {entrada: '["Python"]', saida: "False", visivel: true}
+      - {entrada: '["Socorram me subi no onibus em Marrocos"]', saida: "True"}
+      - {entrada: '["arara"]', saida: "True"}
+      - {entrada: '["ab"]', saida: "False"}
+    dicas:
+      - texto[::-1] é o texto de trás para frente.
+      - Antes de comparar, tire os espaços (replace) e passe para minúsculas (lower).
+    explicacao: Limpe o texto (sem espaços, em minúsculas) e compare com ele mesmo invertido.
+
+  - id: funcoes-a2
+    dificuldade: avancado
+    tipo: programa
+    desafio_final: true
+    titulo: "Desafio final: caixa eletrônico"
+    enunciado: |
+      Escreva a função `notas(valor)`, que devolve **quantas notas de 100, 50, 20 e 10** o caixa entrega,
+      sempre usando **as maiores notas primeiro**. Devolva uma lista com as 4 quantidades, nessa ordem.
+      Exemplo: `notas(180)` devolve `[1, 1, 1, 1]` (100 + 50 + 20 + 10). O valor é sempre múltiplo de 10.
+    assuntos: [def, return, lista, resto, divisao_inteira]
+    codigo_inicial: |
+      def notas(valor):
+
+    solucao: |
+      def notas(valor):
+          resultado = []
+          for nota in [100, 50, 20, 10]:
+              resultado.append(valor // nota)
+              valor = valor % nota
+          return resultado
+    respostas_erradas:
+      - |
+        def notas(valor):
+            resultado = []
+            for nota in [100, 50, 20, 10]:
+                resultado.append(valor // nota)
+            return resultado
+      - |
+        def notas(valor):
+            return [valor // 100, 0, 0, 0]
+    modo_teste: funcao
+    funcao: notas
+    casos:
+      - {entrada: "[180]", saida: "[1, 1, 1, 1]", visivel: true}
+      - {entrada: "[40]", saida: "[0, 0, 2, 0]", visivel: true}
+      - {entrada: "[370]", saida: "[3, 1, 1, 0]"}
+      - {entrada: "[10]", saida: "[0, 0, 0, 1]"}
+      - {entrada: "[0]", saida: "[0, 0, 0, 0]"}
+    dicas:
+      - valor // 100 diz quantas notas de 100 cabem. valor % 100 é o que sobra.
+      - Repita a mesma ideia para cada nota, sempre com o que sobrou.
+    explicacao: Para cada nota, da maior para a menor, pegue quantas cabem (//) e continue com o resto (%).

@@ -1,80 +1,75 @@
 # IA: dicas e geração de atividades
 
-Dois usos, ligados **separadamente** no `.env`:
+Dois usos, ligados **separadamente** no `.env`, cada um com a **sua** IA:
 
-- **Dicas** (`IA_DICAS`, padrão `true`): explicado abaixo. O site ainda não chama.
+- **Dicas** (`IA_DICAS`, padrão `true`): quando o aluno pede uma dica num exercício de código, o site manda o código do
+  editor e o último erro; a IA devolve uma dica para aquele código, que aparece **junto** com a dica fixa.
+  Como olha o código do aluno (pode ser menor de idade), use uma **IA local** (`IA_PROVEDOR_DICAS=lmstudio` ou `ollama`).
 - **Gerar questões de um PDF** (`IA_GERAR_ATIVIDADES`, padrão `false`): o professor manda um PDF na aba Atividades,
-  marca "Gerar questões com IA" e o resultado entra como rascunho na biblioteca. Detalhes na seção
-  "Gerar atividades" no fim deste arquivo.
+  marca "Gerar questões com IA" e o resultado entra como rascunho. Só o material do professor sai daqui, então pode ser
+  uma **IA externa** (`IA_PROVEDOR_ATIVIDADES=gemini`, por exemplo). Detalhes em "Gerar atividades", no fim.
 
-Os dois só funcionam com um `IA_PROVEDOR` de verdade. **Nenhum está ligado no projeto.**
-
-## Dicas por IA
-
-Pasta preparada para o PythonQuest dar dicas geradas por uma IA, olhando o código que o aluno escreveu.
-**Ainda nenhuma IA está ligada**: com `IA_PROVEDOR=nenhuma` no `.env` (o padrão), tudo funciona como antes,
-com as dicas fixas de cada exercício.
-
-## Como funciona
-
-```
-aluno pede dica ──► gerar_dica(exercicio, codigo_do_aluno, erro)
-                         │
-                         ├─ IA desligada, sem chave, fora do ar, demorou,
-                         │  resposta vazia ou entregou a solução  ──► None ──► site mostra a dica fixa
-                         │
-                         └─ deu certo ──► texto curto da dica
-```
-
-`gerar_dica` **nunca levanta erro**: qualquer problema vira `None`, e quem chamou usa a dica fixa.
-O motivo da falha aparece no terminal do servidor.
-
-## Arquivos
-
-| Arquivo | O que tem |
-|---|---|
-| `__init__.py` | Exporta `gerar_dica`, a única coisa que o resto do projeto usa. |
-| `dicas.py` | `gerar_dica`: escolhe a IA, manda o pedido e confere a resposta (barra resposta vazia ou com uma linha inteira da solução, e corta dica longa demais). |
-| `pedido.py` | O texto para a IA: `INSTRUCOES` (fixas: como uma boa dica deve ser) e `montar_pedido` (exercício, código do aluno, erro e a solução de referência, marcada para não mostrar). |
-| `provedores.py` | As IAs. Cada uma é uma classe com `responder(instrucoes, pedido) -> str`, registrada em `PROVEDORES`. Hoje a lista está vazia. |
+Sem provedor configurado (o padrão), tudo funciona como antes, com as dicas fixas.
 
 ## Configuração (`backend/.env`)
 
 | Configuração | O que é |
 |---|---|
-| `IA_PROVEDOR` | Qual IA usar. `nenhuma` = desligado. |
-| `IA_MODELO` | Qual modelo daquela IA (vazio = o padrão dela). |
-| `IA_CHAVE` | Chave de acesso, para IA que cobra pelo uso. Fica só no `.env`, que não vai para o GitHub. |
-| `IA_URL` | Endereço, para IA que roda num servidor próprio (ex.: Ollama em `http://127.0.0.1:11434`). |
-| `IA_TEMPO_LIMITE_S` | Quantos segundos esperar a resposta antes de usar a dica fixa (padrão 8). |
+| `IA_PROVEDOR_DICAS` / `IA_PROVEDOR_ATIVIDADES` | Qual IA em cada uso. Vazio = usa o `IA_PROVEDOR` geral. `nenhuma` = desligado. |
+| `IA_MODELO_*`, `IA_URL_*`, `IA_CHAVE_*` | Modelo, endereço e chave de cada uso (vazio = o `IA_MODELO`, `IA_URL`, `IA_CHAVE` gerais). A chave fica só no `.env`. |
+| `IA_TEMPO_LIMITE_S_DICAS` | Segundos de espera pela dica (0 = `IA_TEMPO_LIMITE_S`, padrão 8). Passou disso, o aluno fica só com a dica fixa. |
+| `IA_TEMPO_LIMITE_S_ATIVIDADES` | Segundos de espera pela geração de um PDF (padrão 120). |
+| `IA_DICAS_POR_MINUTO` | Quantas dicas da IA cada aluno pode pedir por minuto (padrão 6). Passou, vem só a dica fixa. |
 
 Depois de mudar o `.env`, desligue e ligue o servidor.
 
-## Como adicionar uma IA
+### Provedores prontos
 
-1. Em `provedores.py`, escreva uma classe com `responder(self, instrucoes, pedido) -> str`.
-   `instrucoes` vai como instrução do sistema e `pedido` como mensagem do usuário; use `config.ia_modelo`,
-   `config.ia_chave`, `config.ia_url` e `config.ia_tempo_limite_s`.
-2. Registre: `PROVEDORES["nome"] = lambda config: MinhaClasse(config)`.
-3. Se precisar de pacote novo, coloque no `requirements.txt`.
-4. No `.env`: `IA_PROVEDOR=nome` (e a chave ou o endereço, se a IA pedir). Atualize também o `.env.exemplo`.
+| Nome | Para quê | Endereço padrão |
+|---|---|---|
+| `lmstudio` | IA local no LM Studio (servidor ligado na aba Developer) | `http://127.0.0.1:1234/v1` |
+| `ollama` | IA local no Ollama | `http://127.0.0.1:11434/v1` |
+| `gemini` | Google Gemini (pede `IA_CHAVE_*`) | `https://generativelanguage.googleapis.com/v1beta/openai` |
+| `openai_compativel` | Qualquer IA no formato `/v1/chat/completions` (Groq, OpenRouter...): preencha `IA_URL_*` | – |
+| `falso` | Testes e demonstração: devolve um JSON fixo de atividade e não dá dicas | – |
 
-Opções que estão em discussão:
+Todos pedem o `IA_MODELO_*` (o nome do modelo carregado). Os quatro primeiros usam a mesma classe,
+`ProvedorCompativelOpenAI`, que só depende do `httpx` (nenhum pacote novo).
 
-- **Ollama**: roda no próprio computador, sem chave e sem custo (precisa do programa Ollama aberto e de um
-  modelo baixado). Bom para testar; as dicas dependem do modelo escolhido.
-- **Claude** (Anthropic): roda na nuvem, precisa de chave (`IA_CHAVE`) e cobra por uso. Usa o pacote oficial
-  `anthropic`; o modelo padrão recomendado hoje é `claude-opus-5-5`.
+**Servidor no WSL e IA no Windows** (o plano do `PUBLICACAO.md`): de dentro do Ubuntu, o Windows não é `127.0.0.1`.
+Use o IP do Windows (`ip route show default | awk '{print $3}'` no Ubuntu) em `IA_URL_DICAS`, e no LM Studio ligue
+"Serve on Local Network". Modelos de 7–8B (ex.: Qwen 2.5 Coder 7B) cabem nos 8 GB da RX 6600 (com Vulkan).
 
-## O que falta para o aluno ver as dicas da IA
+## Como a dica funciona
 
-A pasta está pronta, mas o site ainda não chama `gerar_dica`. Quando a IA for escolhida:
+```
+aluno clica em "Dica" ──► POST /api/exercicios/{id}/dicas  {codigo, erro}
+     │  conta UMA dica vista (o desconto de XP é o mesmo de sempre) e devolve a dica fixa
+     └─► gerar_dica(exercicio, codigo, erro)   só em exercício de código, com código escrito e dentro do limite por minuto
+              ├─ IA desligada, fora do ar, demorou, resposta vazia ou que entrega a solução ──► texto_ia = null
+              └─ deu certo ──► texto_ia: aparece embaixo da dica fixa ("Olhando o seu código: ...")
+```
 
-1. **Servidor** (`app/rotas/exercicios.py`, rota de dicas): receber o código que está no editor e o último erro,
-   chamar `gerar_dica(...)` e, se vier `None`, seguir com a dica fixa como hoje. Continuar contando a dica vista
-   (ela já tira um pouco de XP) e manter um limite de pedidos por minuto, porque cada pedido à IA pode custar.
-2. **Site** (`frontend/js/paginas/exercicio.js`): mandar o código do editor junto com o pedido de dica.
-3. **Testes**: usar um provedor falso (como em `testes/test_ia.py`), para os testes nunca chamarem uma IA de verdade.
+`gerar_dica` **nunca levanta erro**: qualquer problema vira `None`. O motivo aparece no terminal do servidor.
+A dica fixa é a que fica guardada e volta quando o aluno reabre o exercício; a da IA aparece só na hora.
+
+## Arquivos
+
+| Arquivo | O que tem |
+|---|---|
+| `__init__.py` | Exporta `gerar_dica`. |
+| `dicas.py` | `gerar_dica`: escolhe a IA de dicas, manda o pedido e confere a resposta (barra resposta vazia ou com uma linha inteira da solução, e corta dica longa demais). |
+| `pedido.py` | O texto para a IA: `INSTRUCOES` (fixas) e `montar_pedido` (exercício, código do aluno, erro e a solução de referência, marcada para não mostrar). |
+| `provedores.py` | `ajustes_da_ia` (os ajustes de cada uso), `ProvedorCompativelOpenAI`, o registro `PROVEDORES` e `obter_provedor(config, uso)`. |
+| `atividades.py`, `falso.py` | Geração de atividades (abaixo) e o provedor falso. |
+
+## Como adicionar outra IA
+
+1. Em `provedores.py`, escreva uma classe com `responder(self, instrucoes, pedido) -> str`. Ela recebe os ajustes do
+   uso (`ajustes.ia_modelo`, `ia_chave`, `ia_url`, `ia_tempo_limite_s`).
+2. Registre: `PROVEDORES["nome"] = lambda ajustes: MinhaClasse(ajustes)`.
+3. Se precisar de pacote novo, coloque no `requirements.txt`. Atualize o `.env.exemplo`.
+4. Testes: use um provedor falso (como em `testes/test_ia.py`), para os testes nunca chamarem uma IA de verdade.
 
 ## Gerar atividades (PDF → rascunho)
 

@@ -1,0 +1,263 @@
+{
+  "name": "PythonQuest: resumo semanal da turma",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "name": "Toda segunda às 8h",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "029060319371"
+    },
+    {
+      "parameters": {},
+      "name": "Testar agora",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "id": "656311609034"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-0",
+              "name": "base_url",
+              "value": "https://pythonquest.tailb08857.ts.net",
+              "type": "string"
+            },
+            {
+              "id": "cfg-1",
+              "name": "dias",
+              "value": 7,
+              "type": "number"
+            },
+            {
+              "id": "cfg-2",
+              "name": "dias_de_prazo",
+              "value": 7,
+              "type": "number"
+            },
+            {
+              "id": "cfg-3",
+              "name": "email_teste",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Configuração",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        100
+      ],
+      "id": "463159661635"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.base_url }}/api/integracao/turmas",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "name": "Listar turmas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        100
+      ],
+      "id": "761962241118",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Configuração').first().json.base_url }}/api/integracao/turmas/{{ $json.id }}/resumo?dias={{ $('Configuração').first().json.dias }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "name": "Resumo de cada turma",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        100
+      ],
+      "id": "730508894450",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Configuração').first().json.base_url }}/api/integracao/prazos?horas={{ $('Configuração').first().json.dias_de_prazo * 24 }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "name": "Prazos da semana",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        100
+      ],
+      "id": "043251142264",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const esc = t => String(t ?? '').replace(/[&<>\"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]));\n// UM e-mail por professor, com todas as turmas dele e as atividades que fecham nos próximos dias.\n// Os dados já vêm agregados do PythonQuest (sem código nem e-mail de aluno).\nconst cfg = $('Configuração').first().json;\nconst lista = (titulo, itens) => itens.length\n  ? `<h4>${titulo}</h4><ul>${itens.map(i => `<li>${i}</li>`).join('')}</ul>` : '';\nconst quando = d => new Date(d).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' });\nconst resumos = $('Resumo de cada turma').all().map(i => i.json).filter(r => r && r.turma);\nconst prazos = $input.all().flatMap(i => Array.isArray(i.json) ? i.json : [i.json]).filter(p => p && p.publicacao_id);\n\nfunction blocoDaTurma(r) {\n  const parados = (r.parados || []).map(p => `${esc(p.nome)}: ${esc(p.situacao)}`);\n  const erros = (r.erros_comuns_no_periodo || []).slice(0, 5).map(e => `${esc(e.nome)} (${e.vezes}x)`);\n  const dificeis = (r.exercicios_dificeis || []).filter(e => e.travados > 0).slice(0, 5)\n    .map(e => `${esc(e.titulo)}: ${e.travados} travados, ${e.concluiram} de ${e.tentaram} concluíram`);\n  const salas = (r.salas || []).map(s => `Sala ${s.ordem} (${esc(s.titulo)}): ${s.concluiram} de ${s.alunos} concluíram`\n    + (s.concluiram_no_periodo?.length ? `. Nesta semana: ${s.concluiram_no_periodo.map(esc).join(', ')}` : ''));\n  const taxa = r.taxa_acerto_no_periodo === null || r.taxa_acerto_no_periodo === undefined ? 'sem envios' : `${r.taxa_acerto_no_periodo}%`;\n  return `<h3 style=\"border-top:1px solid #ddd;padding-top:12px\">${esc(r.turma.nome)}</h3>\n<p><b>${r.ativos_no_periodo}</b> de ${r.alunos} alunos estudaram · <b>${r.envios_no_periodo}</b> respostas enviadas · acerto: <b>${taxa}</b></p>\n${lista('Precisam de atenção (sem estudar no período)', parados)}\n${lista('Erros mais comuns', erros)}\n${lista('Exercícios em que a turma mais trava', dificeis)}\n${lista('Progresso na trilha', salas)}\n<p style=\"color:#777\">Painel: ${esc(cfg.base_url)}/#professor/turma/${r.turma.id}/visao</p>`;\n}\n\n// junta por destinatário (com email_teste, tudo vira um e-mail só)\nconst porPessoa = new Map();\nconst pegar = (para, nome) => {\n  if (!porPessoa.has(para)) porPessoa.set(para, { nome, resumos: [], prazos: [] });\n  return porPessoa.get(para);\n};\nfor (const r of resumos) pegar(cfg.email_teste || r.professor.email, r.professor.nome).resumos.push(r);\nfor (const p of prazos) pegar(cfg.email_teste || p.professor.email, p.professor.nome).prazos.push(p);\n\nreturn [...porPessoa.entries()].map(([para, g]) => {\n  const dias = g.resumos[0]?.periodo?.dias ?? cfg.dias;\n  const prazosHtml = g.prazos.sort((a, b) => a.horas_restantes - b.horas_restantes).map(p =>\n    `<b>${esc(p.titulo)}</b> (${esc(p.turma.nome)}): fecha em ${quando(p.fecha_em)}, ${p.responderam} de ${p.alunos} responderam`\n    + (p.faltam?.length ? `. Faltam: ${p.faltam.map(esc).join(', ')}` : ''));\n  const html = `<p>Olá, ${esc(g.nome)}! Este é o resumo dos últimos ${dias} dias.</p>\n${lista(`Atividades que fecham nos próximos ${cfg.dias_de_prazo} dias`, prazosHtml)}\n${g.resumos.map(blocoDaTurma).join('\\n')}`;\n  const nomes = g.resumos.map(r => r.turma.nome);\n  const assunto = nomes.length === 1 ? `PythonQuest: resumo da semana (${nomes[0]})`\n    : `PythonQuest: resumo da semana (${nomes.length} turmas)`;\n  return { json: { para, assunto, html } };\n});"
+      },
+      "name": "Montar e-mails",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        100
+      ],
+      "id": "438319776739"
+    },
+    {
+      "parameters": {
+        "fromEmail": "PythonQuest <SEU_GMAIL@gmail.com>",
+        "toEmail": "={{ $json.para }}",
+        "subject": "={{ $json.assunto }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "name": "Enviar e-mail",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1320,
+        100
+      ],
+      "id": "112875836724"
+    }
+  ],
+  "connections": {
+    "Toda segunda às 8h": {
+      "main": [
+        [
+          {
+            "node": "Configuração",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Testar agora": {
+      "main": [
+        [
+          {
+            "node": "Configuração",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configuração": {
+      "main": [
+        [
+          {
+            "node": "Listar turmas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar turmas": {
+      "main": [
+        [
+          {
+            "node": "Resumo de cada turma",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resumo de cada turma": {
+      "main": [
+        [
+          {
+            "node": "Prazos da semana",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prazos da semana": {
+      "main": [
+        [
+          {
+            "node": "Montar e-mails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar e-mails": {
+      "main": [
+        [
+          {
+            "node": "Enviar e-mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo"
+  },
+  "pinData": {}
+}

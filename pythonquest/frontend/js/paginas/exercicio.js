@@ -157,6 +157,7 @@ export async function paginaExercicio(id) {
     : criarEditor(exercicio, aoMudar);
 
   /* Dicas: cada clique pede a próxima ao servidor (que registra quantas o aluno usou). */
+  let ultimoErro = '';   // a última mensagem do corretor, para a dica da IA entender o que deu errado
   const listaDicas = el('ol', { className: 'dicas', 'aria-live': 'polite' }, exercicio.dicas.map(d => el('li', {}, d)));
   const botaoDica = el('button', { className: 'botao secundario pequeno', type: 'button' });
   function atualizarBotaoDica() {
@@ -167,9 +168,14 @@ export async function paginaExercicio(id) {
   botaoDica.addEventListener('click', async () => {
     botaoDica.disabled = true;
     try {
-      const dica = await api.dica(exercicio.id);
+      // Manda o código do editor e o último erro: se a IA estiver ligada no servidor, vem uma dica para o código do aluno.
+      const codigo = typeof resposta.programa === 'function' ? resposta.programa() : '';
+      const dica = await api.dica(exercicio.id, { codigo: codigo || '', erro: ultimoErro });
       const item = el('li', { className: 'dica-nova' }, dica.texto);
       listaDicas.append(item);
+      if (dica.texto_ia) {
+        item.append(el('p', { className: 'dica-ia' }, el('strong', {}, 'Olhando o seu código: '), dica.texto_ia));
+      }
     } catch (erro) { listaDicas.append(el('li', {}, erro.message)); }
     atualizarBotaoDica();
   });
@@ -216,6 +222,7 @@ export async function paginaExercicio(id) {
 
   function mostrarResultado(r) {
     const acertou = r.correto;
+    ultimoErro = acertou ? '' : (r.mensagem || '');
     painel.className = `painel-resultado ${acertou ? 'painel-acerto' : 'painel-erro'}`;
     const naRevisao = proximoDaRevisao(id);
     const continuar = acertou && naRevisao !== undefined

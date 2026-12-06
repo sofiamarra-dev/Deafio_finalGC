@@ -310,7 +310,7 @@ def situacao_da_ia(sessao: Session, professor: Usuario) -> dict:
     from app.config import obter_configuracao
     from app.ia.provedores import obter_provedor
     config = obter_configuracao()
-    ligada = bool(config.ia_gerar_atividades) and obter_provedor(config) is not None
+    ligada = bool(config.ia_gerar_atividades) and obter_provedor(config, "atividades") is not None
     return {"ligada": ligada, "maximo_paginas": MAXIMO_PAGINAS_IA, "maximo_por_dia": MAXIMO_GERACOES_POR_DIA,
             "usadas_hoje": geracoes_hoje(sessao, professor)}
 
@@ -324,7 +324,7 @@ def importar_com_ia(sessao: Session, professor: Usuario, nome_arquivo: str, cont
     from app.modelos import GeracaoIA
     from app.modelos.tempo import agora
     config = obter_configuracao()
-    provedor = obter_provedor(config) if config.ia_gerar_atividades else None
+    provedor = obter_provedor(config, "atividades") if config.ia_gerar_atividades else None
     if provedor is None:
         raise IaRecusada("A geração de questões por IA está desligada neste servidor. Importe o PDF sem IA.")
     nome = (nome_arquivo or "arquivo").strip()[-120:]

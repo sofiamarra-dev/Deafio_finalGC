@@ -1,6 +1,612 @@
-# Conteúdo em produção: o módulo aparece na trilha como bloqueado até ganhar exercícios.
 id: repeticao
 ordem: 3
 titulo: Estruturas de repetição
 descricao: for, while, range e break.
-exercicios: []
+guia: |
+  ## 1. Repetir com `for`
+  O `for` repete um bloco **uma vez para cada item**. O bloco fica 4 espaços para dentro, como no `if`.
+  ```
+  for letra in "oi":
+      print(letra)
+  ```
+  Aqui aparece `o` e depois `i`.
+
+  ## 2. Contar com `range`
+  `range(5)` dá os números 0, 1, 2, 3 e 4 (**para antes do 5**).
+  `range(1, 6)` dá de 1 até 5. `range(0, 10, 2)` vai de 2 em 2: 0, 2, 4, 6, 8.
+  ```
+  for i in range(1, 4):
+      print(i)
+  ```
+
+  ## 3. Acumular
+  Para somar vários números, comece uma variável com 0 **antes** do laço e some dentro dele.
+  ```
+  total = 0
+  for i in range(1, 4):
+      total = total + i
+  print(total)   # 6
+  ```
+
+  ## 4. Repetir enquanto: `while`
+  O `while` repete **enquanto** a pergunta for verdadeira. Cuidado: alguma coisa dentro dele precisa mudar,
+  senão ele nunca para (laço infinito).
+  ```
+  n = 3
+  while n > 0:
+      print(n)
+      n = n - 1
+  ```
+
+  ## 5. Parar antes: `break`
+  O `break` sai do laço na hora.
+  ```
+  while True:
+      senha = input()
+      if senha == "123":
+          break
+  ```
+
+  ## 6. Pular uma volta: `continue`
+  O `continue` pula o resto desta volta e vai para a próxima.
+
+exercicios:
+  - id: repeticao-c1
+    dificuldade: facil
+    tipo: conceito
+    titulo: "Conceitos: for e range"
+    enunciado: |
+      Quantas vezes este programa **mostra** a palavra oi?
+      ```
+      for i in range(4):
+          print("oi")
+      ```
+    assuntos: [for, range]
+    licao:
+      - titulo: for repete para cada item
+        texto: |
+          O for pega um item de cada vez e roda o bloco de dentro para cada um. A linha do for termina com
+          dois-pontos (:) e o bloco fica 4 espaços para dentro.
+        codigo: |
+          for fruta in ["maçã", "uva"]:
+              print(fruta)
+      - titulo: range conta para você
+        texto: |
+          range(n) dá os números de 0 até n-1. Ou seja, range(3) dá 0, 1 e 2: são 3 números, mas o 3 não entra.
+        codigo: |
+          for i in range(3):
+              print(i)   # 0, 1, 2
+      - titulo: Começo, fim e passo
+        texto: |
+          range(início, fim) começa no início e para antes do fim. Um terceiro número diz de quanto em quanto pular.
+        codigo: |
+          for i in range(1, 6):
+              print(i)        # 1 a 5
+          for i in range(10, 0, -2):
+              print(i)        # 10, 8, 6, 4, 2
+      - titulo: A variável do for
+        texto: |
+          A cada volta, a variável do for (aqui, i) recebe o próximo valor. Você pode usar ela dentro do bloco.
+        codigo: |
+          for i in range(1, 4):
+              print(i * 10)   # 10, 20, 30
+    alternativas:
+      - texto: "4"
+        correta: true
+        explicacao: Isso! range(4) dá 0, 1, 2 e 3, ou seja, quatro voltas.
+      - texto: "3"
+        explicacao: range(4) começa no 0, então são 4 números (0, 1, 2, 3).
+      - texto: "5"
+        explicacao: O range para ANTES do 4. Não vai até o 4.
+      - texto: "1"
+        explicacao: O print está dentro do for, então roda uma vez por volta.
+    dicas:
+      - Escreva os números que o range(4) dá e conte.
+    explicacao: range(4) produz 0, 1, 2, 3, então o bloco roda 4 vezes.
+
+  - id: repeticao-f1
+    dificuldade: facil
+    tipo: completar
+    titulo: Contagem até 5
+    enunciado: |
+      O programa deve **mostrar os números de 1 até 5**, um por linha.
+      Escolha o **range certo** para a lacuna.
+    assuntos: [for, range]
+    codigo_inicial: |
+      for i in ___:
+          print(i)
+    blocos: ["range(1, 6)", "range(5)", "range(1, 5)", "range(6)"]
+    solucao: "range(1, 6)"
+    respostas_erradas: ["range(5)", "range(1, 5)", "range(6)"]
+    modo_teste: stdin
+    casos:
+      - {entrada: "", saida: "1\n2\n3\n4\n5", visivel: true}
+      - {entrada: "", saida: "1\n2\n3\n4\n5"}
+    dicas:
+      - O range para ANTES do número do fim.
+      - Para começar no 1, o primeiro número do range é 1.
+    explicacao: range(1, 6) começa no 1 e para antes do 6, então dá 1, 2, 3, 4, 5.
+
+  - id: repeticao-f2
+    dificuldade: facil
+    tipo: multipla_escolha
+    titulo: O que o while mostra?
+    enunciado: |
+      O que o programa **mostra**?
+      ```
+      n = 3
+      while n > 0:
+          print(n)
+          n = n - 1
+      ```
+    assuntos: [while]
+    alternativas:
+      - texto: "3, 2 e 1, um por linha"
+        correta: true
+        explicacao: Isso. Mostra 3, 2, 1 e, quando n vira 0, a pergunta n > 0 fica falsa e o laço para.
+      - texto: "3, 2, 1 e 0, um por linha"
+        explicacao: Quando n vira 0, a pergunta n > 0 é falsa, então o 0 não chega a ser mostrado.
+      - texto: "Só o 3"
+        explicacao: O while repete enquanto n > 0, não só uma vez.
+      - texto: "3 para sempre"
+        explicacao: A linha n = n - 1 diminui o n a cada volta, então o laço termina.
+    dicas:
+      - Faça uma tabelinha com o valor de n a cada volta.
+    explicacao: O while repete enquanto a condição for verdadeira. Com n = 0 ela fica falsa.
+
+  - id: repeticao-f3
+    dificuldade: facil
+    tipo: completar
+    titulo: Cofrinho
+    enunciado: |
+      O programa soma as moedas de 1 até 4 no cofrinho e deve **mostrar 10** no fim.
+      Escolha o que vai **na lacuna**, para o total começar do jeito certo.
+    assuntos: [for, acumulador]
+    codigo_inicial: |
+      total = ___
+      for moeda in range(1, 5):
+          total = total + moeda
+      print(total)
+    blocos: ["0", "1", "moeda", "10"]
+    solucao: "0"
+    respostas_erradas: ["1", "10"]
+    modo_teste: stdin
+    casos:
+      - {entrada: "", saida: "10", visivel: true}
+      - {entrada: "", saida: "10"}
+    dicas:
+      - Antes de colocar a primeira moeda, quanto tem no cofrinho?
+    explicacao: Quem acumula soma começa com 0. Começando com 1, o total ficaria 11.
+
+  - id: repeticao-f4
+    dificuldade: facil
+    tipo: montar
+    titulo: Monte a tabuada
+    enunciado: |
+      Monte um programa que lê um número e **mostra a tabuada dele de 1 a 10**, no formato `3 x 1 = 3`.
+      Toque nas peças **na ordem certa**. Repare no **recuo**. **Uma peça não serve.**
+    assuntos: [for, range, fstring]
+    solucao: |
+      n = int(input())
+      for i in range(1, 11):
+          print(f"{n} x {i} = {n * i}")
+    distratores:
+      - 'for i in range(10):'
+    respostas_erradas:
+      - |
+        n = int(input())
+        for i in range(10):
+            print(f"{n} x {i} = {n * i}")
+    modo_teste: stdin
+    casos:
+      - {entrada: "3", saida: "3 x 1 = 3\n3 x 2 = 6\n3 x 3 = 9\n3 x 4 = 12\n3 x 5 = 15\n3 x 6 = 18\n3 x 7 = 21\n3 x 8 = 24\n3 x 9 = 27\n3 x 10 = 30", visivel: true}
+      - {entrada: "7", saida: "7 x 1 = 7\n7 x 2 = 14\n7 x 3 = 21\n7 x 4 = 28\n7 x 5 = 35\n7 x 6 = 42\n7 x 7 = 49\n7 x 8 = 56\n7 x 9 = 63\n7 x 10 = 70"}
+    dicas:
+      - A tabuada vai do 1 ao 10. Qual range dá exatamente esses números?
+    explicacao: range(1, 11) dá de 1 a 10. range(10) começaria no 0 e pararia no 9.
+
+  - id: repeticao-f5
+    dificuldade: facil
+    tipo: multipla_escolha
+    titulo: Laço que nunca acaba
+    enunciado: |
+      Este programa **nunca para**. Por quê?
+      ```
+      i = 0
+      while i < 5:
+          print(i)
+      ```
+    assuntos: [while]
+    alternativas:
+      - texto: O i nunca muda, então i < 5 fica sempre verdadeiro
+        correta: true
+        explicacao: Isso! Falta algo como i = i + 1 dentro do laço.
+      - texto: Faltou o dois-pontos no while
+        explicacao: O dois-pontos está lá. O problema é que o i não muda.
+      - texto: O while só funciona com True
+        explicacao: O while aceita qualquer pergunta, como i < 5.
+      - texto: O print precisa vir antes do while
+        explicacao: O print pode ficar dentro do laço. O que falta é mudar o i.
+    dicas:
+      - Qual é o valor de i na primeira volta? E na segunda?
+    explicacao: Se nada dentro do while muda a resposta da pergunta, ele repete para sempre.
+
+  - id: repeticao-f6
+    dificuldade: facil
+    tipo: completar
+    titulo: Só os pares
+    enunciado: |
+      O programa deve **mostrar os números pares de 0 até 10** (0, 2, 4, 6, 8, 10), um por linha.
+      Escolha o **range certo**.
+    assuntos: [for, range]
+    codigo_inicial: |
+      for i in ___:
+          print(i)
+    blocos: ["range(0, 11, 2)", "range(0, 10, 2)", "range(2, 11)", "range(0, 11)"]
+    solucao: "range(0, 11, 2)"
+    respostas_erradas: ["range(0, 10, 2)", "range(2, 11)", "range(0, 11)"]
+    modo_teste: stdin
+    casos:
+      - {entrada: "", saida: "0\n2\n4\n6\n8\n10", visivel: true}
+      - {entrada: "", saida: "0\n2\n4\n6\n8\n10"}
+    dicas:
+      - O terceiro número do range é o passo (de quanto em quanto).
+      - O 10 precisa aparecer. Onde o range para?
+    explicacao: range(0, 11, 2) vai de 2 em 2 e para antes do 11, então inclui o 10.
+
+  - id: repeticao-f7
+    dificuldade: facil
+    tipo: montar
+    titulo: Monte a senha insistente
+    enunciado: |
+      Monte um programa que **pede a senha até a pessoa digitar abacaxi**. Quando acertar, mostra Entrou.
+      Toque nas peças **na ordem certa**. **Uma peça não serve.**
+    assuntos: [while, break]
+    solucao: |
+      while True:
+          senha = input()
+          if senha == "abacaxi":
+              break
+      print("Entrou")
+    distratores:
+      - '        continue'
+    respostas_erradas:
+      - |
+        while True:
+            senha = input()
+            if senha == "abacaxi":
+                continue
+        print("Entrou")
+    modo_teste: stdin
+    casos:
+      - {entrada: "abacaxi", saida: "Entrou", visivel: true}
+      - {entrada: "banana\nuva\nabacaxi", saida: "Entrou", visivel: true}
+      - {entrada: "Abacaxi\nabacaxi", saida: "Entrou"}
+    dicas:
+      - while True repete para sempre. O que faz o laço parar?
+      - O print("Entrou") fica fora do laço, sem recuo.
+    explicacao: while True repete até o break. Quando a senha está certa, o break sai e o Entrou aparece.
+
+  - id: repeticao-c2
+    dificuldade: facil
+    tipo: conceito
+    titulo: "Conceitos: while, break e acumular"
+    enunciado: |
+      O que este programa **mostra**?
+      ```
+      total = 0
+      for i in range(1, 4):
+          total = total + i
+      print(total)
+      ```
+    assuntos: [while, break, continue, acumulador]
+    licao:
+      - titulo: while quer dizer "enquanto"
+        texto: |
+          O while repete o bloco enquanto a pergunta for verdadeira. Algo dentro dele precisa mudar, para um dia
+          a pergunta ficar falsa e o laço parar.
+        codigo: |
+          n = 1
+          while n <= 3:
+              print(n)
+              n = n + 1
+      - titulo: Acumular é somar aos poucos
+        texto: |
+          Comece uma variável com 0 ANTES do laço. Dentro dele, some o valor da volta. No fim, ela tem o total.
+        codigo: |
+          soma = 0
+          for x in [5, 10, 20]:
+              soma = soma + x
+          print(soma)   # 35
+      - titulo: break sai do laço
+        texto: |
+          Quando o Python encontra um break, ele sai do laço na hora, mesmo que ainda tivesse voltas para dar.
+        codigo: |
+          for i in range(10):
+              if i == 3:
+                  break
+              print(i)   # 0, 1, 2
+      - titulo: continue pula a volta
+        texto: |
+          O continue pula o resto do bloco nesta volta e já vai para a próxima.
+        codigo: |
+          for i in range(5):
+              if i == 2:
+                  continue
+              print(i)   # 0, 1, 3, 4
+    alternativas:
+      - texto: "6"
+        correta: true
+        explicacao: Isso! 0 + 1 + 2 + 3 dá 6.
+      - texto: "3"
+        explicacao: O 3 é o último valor somado, mas o total junta 1, 2 e 3.
+      - texto: "1, 3 e 6, um por linha"
+        explicacao: O print está fora do laço (sem recuo), então roda uma vez só, no fim.
+      - texto: "10"
+        explicacao: O range(1, 4) para antes do 4, então o 4 não entra na soma.
+    dicas:
+      - Faça a conta volta por volta. O print está dentro ou fora do for?
+    explicacao: total passa por 1, 3 e 6. O print, fora do laço, mostra só o valor final.
+
+  - id: repeticao-i1
+    dificuldade: intermediario
+    tipo: programa
+    titulo: Soma de 1 até N
+    enunciado: |
+      Faça um programa que pede um número inteiro N e **mostra a soma de 1 até N**.
+      Por exemplo, para 4 mostra 10 (1 + 2 + 3 + 4). Use um laço.
+    assuntos: [for, range, acumulador]
+    codigo_inicial: |
+      n = int(input())
+    solucao: |
+      n = int(input())
+      soma = 0
+      for i in range(1, n + 1):
+          soma = soma + i
+      print(soma)
+    respostas_erradas:
+      - |
+        n = int(input())
+        soma = 0
+        for i in range(1, n):
+            soma = soma + i
+        print(soma)
+    modo_teste: stdin
+    casos:
+      - {entrada: "4", saida: "10", visivel: true}
+      - {entrada: "1", saida: "1", visivel: true}
+      - {entrada: "10", saida: "55"}
+      - {entrada: "100", saida: "5050"}
+    dicas:
+      - Comece com soma = 0 antes do laço.
+      - range(1, n) para antes do n. Como incluir o próprio n?
+    explicacao: range(1, n + 1) vai de 1 até n. Some cada número numa variável que começou em 0.
+
+  - id: repeticao-i2
+    dificuldade: intermediario
+    tipo: achar_erro
+    titulo: Contagem regressiva travada
+    enunciado: |
+      O programa deveria pedir um número e **mostrar a contagem regressiva até 1**, e depois mostrar Fogo!.
+      Mas ele nunca termina. **Encontre o erro e corrija.**
+    assuntos: [while]
+    codigo_inicial: |
+      n = int(input())
+      while n > 0:
+          print(n)
+          n = n + 1
+      print("Fogo!")
+    solucao: |
+      n = int(input())
+      while n > 0:
+          print(n)
+          n = n - 1
+      print("Fogo!")
+    respostas_erradas:
+      - |
+        n = int(input())
+        while n > 0:
+            print(n)
+        print("Fogo!")
+    modo_teste: stdin
+    casos:
+      - {entrada: "3", saida: "3\n2\n1\nFogo!", visivel: true}
+      - {entrada: "1", saida: "1\nFogo!"}
+      - {entrada: "5", saida: "5\n4\n3\n2\n1\nFogo!"}
+    dicas:
+      - O n está chegando mais perto do 0 ou mais longe?
+    explicacao: Para a contagem descer até o fim, o n precisa diminuir (n = n - 1).
+
+  - id: repeticao-i3
+    dificuldade: intermediario
+    tipo: programa
+    titulo: Média das notas
+    enunciado: |
+      O programa pede **quantas notas** a pessoa vai digitar e depois **cada nota** (números com vírgula, uma por linha).
+      No fim, **mostra a média com 1 casa decimal**, por exemplo `7.5`.
+    assuntos: [for, acumulador, float]
+    codigo_inicial: |
+      quantidade = int(input())
+    solucao: |
+      quantidade = int(input())
+      soma = 0
+      for i in range(quantidade):
+          soma = soma + float(input())
+      print(f"{soma / quantidade:.1f}")
+    respostas_erradas:
+      - |
+        quantidade = int(input())
+        soma = 0
+        for i in range(quantidade):
+            soma = float(input())
+        print(f"{soma / quantidade:.1f}")
+    modo_teste: stdin
+    casos:
+      - {entrada: "2\n7\n8", saida: "7.5", visivel: true}
+      - {entrada: "3\n10\n5\n6", saida: "7.0", visivel: true}
+      - {entrada: "1\n9.3", saida: "9.3"}
+      - {entrada: "4\n1\n2\n3\n4", saida: "2.5"}
+    dicas:
+      - Repita o input quantidade vezes e vá somando.
+      - "Para mostrar com 1 casa: print(f\"{valor:.1f}\")"
+    explicacao: Some todas as notas num acumulador e divida pela quantidade no fim.
+
+  - id: repeticao-i4
+    dificuldade: intermediario
+    tipo: programa
+    titulo: Até digitar zero
+    enunciado: |
+      O programa **pede números inteiros, um por linha, até a pessoa digitar 0**.
+      No fim, **mostra a soma** de todos os números digitados (o 0 não muda a soma).
+    assuntos: [while, break, acumulador]
+    solucao: |
+      soma = 0
+      while True:
+          n = int(input())
+          if n == 0:
+              break
+          soma = soma + n
+      print(soma)
+    respostas_erradas:
+      - |
+        soma = 0
+        n = int(input())
+        soma = soma + n
+        print(soma)
+    modo_teste: stdin
+    casos:
+      - {entrada: "5\n3\n0", saida: "8", visivel: true}
+      - {entrada: "0", saida: "0", visivel: true}
+      - {entrada: "10\n-4\n2\n0", saida: "8"}
+      - {entrada: "1\n1\n1\n1\n0", saida: "4"}
+    dicas:
+      - Você não sabe quantos números vêm. Use while True e saia com break.
+      - Teste se o número é 0 ANTES de somar.
+    explicacao: while True com break é o jeito de repetir até aparecer um valor que manda parar.
+
+  - id: repeticao-i5
+    dificuldade: intermediario
+    tipo: achar_erro
+    titulo: Contador de vogais
+    enunciado: |
+      O programa pede uma palavra e deveria **mostrar quantas vogais** ela tem.
+      Mas ele sempre mostra 0 ou 1. **Encontre o erro e corrija.**
+    assuntos: [for, acumulador, str]
+    codigo_inicial: |
+      palavra = input()
+      for letra in palavra:
+          vogais = 0
+          if letra in "aeiou":
+              vogais = vogais + 1
+      print(vogais)
+    solucao: |
+      palavra = input()
+      vogais = 0
+      for letra in palavra:
+          if letra in "aeiou":
+              vogais = vogais + 1
+      print(vogais)
+    respostas_erradas:
+      - |
+        palavra = input()
+        for letra in palavra:
+            vogais = 0
+            if letra in "aeiou":
+                vogais = vogais + 1
+        print(vogais)
+    modo_teste: stdin
+    casos:
+      - {entrada: "banana", saida: "3", visivel: true}
+      - {entrada: "python", saida: "1", visivel: true}
+      - {entrada: "aeiou", saida: "5"}
+      - {entrada: "casa", saida: "2"}
+    dicas:
+      - A linha vogais = 0 roda quantas vezes?
+      - O contador precisa começar UMA vez, antes do laço.
+    explicacao: Zerar o contador dentro do laço apaga a conta a cada letra. Ele começa antes do for.
+
+  - id: repeticao-a1
+    dificuldade: avancado
+    tipo: programa
+    titulo: Número primo
+    enunciado: |
+      Faça um programa que pede um número inteiro maior que 1 e **mostra primo ou não primo**.
+      Um número é primo quando só é divisível por 1 e por ele mesmo (ex.: 2, 3, 5, 7, 11).
+    assuntos: [for, range, break, resto]
+    codigo_inicial: |
+      n = int(input())
+    solucao: |
+      n = int(input())
+      primo = True
+      for d in range(2, n):
+          if n % d == 0:
+              primo = False
+              break
+      if primo:
+          print("primo")
+      else:
+          print("não primo")
+    respostas_erradas:
+      - |
+        n = int(input())
+        if n % 2 == 0:
+            print("não primo")
+        else:
+            print("primo")
+    modo_teste: stdin
+    casos:
+      - {entrada: "7", saida: "primo", visivel: true}
+      - {entrada: "8", saida: "não primo", visivel: true}
+      - {entrada: "2", saida: "primo"}
+      - {entrada: "9", saida: "não primo"}
+      - {entrada: "97", saida: "primo"}
+    dicas:
+      - Teste se algum número de 2 até n-1 divide n (resto zero).
+      - Uma variável primo = True antes do laço; se achar um divisor, vira False.
+    explicacao: Basta achar um divisor entre 2 e n-1 para o número não ser primo.
+
+  - id: repeticao-a2
+    dificuldade: avancado
+    tipo: programa
+    desafio_final: true
+    titulo: "Desafio final: escada de asteriscos"
+    enunciado: |
+      O programa pede um número inteiro N e **desenha uma escada** com N degraus de asteriscos.
+      Para 3, mostra:
+      ```
+      *
+      **
+      ***
+      ```
+      Depois da escada, **mostra o total de asteriscos** usados (para 3, mostra 6).
+    assuntos: [for, range, acumulador, str]
+    codigo_inicial: |
+      n = int(input())
+    solucao: |
+      n = int(input())
+      total = 0
+      for i in range(1, n + 1):
+          print("*" * i)
+          total = total + i
+      print(total)
+    respostas_erradas:
+      - |
+        n = int(input())
+        for i in range(1, n + 1):
+            print("*" * i)
+      - |
+        n = int(input())
+        total = 0
+        for i in range(n):
+            print("*" * i)
+            total = total + i
+        print(total)
+    modo_teste: stdin
+    casos:
+      - {entrada: "3", saida: "*\n**\n***\n6", visivel: true}
+      - {entrada: "1", saida: "*\n1", visivel: true}
+      - {entrada: "5", saida: "*\n**\n***\n****\n*****\n15"}
+    dicas:
+      - Em Python, "*" * 3 dá "***".
+      - Some o tamanho de cada degrau num total que começa em 0.
+    explicacao: Para cada i de 1 a N, mostre "*" * i e some i no total. O total sai no fim, fora do laço.
